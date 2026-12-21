@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.3.0';
+const VERSION = 'shampro-v1.3.1';
 const CORE = [
   './',
   'index.html',
@@ -48,6 +48,8 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const NETWORK_FIRST = [/\/js\//, /\/css\//, /\/data\//];
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -63,6 +65,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // js/, css/ and data/ are network-first: a deploy is live on the next open,
+  // and the cache only answers when the network is unavailable.
+  if (NETWORK_FIRST.some((re) => re.test(url.pathname))) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('index.html')))
+    );
+    return;
+  }
+
+  // everything else (fonts, images, icons): cache-first, refreshed in the background
   event.respondWith(
     caches.match(req).then((hit) => {
       if (hit) {

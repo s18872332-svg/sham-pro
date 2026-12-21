@@ -8,7 +8,7 @@ import * as Organizer from './organizer.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring,
-  loadState, saveState, fmtClock, fmtCountdown, hijriLine, hijriShort, gregorianLine, todayKey, CITIES, pad2,
+  loadState, saveState, BUILD, fmtClock, fmtCountdown, hijriLine, hijriShort, gregorianLine, todayKey, CITIES, pad2,
 } from './util.js';
 
 let state = loadState();
@@ -317,6 +317,21 @@ function openGoals() {
 /* ------------------------------------------------------------------ */
 /* more / settings                                                     */
 /* ------------------------------------------------------------------ */
+function checkBuildNote() {
+  const note = $('#buildNote');
+  if (!note) return;
+  if (!('caches' in window)) { note.textContent = 'النسخة الحالية'; return; }
+  caches.keys().then((keys) => {
+    const mine = keys.filter((k) => k.startsWith('shampro-'));
+    if (!mine.length) { note.textContent = 'النسخة الحالية'; return; }
+    mine.sort();
+    const newest = mine[mine.length - 1];
+    note.textContent = newest === BUILD
+      ? 'النسخة الحالية · محدّثة'
+      : `النسخة المخزنة ${newest} — حدّث الصفحة`;
+  }).catch(() => { note.textContent = 'النسخة الحالية'; });
+}
+
 function renderMore() {
   const loc = state.location;
   view().innerHTML = `
@@ -342,11 +357,12 @@ function renderMore() {
       <div class="section-title">عن التطبيق</div>
       <button class="row" id="sourcesRow"><span class="ico">${icon('info', 20)}</span><span class="txt"><b>المصادر</b><small>القرآن · الأذكار · المواقيت</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="installRow"><span class="ico">${icon('download', 20)}</span><span class="txt"><b>تثبيت التطبيق</b><small>أضِفه إلى الشاشة الرئيسية</small></span><span class="val">${icon('chevron', 18)}</span></button>
-      <div class="center small muted" style="margin-top:22px">شام برو · الإصدار ١.١.٠<br>المرحلة الثانية</div>
+      <div class="center small muted" style="margin-top:22px">شام برو · <span dir="ltr" style="unicode-bidi:isolate">${BUILD}</span><br><span id="buildNote">النسخة التي يعملها جهازك</span></div>
     </div>`;
 
   decorateFrames(view());
   $('#goalsRow').addEventListener('click', openGoals);
+  checkBuildNote();
 
   const adhanRow = $('#adhanRow');
   if (adhanRow) {
