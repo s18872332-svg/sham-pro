@@ -3,6 +3,9 @@ import * as Prayer from './prayer.js';
 import * as Quran from './quran.js';
 import * as Adhkar from './adhkar.js';
 import * as Qibla from './qibla.js';
+import * as Wird from './wird.js';
+import * as Organizer from './organizer.js';
+import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring,
   loadState, saveState, fmtClock, fmtCountdown, hijriLine, todayKey, CITIES, pad2,
@@ -320,19 +323,21 @@ function renderMore() {
       <div class="section-title">العبادة</div>
       <a class="row" href="#/quran"><span class="ico">${icon('book', 20)}</span><span class="txt"><b>المصحف الشريف</b><small>١١٤ سورة · النص العثماني</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/adhkar"><span class="ico">${icon('beads', 20)}</span><span class="txt"><b>الأذكار</b><small>صباح · مساء · بعد الصلاة</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/quran/wird"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>وردي</b><small>${toAr(Wird.valueFor(state))} من ${toAr(state.wird.goal.value)} ${state.wird.goal.type === 'minutes' ? 'دقيقة' : 'آية'} اليوم</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/organizer"><span class="ico">${icon('bookmarks', 20)}</span><span class="txt"><b>المنظم</b><small>${state.organizer.items.length ? toAr(state.organizer.items.filter((i) => !i.done).length) + ' عنصر قادم' : 'ملاحظات ومواعيد وتذكيرات'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/qibla"><span class="ico">${icon('compass', 20)}</span><span class="txt"><b>القبلة</b><small>${toAr(Math.round(Prayer.qiblaBearing(loc.lat, loc.lng)))}° من الشمال</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="goalsRow"><span class="ico">${icon('target', 20)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
       <div class="section-title">الإعدادات</div>
       <button class="row" id="locRow"><span class="ico">${icon('pin', 20)}</span><span class="txt"><b>الموقع</b><small>${loc.city}${loc.country ? ' — ' + loc.country : ''}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="methodRow"><span class="ico">${icon('sun', 20)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${Prayer.METHODS[state.method].label}</small></span><span class="val">${icon('chevron', 18)}</span></button>
-      <button class="row" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>الصلاة · الأذكار · الورد</small></span><span class="switch ${state.notifications.enabled ? 'on' : ''}"></span></button>
+      <a class="row" href="#/notifications" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>${state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="themeRow"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>المظهر</b><small>${state.theme === 'midnight' ? 'زمردي ليلي' : 'زمردي'}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
       <div class="section-title">عن التطبيق</div>
       <button class="row" id="sourcesRow"><span class="ico">${icon('info', 20)}</span><span class="txt"><b>المصادر</b><small>القرآن · الأذكار · المواقيت</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="installRow"><span class="ico">${icon('download', 20)}</span><span class="txt"><b>تثبيت التطبيق</b><small>أضِفه إلى الشاشة الرئيسية</small></span><span class="val">${icon('chevron', 18)}</span></button>
-      <div class="center small muted" style="margin-top:22px">شام برو · الإصدار ١.٠.٠<br>المرحلة الأولى</div>
+      <div class="center small muted" style="margin-top:22px">شام برو · الإصدار ١.١.٠<br>المرحلة الثانية</div>
     </div>`;
 
   decorateFrames(view());
@@ -379,18 +384,6 @@ function renderMore() {
         save(); close(); renderMore(); toast('تم تحديث طريقة الحساب');
       }));
     });
-  });
-
-  $('#notifRow').addEventListener('click', async () => {
-    if (!state.notifications.enabled) {
-      const ok = await enableNotifications();
-      if (!ok) return;
-    } else {
-      state.notifications.enabled = false;
-      save();
-      clearTimeout(window.__notifTimer);
-    }
-    renderMore();
   });
 
   $('#themeRow').addEventListener('click', () => {
@@ -441,6 +434,99 @@ function applyTheme() {
 }
 
 /* ------------------------------------------------------------------ */
+/* notifications screen                                                */
+/* ------------------------------------------------------------------ */
+function notifState() {
+  if (state.device && state.device.token) {
+    return { key: 'device', title: 'مفعّلة عبر التطبيق', sub: 'تصل حتى والتطبيق مغلق' };
+  }
+  if ('Notification' in window && Notification.permission === 'granted' && state.notifications.enabled) {
+    return { key: 'browser', title: 'مفعّلة في المتصفح', sub: 'تصل والتطبيق مفتوح فقط' };
+  }
+  if ('Notification' in window && Notification.permission === 'denied') {
+    return { key: 'blocked', title: 'محظورة من المتصفح', sub: 'اسمح بالتنبيهات من إعدادات الموقع في المتصفح' };
+  }
+  return { key: 'off', title: 'متوقفة', sub: 'فعّلها لتصل تذكيرات الصلاة والأذكار' };
+}
+
+function renderNotifications() {
+  const st = notifState();
+  const t = timesFor(new Date());
+  const flags = [
+    ['prayers', 'تنبيهات الصلاة', 'عند دخول وقت كل صلاة'],
+    ['adhkar', 'تذكير الأذكار', 'بعد الفجر بـ٤٥ د وبعد العصر بـ٣٠ د'],
+    ['wird', 'تذكير الورد', 'يوميًا الساعة ٩ مساءً'],
+    ['organizer', 'تذكيرات المنظم', 'المواعيد والملاحظات التي تضع لها وقتًا'],
+  ];
+
+  view().innerHTML = `
+    <div class="page-head">
+      <a class="icon-btn" href="#/more" aria-label="رجوع">${icon('back', 20)}</a>
+      <div><h1>التنبيهات</h1><div class="sub">الصلاة · الأذكار · الورد · المنظم</div></div>
+    </div>
+    <div class="page">
+      <div class="frame notif-state ${st.key}">
+        <span class="dot"></span>
+        <div>
+          <b>${st.title}</b>
+          <small>${st.sub}</small>
+        </div>
+      </div>
+
+      ${st.key === 'off' ? `<button class="btn" id="enableBrowser" style="width:100%;margin:12px 0 4px">${icon('bell', 18)} تفعيل في المتصفح</button>` : ''}
+      ${st.key === 'browser' ? `<button class="btn" id="disableBrowser" style="width:100%;margin:12px 0 4px">إيقاف تنبيهات المتصفح</button>` : ''}
+
+      <div class="section-title">ماذا يصلك</div>
+      ${flags.map(([k, title, sub]) => `
+        <button class="row" data-flag="${k}">
+          <span class="ico">${icon('bell', 20)}</span>
+          <span class="txt"><b>${title}</b><small>${sub}</small></span>
+          <span class="switch ${state.notifications[k] !== false ? 'on' : ''}"></span>
+        </button>`).join('')}
+
+      <div class="section-title">مواقيت اليوم</div>
+      <div class="frame times" style="margin-bottom:8px">
+        ${ROW.filter((k) => k !== 'sunrise').map((k) => `
+          <div class="t">${icon(PRAYER_ICON[k], 17)}<span>${Prayer.PRAYER_NAMES[k]}</span><b>${fmtClock(t[k])}</b></div>`).join('')}
+      </div>
+
+      <div class="section-title">الجهاز</div>
+      <div class="row" style="cursor:default">
+        <span class="ico">${icon('download', 20)}</span>
+        <span class="txt"><b>${state.device.token ? 'متصل بتطبيق أندرويد' : 'لم يُربط تطبيق بعد'}</b>
+        <small>${state.device.token ? 'تسجيل الجهاز محفوظ — التنبيهات تصل عبر التطبيق' : 'ثبّت التطبيق لتصلك التنبيهات والتطبيق مغلق'}</small></span>
+      </div>
+      <div class="center small muted" style="margin-top:16px">
+        بدون تطبيق، تعمل التنبيهات والتطبيق مفتوح فقط.<br>هذا حدّ المتصفح، وليس إعدادًا يمكن تغييره.
+      </div>
+    </div>`;
+
+  decorateFrames(view());
+
+  const enableBtn = $('#enableBrowser');
+  if (enableBtn) enableBtn.addEventListener('click', async () => {
+    const ok = await enableNotifications();
+    if (ok) renderNotifications();
+  });
+  const disableBtn = $('#disableBrowser');
+  if (disableBtn) disableBtn.addEventListener('click', () => {
+    state.notifications.enabled = false;
+    save();
+    clearTimeout(window.__notifTimer);
+    renderNotifications();
+  });
+
+  $$('[data-flag]', view()).forEach((btn) => btn.addEventListener('click', () => {
+    const k = btn.dataset.flag;
+    state.notifications[k] = state.notifications[k] === false;
+    save();
+    $('.switch', btn).classList.toggle('on', state.notifications[k] !== false);
+    scheduleReminders();
+    document.dispatchEvent(new CustomEvent('shampro:settings', { detail: { name: k, on: state.notifications[k] } }));
+  }));
+}
+
+/* ------------------------------------------------------------------ */
 /* notifications                                                       */
 /* ------------------------------------------------------------------ */
 async function enableNotifications() {
@@ -480,6 +566,18 @@ function buildReminderEvents() {
     }
     out.push({ key: `wird-${dk}`, at: dateAtHours(day, 21), title: 'ورد القرآن', body: 'لم تقرأ وردك اليوم بعد', kind: 'wird' });
   }
+
+  for (const it of state.organizer.items) {
+    const at = Organizer.reminderDate(it, timesFor, now);
+    if (!at) continue;
+    out.push({
+      key: `org-${it.id}-${at.getTime()}`,
+      at,
+      title: it.title,
+      body: it.time && it.time.kind === 'prayer' ? Organizer.describeTime(it) : 'تذكير من المنظم',
+      kind: 'organizer',
+    });
+  }
   return out.sort((a, b) => a.at - b.at);
 }
 
@@ -489,6 +587,7 @@ async function fireNotification(ev) {
   if (ev.kind === 'prayer' && !n.prayers) return;
   if (ev.kind === 'adhkar' && !n.adhkar) return;
   if (ev.kind === 'wird' && !n.wird) return;
+  if (ev.kind === 'organizer' && !n.organizer) return;
   if (state.fired[ev.key]) return;
   state.fired[ev.key] = Date.now();
   // prune
@@ -545,8 +644,15 @@ async function route() {
     } else if (section === 'quran') {
       setTab('quran');
       await Quran.ensure();
-      if (param) Quran.renderReader(view(), +param, state, save);
+      if (param === 'wird') Wird.render(view(), state, save, { nameOf: Quran.nameOf });
+      else if (param) Quran.renderReader(view(), +param, state, save);
       else Quran.renderList(view(), state, save);
+    } else if (section === 'organizer') {
+      setTab('more');
+      Organizer.render(view(), state, save);
+    } else if (section === 'notifications') {
+      setTab('more');
+      renderNotifications();
     } else if (section === 'qibla') {
       setTab('qibla');
       Qibla.render(view(), state);
@@ -576,6 +682,7 @@ function boot() {
   document.getElementById('app').appendChild(Object.assign(document.createElement('main'), { id: 'view' }));
   route();
   window.addEventListener('hashchange', route);
+  initBridge(state, save, timesFor);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

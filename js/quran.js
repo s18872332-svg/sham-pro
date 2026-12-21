@@ -1,5 +1,6 @@
 /* SHAM PRO — Quran module */
 import { $, $$, toAr, icon, toast, openSheet, hijriShort } from './util.js';
+import * as Wird from './wird.js';
 
 let DATA = null;
 let LOADING = null;
@@ -55,7 +56,6 @@ function stripBasmala(surahNo, text) {
   const n = norm(text);
   const nb = norm(basmala);
   if (n.startsWith(nb)) {
-    // fall back to word count comparison
     const words = text.split(/\s+/);
     const bw = basmala.split(/\s+/).length;
     return words.slice(bw).join(' ');
@@ -66,6 +66,10 @@ function stripBasmala(surahNo, text) {
 export function surahMeta(n) {
   const s = DATA.surahs[n - 1];
   return { name: s.name, rev: REV[s.rev] || s.rev, count: s.ayahs.length };
+}
+
+export function nameOf(n) {
+  return DATA && DATA.surahs[n - 1] ? DATA.surahs[n - 1].name : '';
 }
 
 /* ---------------- list ---------------- */
@@ -80,11 +84,17 @@ export function renderList(root, state, save) {
       <button class="icon-btn" id="bmBtn" title="المفضلة">${icon('bookmarks', 20)}</button>
     </div>
     <div class="page tight">
+      <div style="padding:0 16px 12px">
+        <div class="seg">
+          <button class="on">المصحف</button>
+          <a href="#/quran/wird">وردي</a>
+        </div>
+      </div>
       ${state.quran.last ? `
       <div style="padding:0 16px 12px">
         <a class="row" href="#/quran/${state.quran.last.s}">
           <span class="ico">${icon('target', 20)}</span>
-          <span class="txt"><b>متابعة القراءة</b><small>${surahName(state.quran.last.s)} · الآية ${toAr(state.quran.last.a)}</small></span>
+          <span class="txt"><b>تابع من وين وقفت</b><small>${surahName(state.quran.last.s)} · الآية ${toAr(state.quran.last.a)}</small></span>
           <span class="val">${icon('chevron', 18)}</span>
         </a>
       </div>` : ''}
@@ -179,22 +189,78 @@ export function renderReader(root, n, state, save) {
   $('#fMinus', root).addEventListener('click', () => setFont((state.quran.font || 25) - 1));
   $('#fPlus', root).addEventListener('click', () => setFont((state.quran.font || 25) + 1));
 
-  const markRead = () => {
-    state.quran.last = { s: n, a: 1, t: Date.now() };
-    state.goals.quran = true;
-    save();
+  /* position + wird tracking */
+  let saveTimer = null;
+  const touch = () => {
+    if (saveTimer) return;
+    saveTimer = setTimeout(() => { saveTimer = null; save(); }, 2000);
   };
-  markRead();
 
-  const currentAyah = () => {
+  const collect = () => {
     const els = $$('.ay', qtext);
-    let cur = 1;
+    const vh = window.innerHeight;
+    const seen = [];
+    let first = null;
     for (const el of els) {
       const r = el.getBoundingClientRect();
-      if (r.bottom > 120) { cur = +el.dataset.a; break; }
+      if (r.bottom > 96 && r.top < vh - 70) {
+        seen.push(+el.dataset.a);
+        if (first == null) first = +el.dataset.a;
+      }
     }
-    return cur;
+    if (first != null) {
+      const prev = state.quran.last;
+      if (!prev || prev.s !== n || prev.a !== first) {
+        state.quran.last = { s: n, a: first, t: Date.now() };
+        touch();
+      }
+    }
+    if (seen.length) {
+      const added = Wird.addSeen(state, n, seen);
+      if (added) {
+        state.goals.quran = true;
+        touch();
+      }
+    }
   };
+
+  let scrollPending = false;
+  const onScroll = () => {
+    if (scrollPending) return;
+    scrollPending = true;
+    setTimeout(() => { scrollPending = false; collect(); }, 450);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  let lastT = Date.now();
+  const clock = setInterval(() => {
+    const now = Date.now();
+    const dt = (now - lastT) / 1000;
+    lastT = now;
+    if (document.hidden) return;
+    if (dt > 0 && dt < 30) {
+      Wird.addSeconds(state, dt);
+      touch();
+    }
+  }, 5000);
+
+  window.__screenCleanup = () => {
+    window.removeEventListener('scroll', onScroll);
+    clearInterval(clock);
+    clearTimeout(saveTimer);
+    save();
+  };
+
+  if (!state.quran.last || state.quran.last.s !== n) {
+    state.quran.last = { s: n, a: 1, t: Date.now() };
+    save();
+  }
+
+  window.scrollTo(0, 0);
+  if (state.quran.last.s === n && state.quran.last.a > 1) {
+    const el = $(`.ay[data-a="${state.quran.last.a}"]`, qtext);
+    if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 80);
+  }
 
   qtext.addEventListener('click', (e) => {
     const ay = e.target.closest('.ay');
@@ -204,7 +270,7 @@ export function renderReader(root, n, state, save) {
   });
 
   $('#bmAdd', root).addEventListener('click', () => {
-    const a = currentAyah();
+    const a = state.quran.last ? state.quran.last.a : 1;
     const exists = state.quran.bookmarks.find((b) => b.s === n && b.a === a);
     if (exists) {
       state.quran.bookmarks = state.quran.bookmarks.filter((b) => !(b.s === n && b.a === a));
@@ -214,13 +280,6 @@ export function renderReader(root, n, state, save) {
       state.quran.bookmarks = state.quran.bookmarks.slice(0, 30);
       toast(`حُفظ ${surah.name} · الآية ${toAr(a)}`);
     }
-    state.quran.last = { s: n, a, t: Date.now() };
     save();
   });
-
-  window.scrollTo(0, 0);
-  if (state.quran.last && state.quran.last.s === n && state.quran.last.a > 1) {
-    const el = $(`.ay[data-a="${state.quran.last.a}"]`, qtext);
-    if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 60);
-  }
 }

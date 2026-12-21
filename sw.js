@@ -1,16 +1,20 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.0.0';
+const VERSION = 'shampro-v1.1.0';
 const CORE = [
   './',
   'index.html',
   'css/app.css',
   'css/fonts.css',
+  'css/screens.css',
   'js/app.js',
   'js/util.js',
   'js/prayer.js',
   'js/quran.js',
   'js/adhkar.js',
   'js/qibla.js',
+  'js/wird.js',
+  'js/organizer.js',
+  'js/bridge.js',
   'data/quran.json',
   'data/adhkar.json',
   'assets/hero.jpg',

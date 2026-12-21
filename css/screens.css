@@ -1,0 +1,158 @@
+/* SHAM PRO — phase 2 screens (wird, organizer, notifications) */
+
+/* ---------- wird ---------- */
+.seg a {
+  flex: 1;
+  text-align: center;
+  padding: 9px 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.seg a.on { background: var(--grad-gold); color: #102D28; font-weight: 700; }
+.streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.wird-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+}
+.wird-ring { flex: none; }
+.wird-numbers { flex: 1; }
+.wird-value {
+  font-family: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+  font-size: 34px;
+  line-height: 1.1;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.wird-value span { font-size: 17px; color: rgba(245, 242, 233, .55); }
+.wird-state { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+.wird-state.met { color: var(--gold); }
+.wird-goal { padding: 14px; }
+.goal-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+.step-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+}
+.step-btn:active { background: rgba(217, 193, 139, .14); }
+.goal-value {
+  font-family: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+  font-size: 22px;
+  color: var(--ivory);
+  font-variant-numeric: tabular-nums;
+}
+.goal-value span { font-size: 12px; color: var(--muted); }
+.hist {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  padding: 14px 10px;
+  align-items: end;
+}
+.hist-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hist-bar {
+  width: 100%;
+  height: 74px;
+  border-radius: 8px;
+  background: rgba(217, 193, 139, .1);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.hist-bar i { display: block; width: 100%; background: linear-gradient(180deg, #F0E0B8, #B99A5C); border-radius: 8px; }
+.hist-col.today .hist-bar { background: rgba(217, 193, 139, .2); }
+.hist-num { font-size: 11px; color: var(--ivory); }
+.hist-day { font-size: 10px; color: var(--muted); }
+.hist-col.today .hist-day { color: var(--gold); }
+
+/* ---------- organizer ---------- */
+.org-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line-soft);
+  background: linear-gradient(150deg, rgba(28, 83, 68, .4), rgba(16, 45, 40, .45));
+  margin-bottom: 8px;
+}
+.org-item.done { opacity: .55; }
+.org-item.done .org-main b { text-decoration: line-through; }
+.org-check {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: #102D28;
+}
+.org-item.done .org-check { background: var(--grad-gold); border-color: transparent; color: #102D28; }
+.org-main { flex: 1; min-width: 0; }
+.org-main b { display: block; font-size: 13.5px; font-weight: 600; color: var(--ivory); }
+.org-main small { font-size: 11px; color: var(--muted); }
+.org-chev { color: var(--line); }
+
+/* ---------- notifications screen ---------- */
+.notif-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+.notif-state .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(245, 242, 233, .35);
+  box-shadow: 0 0 0 4px rgba(245, 242, 233, .08);
+  flex: none;
+}
+.notif-state.device .dot { background: #7BD6A8; box-shadow: 0 0 0 4px rgba(123, 214, 168, .16); }
+.notif-state.browser .dot { background: var(--gold); box-shadow: 0 0 0 4px rgba(217, 193, 139, .16); }
+.notif-state.blocked .dot { background: #E8A9A2; box-shadow: 0 0 0 4px rgba(232, 169, 162, .16); }
+.notif-state b { display: block; font-size: 14px; color: var(--ivory); }
+.notif-state small { font-size: 11.5px; color: var(--muted); }
+
+/* ---------- form fields ---------- */
+.field { display: block; margin-bottom: 12px; }
+.field > span { display: block; font-size: 11.5px; color: var(--gold); opacity: .9; margin-bottom: 6px; }
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line-soft);
+  background: rgba(9, 30, 26, .55);
+  color: var(--ivory);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--line); }
+.field textarea { resize: vertical; }
+.field input[type="date"], .field input[type="time"] { color-scheme: dark; }
