@@ -47,12 +47,12 @@ function dialSvg(bearing) {
     <circle class="d-ring soft" cx="100" cy="100" r="80" fill="none" stroke-width="1"/>
     <circle class="d-ring" cx="100" cy="100" r="72.5" fill="none" stroke-width="1"/>
     ${ticks}
+    </g>
     <g id="needle" style="transform-origin:100px 100px; transform:rotate(${bearing}deg)">
       <line class="d-tail" x1="100" y1="100" x2="100" y2="145" stroke-width="1" stroke-linecap="round"/>
       <path class="d-tail" d="M100 150 l3.7 6.9 h-7.4 z"/>
       <line class="d-lit" x1="100" y1="100" x2="100" y2="41" stroke-width="2" stroke-linecap="round"/>
       <path class="d-lit" d="M100 31 l6.2 11.2 h-12.4 z"/>
-    </g>
     </g>
     <text class="d-card" data-angle="0" data-r="62.5" x="100" y="37.5" text-anchor="middle" font-size="6.6" font-family="Cairo, sans-serif" font-weight="600">شمال</text>
     <text class="d-card sub" data-angle="180" data-r="68" x="100" y="168" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">جنوب</text>

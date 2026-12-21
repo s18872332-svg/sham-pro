@@ -24,7 +24,7 @@ const PRAYER_ICON = { fajr: 'crescent', sunrise: 'sunrise', dhuhr: 'sun', asr: '
 
 const activeMethod = () => (state.methodMode === 'manual'
   ? (Prayer.METHODS[state.method] ? state.method : 'MWL')
-  : Prayer.methodForCountry(state.location.country));
+  : Prayer.methodForCountry(state.location.country, state.location.cc));
 
 const methodLabel = () => Prayer.METHODS[activeMethod()].label;
 
@@ -425,7 +425,7 @@ function renderMore() {
 
   $('#methodRow').addEventListener('click', () => {
     const auto = state.methodMode !== 'manual';
-    const autoLabel = Prayer.METHODS[Prayer.methodForCountry(state.location.country)].label;
+    const autoLabel = Prayer.METHODS[Prayer.methodForCountry(state.location.country, state.location.cc)].label;
     openSheet('طريقة الحساب', `
       <button class="opt ${auto ? 'on' : ''}" data-k="auto" style="width:100%;text-align:right">
         <span class="check">${icon('check', 16)}</span>

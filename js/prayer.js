@@ -78,7 +78,21 @@ export const COUNTRY_METHOD = {
   'كندا': 'ISNA',
 };
 
-export function methodForCountry(country) {
+// ISO-3166 alpha-2 first: the city list carries a code on every row, so the
+// resolver never depends on how a country name happens to be spelled.
+export const CODE_METHOD = {
+  TR: 'Diyanet',
+  SA: 'UmmAlQura', BH: 'UmmAlQura', OM: 'UmmAlQura', YE: 'UmmAlQura',
+  AE: 'Dubai', QA: 'Qatar', KW: 'Kuwait',
+  EG: 'Egypt', SD: 'Egypt', LY: 'Egypt',
+  PK: 'Karachi', IN: 'Karachi', BD: 'Karachi', AF: 'Karachi', LK: 'Karachi',
+  ID: 'Singapore', MY: 'Singapore', SG: 'Singapore', BN: 'Singapore',
+  US: 'ISNA', CA: 'ISNA',
+  IR: 'MWL', IQ: 'MWL', JO: 'MWL', SY: 'MWL', LB: 'MWL', PS: 'MWL',
+};
+
+export function methodForCountry(country, code) {
+  if (code && CODE_METHOD[code]) return CODE_METHOD[code];
   const key = (country || '').trim();
   return COUNTRY_METHOD[key] || 'MWL';
 }

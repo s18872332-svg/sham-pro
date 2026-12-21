@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.3.2';
+export const BUILD = 'shampro-v1.3.3';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -242,32 +242,149 @@ export function closeSheet() {
 
 /* ---------- cities ---------- */
 export const CITIES = [
-  { city: 'قيصري', country: 'تركيا', lat: 38.7312, lng: 35.4787 },
-  { city: 'إستنبول', country: 'تركيا', lat: 41.0082, lng: 28.9784 },
-  { city: 'أنقرة', country: 'تركيا', lat: 39.9334, lng: 32.8597 },
-  { city: 'غازي عنتاب', country: 'تركيا', lat: 37.0662, lng: 37.3833 },
-  { city: 'هاتاي', country: 'تركيا', lat: 36.2025, lng: 36.1606 },
-  { city: 'دمشق', country: 'سوريا', lat: 33.5138, lng: 36.2765 },
-  { city: 'حلب', country: 'سوريا', lat: 36.2021, lng: 37.1343 },
-  { city: 'حمص', country: 'سوريا', lat: 34.7324, lng: 36.7137 },
-  { city: 'اللاذقية', country: 'سوريا', lat: 35.5138, lng: 35.7714 },
-  { city: 'عمان', country: 'الأردن', lat: 31.9454, lng: 35.9284 },
-  { city: 'بيروت', country: 'لبنان', lat: 33.8938, lng: 35.5018 },
-  { city: 'القدس', country: 'فلسطين', lat: 31.7683, lng: 35.2137 },
-  { city: 'غزة', country: 'فلسطين', lat: 31.5017, lng: 34.4668 },
-  { city: 'بغداد', country: 'العراق', lat: 33.3152, lng: 44.3661 },
-  { city: 'الرياض', country: 'السعودية', lat: 24.7136, lng: 46.6753 },
-  { city: 'مكة المكرمة', country: 'السعودية', lat: 21.4225, lng: 39.8262 },
-  { city: 'المدينة المنورة', country: 'السعودية', lat: 24.4672, lng: 39.6111 },
-  { city: 'دبي', country: 'الإمارات', lat: 25.2048, lng: 55.2708 },
-  { city: 'الدوحة', country: 'قطر', lat: 25.2854, lng: 51.5310 },
-  { city: 'الكويت', country: 'الكويت', lat: 29.3759, lng: 47.9774 },
-  { city: 'القاهرة', country: 'مصر', lat: 30.0444, lng: 31.2357 },
-  { city: 'الخرطوم', country: 'السودان', lat: 15.5007, lng: 32.5599 },
-  { city: 'الجزائر', country: 'الجزائر', lat: 36.7538, lng: 3.0588 },
-  { city: 'الرباط', country: 'المغرب', lat: 34.0209, lng: -6.8416 },
-  { city: 'تونس', country: 'تونس', lat: 36.8065, lng: 10.1815 },
-  { city: 'لندن', country: 'بريطانيا', lat: 51.5074, lng: -0.1278 },
-  { city: 'برلين', country: 'ألمانيا', lat: 52.52, lng: 13.405 },
-  { city: 'باريس', country: 'فرنسا', lat: 48.8566, lng: 2.3522 },
+  { city: 'قيصري', country: 'تركيا', cc: 'TR', lat: 38.7312, lng: 35.4787 },
+  { city: 'إستنبول', country: 'تركيا', cc: 'TR', lat: 41.0082, lng: 28.9784 },
+  { city: 'أنقرة', country: 'تركيا', cc: 'TR', lat: 39.9334, lng: 32.8597 },
+  { city: 'غازي عنتاب', country: 'تركيا', cc: 'TR', lat: 37.0662, lng: 37.3833 },
+  { city: 'هاتاي', country: 'تركيا', cc: 'TR', lat: 36.2025, lng: 36.1606 },
+  { city: 'إزمير', country: 'تركيا', cc: 'TR', lat: 38.4237, lng: 27.1428 },
+  { city: 'بورصة', country: 'تركيا', cc: 'TR', lat: 40.1885, lng: 29.061 },
+  { city: 'قونية', country: 'تركيا', cc: 'TR', lat: 37.8746, lng: 32.4932 },
+  { city: 'أضنة', country: 'تركيا', cc: 'TR', lat: 37.0, lng: 35.3213 },
+  { city: 'ديار بكر', country: 'تركيا', cc: 'TR', lat: 37.9144, lng: 40.2306 },
+  { city: 'طرابزون', country: 'تركيا', cc: 'TR', lat: 41.0015, lng: 39.7178 },
+  { city: 'أورفة', country: 'تركيا', cc: 'TR', lat: 37.1591, lng: 38.7969 },
+  { city: 'دمشق', country: 'سوريا', cc: 'SY', lat: 33.5138, lng: 36.2765 },
+  { city: 'حلب', country: 'سوريا', cc: 'SY', lat: 36.2021, lng: 37.1343 },
+  { city: 'حمص', country: 'سوريا', cc: 'SY', lat: 34.7324, lng: 36.7137 },
+  { city: 'حماة', country: 'سوريا', cc: 'SY', lat: 35.1318, lng: 36.7578 },
+  { city: 'اللاذقية', country: 'سوريا', cc: 'SY', lat: 35.5138, lng: 35.7714 },
+  { city: 'طرطوس', country: 'سوريا', cc: 'SY', lat: 34.889, lng: 35.8866 },
+  { city: 'إدلب', country: 'سوريا', cc: 'SY', lat: 35.9306, lng: 36.6339 },
+  { city: 'دير الزور', country: 'سوريا', cc: 'SY', lat: 35.3359, lng: 40.1408 },
+  { city: 'الرقة', country: 'سوريا', cc: 'SY', lat: 35.9528, lng: 39.0079 },
+  { city: 'الحسكة', country: 'سوريا', cc: 'SY', lat: 36.5024, lng: 40.7477 },
+  { city: 'درعا', country: 'سوريا', cc: 'SY', lat: 32.6189, lng: 36.1021 },
+  { city: 'السويداء', country: 'سوريا', cc: 'SY', lat: 32.7094, lng: 36.5694 },
+  { city: 'القنيطرة', country: 'سوريا', cc: 'SY', lat: 33.1256, lng: 35.8244 },
+  { city: 'القامشلي', country: 'سوريا', cc: 'SY', lat: 37.0522, lng: 41.2314 },
+  { city: 'عمان', country: 'الأردن', cc: 'JO', lat: 31.9454, lng: 35.9284 },
+  { city: 'إربد', country: 'الأردن', cc: 'JO', lat: 32.5556, lng: 35.85 },
+  { city: 'الزرقاء', country: 'الأردن', cc: 'JO', lat: 32.0728, lng: 36.088 },
+  { city: 'بيروت', country: 'لبنان', cc: 'LB', lat: 33.8938, lng: 35.5018 },
+  { city: 'طرابلس', country: 'لبنان', cc: 'LB', lat: 34.4367, lng: 35.8497 },
+  { city: 'صيدا', country: 'لبنان', cc: 'LB', lat: 33.5571, lng: 35.3729 },
+  { city: 'القدس', country: 'فلسطين', cc: 'PS', lat: 31.7683, lng: 35.2137 },
+  { city: 'غزة', country: 'فلسطين', cc: 'PS', lat: 31.5017, lng: 34.4668 },
+  { city: 'رام الله', country: 'فلسطين', cc: 'PS', lat: 31.9038, lng: 35.2034 },
+  { city: 'نابلس', country: 'فلسطين', cc: 'PS', lat: 32.2211, lng: 35.2544 },
+  { city: 'الخليل', country: 'فلسطين', cc: 'PS', lat: 31.5326, lng: 35.0998 },
+  { city: 'بغداد', country: 'العراق', cc: 'IQ', lat: 33.3152, lng: 44.3661 },
+  { city: 'الموصل', country: 'العراق', cc: 'IQ', lat: 36.335, lng: 43.1189 },
+  { city: 'البصرة', country: 'العراق', cc: 'IQ', lat: 30.5085, lng: 47.7804 },
+  { city: 'أربيل', country: 'العراق', cc: 'IQ', lat: 36.1911, lng: 44.0092 },
+  { city: 'النجف', country: 'العراق', cc: 'IQ', lat: 32.0, lng: 44.3333 },
+  { city: 'كربلاء', country: 'العراق', cc: 'IQ', lat: 32.616, lng: 44.0249 },
+  { city: 'السليمانية', country: 'العراق', cc: 'IQ', lat: 35.5613, lng: 45.4408 },
+  { city: 'كركوك', country: 'العراق', cc: 'IQ', lat: 35.4681, lng: 44.3922 },
+  { city: 'الرياض', country: 'السعودية', cc: 'SA', lat: 24.7136, lng: 46.6753 },
+  { city: 'مكة المكرمة', country: 'السعودية', cc: 'SA', lat: 21.4225, lng: 39.8262 },
+  { city: 'المدينة المنورة', country: 'السعودية', cc: 'SA', lat: 24.4672, lng: 39.6111 },
+  { city: 'جدة', country: 'السعودية', cc: 'SA', lat: 21.4858, lng: 39.1925 },
+  { city: 'الدمام', country: 'السعودية', cc: 'SA', lat: 26.4344, lng: 50.1033 },
+  { city: 'الطائف', country: 'السعودية', cc: 'SA', lat: 21.2703, lng: 40.4158 },
+  { city: 'دبي', country: 'الإمارات', cc: 'AE', lat: 25.2048, lng: 55.2708 },
+  { city: 'أبوظبي', country: 'الإمارات', cc: 'AE', lat: 24.4539, lng: 54.3773 },
+  { city: 'الشارقة', country: 'الإمارات', cc: 'AE', lat: 25.3463, lng: 55.4209 },
+  { city: 'الدوحة', country: 'قطر', cc: 'QA', lat: 25.2854, lng: 51.531 },
+  { city: 'الكويت', country: 'الكويت', cc: 'KW', lat: 29.3759, lng: 47.9774 },
+  { city: 'المنامة', country: 'البحرين', cc: 'BH', lat: 26.2285, lng: 50.586 },
+  { city: 'مسقط', country: 'عُمان', cc: 'OM', lat: 23.588, lng: 58.3829 },
+  { city: 'صنعاء', country: 'اليمن', cc: 'YE', lat: 15.3694, lng: 44.191 },
+  { city: 'عدن', country: 'اليمن', cc: 'YE', lat: 12.7855, lng: 45.0187 },
+  { city: 'القاهرة', country: 'مصر', cc: 'EG', lat: 30.0444, lng: 31.2357 },
+  { city: 'الإسكندرية', country: 'مصر', cc: 'EG', lat: 31.2001, lng: 29.9187 },
+  { city: 'الجيزة', country: 'مصر', cc: 'EG', lat: 30.0131, lng: 31.2089 },
+  { city: 'المنصورة', country: 'مصر', cc: 'EG', lat: 31.0409, lng: 31.3785 },
+  { city: 'أسيوط', country: 'مصر', cc: 'EG', lat: 27.1809, lng: 31.1837 },
+  { city: 'أسوان', country: 'مصر', cc: 'EG', lat: 24.0889, lng: 32.8998 },
+  { city: 'الخرطوم', country: 'السودان', cc: 'SD', lat: 15.5007, lng: 32.5599 },
+  { city: 'أم درمان', country: 'السودان', cc: 'SD', lat: 15.6445, lng: 32.4777 },
+  { city: 'بورتسودان', country: 'السودان', cc: 'SD', lat: 19.6158, lng: 37.2164 },
+  { city: 'طرابلس', country: 'ليبيا', cc: 'LY', lat: 32.8872, lng: 13.1913 },
+  { city: 'بنغازي', country: 'ليبيا', cc: 'LY', lat: 32.1167, lng: 20.0667 },
+  { city: 'مصراتة', country: 'ليبيا', cc: 'LY', lat: 32.3754, lng: 15.0925 },
+  { city: 'تونس', country: 'تونس', cc: 'TN', lat: 36.8065, lng: 10.1815 },
+  { city: 'صفاقس', country: 'تونس', cc: 'TN', lat: 34.74, lng: 10.76 },
+  { city: 'سوسة', country: 'تونس', cc: 'TN', lat: 35.8256, lng: 10.6084 },
+  { city: 'الجزائر', country: 'الجزائر', cc: 'DZ', lat: 36.7538, lng: 3.0588 },
+  { city: 'وهران', country: 'الجزائر', cc: 'DZ', lat: 35.6971, lng: -0.6308 },
+  { city: 'قسنطينة', country: 'الجزائر', cc: 'DZ', lat: 36.365, lng: 6.6147 },
+  { city: 'الدار البيضاء', country: 'المغرب', cc: 'MA', lat: 33.5731, lng: -7.5898 },
+  { city: 'الرباط', country: 'المغرب', cc: 'MA', lat: 34.0209, lng: -6.8416 },
+  { city: 'فاس', country: 'المغرب', cc: 'MA', lat: 34.0331, lng: -5.0003 },
+  { city: 'مراكش', country: 'المغرب', cc: 'MA', lat: 31.6295, lng: -7.9811 },
+  { city: 'طنجة', country: 'المغرب', cc: 'MA', lat: 35.7595, lng: -5.834 },
+  { city: 'أكادير', country: 'المغرب', cc: 'MA', lat: 30.4278, lng: -9.5981 },
+  { city: 'نواكشوط', country: 'موريتانيا', cc: 'MR', lat: 18.0735, lng: -15.9582 },
+  { city: 'مقديشو', country: 'الصومال', cc: 'SO', lat: 2.0469, lng: 45.3182 },
+  { city: 'جيبوتي', country: 'جيبوتي', cc: 'DJ', lat: 11.5721, lng: 43.1456 },
+  { city: 'لندن', country: 'بريطانيا', cc: 'GB', lat: 51.5074, lng: -0.1278 },
+  { city: 'برلين', country: 'ألمانيا', cc: 'DE', lat: 52.52, lng: 13.405 },
+  { city: 'باريس', country: 'فرنسا', cc: 'FR', lat: 48.8566, lng: 2.3522 },
+  { city: 'أمستردام', country: 'هولندا', cc: 'NL', lat: 52.3676, lng: 4.9041 },
+  { city: 'بروكسل', country: 'بلجيكا', cc: 'BE', lat: 50.8503, lng: 4.3517 },
+  { city: 'ستوكهولم', country: 'السويد', cc: 'SE', lat: 59.3293, lng: 18.0686 },
+  { city: 'نيويورك', country: 'أمريكا', cc: 'US', lat: 40.7128, lng: -74.006 },
+  { city: 'شيكاغو', country: 'أمريكا', cc: 'US', lat: 41.8781, lng: -87.6298 },
+  { city: 'تورونتو', country: 'كندا', cc: 'CA', lat: 43.6532, lng: -79.3832 },
+  { city: 'كراتشي', country: 'باكستان', cc: 'PK', lat: 24.8607, lng: 67.0011 },
+  { city: 'لاهور', country: 'باكستان', cc: 'PK', lat: 31.5204, lng: 74.3587 },
+  { city: 'إسلام آباد', country: 'باكستان', cc: 'PK', lat: 33.6844, lng: 73.0479 },
+  { city: 'دلهي', country: 'الهند', cc: 'IN', lat: 28.6139, lng: 77.209 },
+  { city: 'مومباي', country: 'الهند', cc: 'IN', lat: 19.076, lng: 72.8777 },
+  { city: 'دكا', country: 'بنغلاديش', cc: 'BD', lat: 23.8103, lng: 90.4125 },
+  { city: 'كابول', country: 'أفغانستان', cc: 'AF', lat: 34.5553, lng: 69.2075 },
+  { city: 'جاكرتا', country: 'إندونيسيا', cc: 'ID', lat: -6.2088, lng: 106.8456 },
+  { city: 'كوالالمبور', country: 'ماليزيا', cc: 'MY', lat: 3.139, lng: 101.6869 },
+  { city: 'إستانة', country: 'كازاخستان', cc: 'KZ', lat: 51.1694, lng: 71.4491 },
+  { city: 'طشقند', country: 'أوزبكستان', cc: 'UZ', lat: 41.2995, lng: 69.2401 },
+  { city: 'باكو', country: 'أذربيجان', cc: 'AZ', lat: 40.4093, lng: 49.8671 },
 ];
+
+
+/* ---------- city search ---------- */
+const AR_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+
+/** Fold a query or a city name to a comparable key: no marks, no hamza forms, Latin lower-case. */
+export function normCity(v) {
+  return String(v || '')
+    .replace(AR_MARKS, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[ىي]/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[\u200c-\u200f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+let cityData = null;
+let cityLoading = null;
+
+/** Load the full GeoNames city list once, on demand. */
+export function loadCities() {
+  if (cityData) return Promise.resolve(cityData);
+  if (cityLoading) return cityLoading;
+  cityLoading = fetch('data/cities.json', { cache: 'force-cache' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (!d || !Array.isArray(d.cities)) return null;
+      cityData = {
+        countries: d.countries || {},
+        cities: d.cities.map(([name, latin, cc, lat, lng, pop]) => ({ city: name, latin, cc, lat, lng, pop })),
+      };
+      return cityData;
+    })
+    .catch(() => null);
+  return cityLoading;
+}
