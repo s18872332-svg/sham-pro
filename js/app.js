@@ -88,6 +88,10 @@ function syncDiyanet(force) {
     if (!d) return null;
     return Diyanet.refresh(d.id, force).then((t) => {
       if (t && (!location.hash || location.hash === '#/' || location.hash === '')) route();
+      /* الجدول وصل بعد الإقلاع: نبلّغ التطبيق حتى يعيد سحب المواقيت ويضبط المنبّهات عليها */
+      if (t) {
+        try { document.dispatchEvent(new CustomEvent('shampro:settings', { detail: { name: 'diyanet', on: true } })); } catch (e) { /* ignore */ }
+      }
       return t;
     });
   }).catch(() => null);
