@@ -52,9 +52,9 @@ function dialSvg(bearing) {
     <circle class="d-hubring" cx="100" cy="100" r="16.9" fill="none" stroke-width="4.4" stroke-opacity=".22"/>
     <circle class="d-hubring" cx="100" cy="100" r="13.1" fill="none" stroke-width="1" stroke-opacity=".45"/>
     <g transform="translate(100 100)">
-      <rect x="-6" y="-6" width="12" height="12" rx="1.4" fill="var(--hub-kaaba)" stroke-width="1.2"/>
-      <rect x="-6" y="-6" width="12" height="2.6" fill="currentColor" fill-opacity=".95"/>
-      <rect x="-2.2" y="1.4" width="4.4" height="1.9" fill="currentColor" fill-opacity=".8"/>
+      <rect x="-6.5" y="-6.5" width="13" height="13" rx="1.2" fill="var(--hub-kaaba)" stroke="currentColor" stroke-width=".8" stroke-opacity=".9"/>
+      <rect x="-6.5" y="-3.2" width="13" height="2.1" fill="currentColor" fill-opacity=".95"/>
+      <rect x="1.2" y="1.8" width="2.8" height="4" fill="currentColor" fill-opacity=".9"/>
     </g>
   </svg>`;
 }
