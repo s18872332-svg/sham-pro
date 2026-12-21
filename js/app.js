@@ -5,6 +5,7 @@ import * as Quran from './quran.js';
 import * as Adhkar from './adhkar.js';
 import * as Qibla from './qibla.js';
 import * as Wird from './wird.js';
+import * as Diyanet from './diyanet.js';
 import * as Organizer from './organizer.js';
 import { initBridge } from './bridge.js';
 import {
@@ -80,9 +81,28 @@ const zoneLabel = () => {
   return city ? `${city} · ${tz.replace('_', ' ')}` : tz.replace('_', ' ');
 };
 
+/* fetch or refresh the Diyanet table for the current city, then redraw if it landed late */
+function syncDiyanet(force) {
+  return Diyanet.ensureMap().then(() => {
+    const d = Diyanet.districtFor(state.location);
+    if (!d) return null;
+    return Diyanet.refresh(d.id, force).then((t) => {
+      if (t && (!location.hash || location.hash === '#/' || location.hash === '')) route();
+      return t;
+    });
+  }).catch(() => null);
+}
+
 function timesFor(date) {
   const tz = cityTz();
   const p = zoneParts(date, tz);
+  const dayKey = `${p.y}-${pad2(p.m)}-${pad2(p.d)}`;
+  /* Turkish city with a Diyanet table: the table is the source of truth */
+  const dist = Diyanet.districtFor(state.location);
+  if (dist) {
+    const h = Diyanet.dayHours(dist.id, dayKey);
+    if (h) return h;
+  }
   const day = new Date(Date.UTC(p.y, p.m - 1, p.d, 12));
   return Prayer.computeTimes({
     date: day,
@@ -196,6 +216,13 @@ function renderHome() {
             <b>${fmtClock(times[k])}</b>
           </div>`).join('')}
       </div>
+      ${(() => {
+        const p = zoneParts(new Date(), cityTz());
+        const src = Diyanet.source(state.location, `${p.y}-${pad2(p.m)}-${pad2(p.d)}`);
+        if (src.kind === 'diyanet') return `<div class="small muted" style="padding:2px 18px 0">المواقيت من تقويم ديانت — ${src.label}</div>`;
+        if (src.label || src.tr) return `<div class="small muted" style="padding:2px 18px 0">المواقيت محسوبة لهذه المدينة — ما في جدول ديانت مطابق</div>`;
+        return '';
+      })()}
 
       <div class="chips">
         <button class="chip" id="weatherChip">${icon('thermo', 16)}<span>الطقس</span><b id="wTemp">—</b></button>
@@ -473,6 +500,7 @@ function renderMore() {
 
   const applyCity = (c, source) => {
     state.location = { lat: c.lat, lng: c.lng, city: c.city, country: c.country, cc: c.cc || '', tz: c.tz || '', source };
+    syncDiyanet(true);
     save();
     try {
       if (window.ShamNative && typeof window.ShamNative.setLocation === 'function') {
@@ -1054,6 +1082,7 @@ function boot() {
   route();
   window.addEventListener('hashchange', route);
   initBridge(state, save, timesFor);
+  syncDiyanet(false);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
