@@ -951,3 +951,15 @@ svg { display: block; }
   font-size: 12.5px;
 }
 .country-chip .small { font-size: 10.5px; }
+
+/* the selected city's clock, only when it is not the phone's own zone */
+.hc-zone {
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  background: var(--chip-bg);
+  color: var(--text-dim);
+  font-size: 10.5px;
+  direction: ltr;
+}

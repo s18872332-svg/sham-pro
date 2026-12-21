@@ -29,40 +29,88 @@ const activeMethod = () => (state.methodMode === 'manual'
 
 const methodLabel = () => Prayer.METHODS[activeMethod()].label;
 
+const deviceTz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } })();
+const cityTz = () => state.location.tz || deviceTz;
+const zoneChanged = () => cityTz() !== deviceTz;
+
+const zoneFmtCache = new Map();
+function zoneParts(date, tz) {
+  let fmt = zoneFmtCache.get(tz);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+    zoneFmtCache.set(tz, fmt);
+  }
+  const p = {};
+  for (const part of fmt.formatToParts(date)) p[part.type] = part.value;
+  return { y: +p.year, m: +p.month, d: +p.day, H: +p.hour % 24, M: +p.minute, S: +p.second };
+}
+
+/** Hours east of UTC for a zone at a given instant. */
+function zoneOffset(date, tz) {
+  const p = zoneParts(date, tz);
+  const asUTC = Date.UTC(p.y, p.m - 1, p.d, p.H, p.M, p.S);
+  const secs = Math.floor(date.getTime() / 1000) * 1000;
+  return (asUTC - secs) / 3600000;
+}
+
+/** The wall clock in the selected city, in hours. */
+function hoursInCity(now = new Date()) {
+  const p = zoneParts(now, cityTz());
+  return p.H + p.M / 60 + p.S / 3600;
+}
+
+/** The instant at which the selected city's clock reads `hours` on its own date. */
+function instantAtCityHours(base, hours, tz) {
+  const p = zoneParts(base, tz);
+  const guess = Date.UTC(p.y, p.m - 1, p.d) + hours * 3600000;
+  const off = zoneOffset(new Date(guess), tz);
+  return new Date(guess - off * 3600000);
+}
+
+function dateAtHours(base, hours) {
+  return instantAtCityHours(base, hours, cityTz());
+}
+
+const zoneLabel = () => {
+  const tz = cityTz();
+  const city = state.location.city || '';
+  return city ? `${city} · ${tz.replace('_', ' ')}` : tz.replace('_', ' ');
+};
+
 function timesFor(date) {
+  const tz = cityTz();
+  const p = zoneParts(date, tz);
+  const day = new Date(Date.UTC(p.y, p.m - 1, p.d, 12));
   return Prayer.computeTimes({
-    date,
+    date: day,
     lat: state.location.lat,
     lng: state.location.lng,
     method: activeMethod(),
-    tzOffset: -date.getTimezoneOffset() / 60,
+    tzOffset: zoneOffset(day, tz),
   });
 }
 
-const hoursOf = (d) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
-
-function dateAtHours(base, hours) {
-  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
-  d.setTime(d.getTime() + hours * 3600 * 1000);
-  return d;
-}
-
 function nextPrayer(now = new Date()) {
+  const tz = cityTz();
   const today = timesFor(now);
-  const nowH = hoursOf(now);
+  const nowH = hoursInCity(now);
   for (const k of PRAYERS) {
     if (today[k] != null && today[k] > nowH + 1 / 3600) {
-      return { key: k, at: dateAtHours(now, today[k]), hours: today[k], times: today };
+      return { key: k, at: instantAtCityHours(now, today[k], tz), hours: today[k], times: today };
     }
   }
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const p = zoneParts(now, tz);
+  const tomorrow = new Date(Date.UTC(p.y, p.m - 1, p.d + 1, 12));
   const t2 = timesFor(tomorrow);
-  return { key: 'fajr', at: dateAtHours(tomorrow, t2.fajr), hours: t2.fajr, times: today, tomorrow: true };
+  return { key: 'fajr', at: instantAtCityHours(tomorrow, t2.fajr, tz), hours: t2.fajr, times: today, tomorrow: true };
 }
 
 function currentPrayerKey(now = new Date()) {
   const t = timesFor(now);
-  const nowH = hoursOf(now);
+  const nowH = hoursInCity(now);
   let cur = 'isha';
   for (const k of PRAYERS) if (t[k] != null && t[k] <= nowH) cur = k;
   return cur;
@@ -135,6 +183,7 @@ function renderHome() {
         <div class="hc-time" id="npCount" dir="ltr">—</div>
         <div class="hc-name" id="npName">${Prayer.PRAYER_NAMES[np.key]} · ${fmtClock(np.hours)}</div>
         <div class="hc-date" id="heroDate">${gregorianLine()} · ${hijriShort()}</div>
+        ${zoneChanged() ? `<div class="hc-zone">${zoneLabel()}</div>` : ''}
       </div>
     </div>
 
@@ -374,7 +423,7 @@ function renderMore() {
   }
 
   const applyCity = (c, source) => {
-    state.location = { lat: c.lat, lng: c.lng, city: c.city, country: c.country, cc: c.cc || '', source };
+    state.location = { lat: c.lat, lng: c.lng, city: c.city, country: c.country, cc: c.cc || '', tz: c.tz || '', source };
     save();
     try {
       if (window.ShamNative && typeof window.ShamNative.setLocation === 'function') {
