@@ -113,6 +113,8 @@ html[data-theme="ivory"] {
   --hub-kaaba: #16302A;
   --jewel-a: #8C6E33;
   --jewel-b: #4A3712;
+  --align-ring: #1E6B4C;
+  --align-lit: #14513A;
 }
 html[data-theme="ivory"] body { background: #EFEADD; }
 html[data-theme="ivory"] .hero-scrim {

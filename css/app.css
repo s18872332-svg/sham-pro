@@ -51,6 +51,8 @@
   --hub-kaaba: #1B3B32;
   --jewel-a: var(--gold-3);
   --jewel-b: var(--gold-1);
+  --align-ring: var(--gold-3);
+  --align-lit: #FFF6DA;
   --text: var(--ivory);
   --text-dim: rgba(245, 242, 233, .72);
   --text-soft: rgba(245, 242, 233, .9);
@@ -559,6 +561,16 @@ svg { display: block; }
 .qibla-mode.live .dot { background: var(--gold); box-shadow: 0 0 0 3px rgba(217, 193, 139, .18); }
 .dial { position: relative; width: min(78vw, 320px); aspect-ratio: 1; margin: 10px auto 18px; color: var(--dial-ink); }
 .dial #needle { transition: transform .12s linear; }
+.dial { transition: filter .25s ease; }
+.dial .d-halo { opacity: 0; transition: opacity .3s ease; }
+.dial .d-ring, .dial .d-jewel, .dial .d-lit { transition: stroke .2s ease, fill .2s ease; }
+.dial.aligned { filter: brightness(1.1); }
+.dial.aligned .d-halo { opacity: 1; }
+.dial.aligned .d-ring { stroke: var(--align-ring); stroke-opacity: 1; }
+.dial.aligned .d-lit { stroke: var(--align-lit); fill: var(--align-lit); }
+.dial.aligned .d-jewel { fill: var(--align-lit); }
+#compassState { min-height: 22px; line-height: 22px; }
+#compassState.aligned { color: var(--align-ring); font-weight: 700; font-size: 13.5px; }
 .dial .d-ring, .dial .d-tick, .dial .d-card, .dial .d-hubring { stroke: currentColor; }
 .dial .d-ring { stroke-opacity: .55; }
 .dial .d-ring.soft { stroke-opacity: .28; }

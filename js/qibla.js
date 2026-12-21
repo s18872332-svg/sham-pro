@@ -30,8 +30,14 @@ function dialSvg(bearing) {
       <linearGradient id="djewel" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" style="stop-color:var(--jewel-a)"/><stop offset="1" style="stop-color:var(--jewel-b)"/>
       </linearGradient>
+      <radialGradient id="dalign" cx="50%" cy="50%" r="50%">
+        <stop offset="0" style="stop-color:var(--align-ring)" stop-opacity=".34"/>
+        <stop offset=".6" style="stop-color:var(--align-ring)" stop-opacity=".12"/>
+        <stop offset="1" style="stop-color:var(--align-ring)" stop-opacity="0"/>
+      </radialGradient>
     </defs>
     <circle cx="100" cy="100" r="94" fill="url(#dglow)"/>
+    <circle class="d-halo" cx="100" cy="100" r="94" fill="url(#dalign)"/>
     <circle class="d-ring" cx="100" cy="100" r="95" fill="none" stroke-width="1.6"/>
     <circle class="d-ring soft" cx="100" cy="100" r="88.8" fill="none" stroke-width="1"/>
     ${jewels}
@@ -93,6 +99,20 @@ export function render(root, state) {
   const stateEl = $('#compassState', root);
   let heading = null;
 
+  const dialEl = $('#dial', root);
+  let aligned = false;
+
+  const setAligned = (on) => {
+    dialEl.classList.toggle('aligned', on);
+    stateEl.classList.toggle('aligned', on);
+    if (on) {
+      stateEl.textContent = 'أنت على القبلة ✓';
+      if (navigator.vibrate) navigator.vibrate(55);
+    } else {
+      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(heading))}°`;
+    }
+  };
+
   const onOrient = (e) => {
     let h = null;
     if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
@@ -101,7 +121,10 @@ export function render(root, state) {
     heading = h;
     const angle = bearing - heading;
     needle.style.transform = `rotate(${angle}deg)`;
-    stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(heading))}°`;
+    const off = Math.abs(((angle + 540) % 360) - 180);
+    if (!aligned && off <= 3) { aligned = true; setAligned(true); }
+    else if (aligned && off > 6) { aligned = false; setAligned(false); }
+    if (!aligned) stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(heading))}°`;
   };
 
   const btn = $('#compassBtn', root);
