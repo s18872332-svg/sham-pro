@@ -1,0 +1,103 @@
+/* SHAM PRO service worker — offline shell + local notifications */
+const VERSION = 'shampro-v1.0.0';
+const CORE = [
+  './',
+  'index.html',
+  'css/app.css',
+  'css/fonts.css',
+  'js/app.js',
+  'js/util.js',
+  'js/prayer.js',
+  'js/quran.js',
+  'js/adhkar.js',
+  'js/qibla.js',
+  'data/quran.json',
+  'data/adhkar.json',
+  'assets/hero.jpg',
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'assets/fonts/cairo-400-arabic.woff2',
+  'assets/fonts/cairo-700-arabic.woff2',
+  'assets/fonts/cairo-400-latin.woff2',
+  'assets/fonts/cairo-700-latin.woff2',
+  'assets/fonts/amiri-400-arabic.woff2',
+  'assets/fonts/amiri-700-arabic.woff2',
+  'assets/fonts/amiri-400-latin.woff2',
+  'assets/fonts/amiri-700-latin.woff2',
+  'assets/fonts/ibm-plex-sans-arabic-400-arabic.woff2',
+  'assets/fonts/ibm-plex-sans-arabic-600-arabic.woff2',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(VERSION).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // never cache third-party APIs (weather)
+  if (url.origin !== self.location.origin) return;
+
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).catch(() => caches.match('index.html'))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(req).then((hit) => {
+      if (hit) {
+        fetch(req).then((res) => {
+          if (res && res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone()));
+        }).catch(() => {});
+        return hit;
+      }
+      return fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match('index.html'));
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) return client.focus();
+      }
+      return self.clients.openWindow('./');
+    })
+  );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'notify') {
+    self.registration.showNotification(event.data.title, {
+      body: event.data.body,
+      icon: 'icons/icon-192.png',
+      badge: 'icons/icon-192.png',
+      dir: 'rtl',
+      lang: 'ar',
+      tag: event.data.tag,
+    });
+  }
+});

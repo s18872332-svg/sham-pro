@@ -1,0 +1,594 @@
+/* SHAM PRO — app shell, home, settings, reminders */
+import * as Prayer from './prayer.js';
+import * as Quran from './quran.js';
+import * as Adhkar from './adhkar.js';
+import * as Qibla from './qibla.js';
+import {
+  $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring,
+  loadState, saveState, fmtClock, fmtCountdown, hijriLine, todayKey, CITIES, pad2,
+} from './util.js';
+
+let state = loadState();
+const save = () => saveState(state);
+const view = () => document.getElementById('view');
+
+/* ------------------------------------------------------------------ */
+/* prayer helpers                                                      */
+/* ------------------------------------------------------------------ */
+const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const ROW = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const PRAYER_ICON = { fajr: 'crescent', sunrise: 'sunrise', dhuhr: 'sun', asr: 'asr', maghrib: 'sunset', isha: 'isha' };
+
+function timesFor(date) {
+  return Prayer.computeTimes({
+    date,
+    lat: state.location.lat,
+    lng: state.location.lng,
+    method: state.method,
+    tzOffset: -date.getTimezoneOffset() / 60,
+  });
+}
+
+const hoursOf = (d) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+
+function dateAtHours(base, hours) {
+  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  d.setTime(d.getTime() + hours * 3600 * 1000);
+  return d;
+}
+
+function nextPrayer(now = new Date()) {
+  const today = timesFor(now);
+  const nowH = hoursOf(now);
+  for (const k of PRAYERS) {
+    if (today[k] != null && today[k] > nowH + 1 / 3600) {
+      return { key: k, at: dateAtHours(now, today[k]), hours: today[k], times: today };
+    }
+  }
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const t2 = timesFor(tomorrow);
+  return { key: 'fajr', at: dateAtHours(tomorrow, t2.fajr), hours: t2.fajr, times: today, tomorrow: true };
+}
+
+function currentPrayerKey(now = new Date()) {
+  const t = timesFor(now);
+  const nowH = hoursOf(now);
+  let cur = 'isha';
+  for (const k of PRAYERS) if (t[k] != null && t[k] <= nowH) cur = k;
+  return cur;
+}
+
+/* ------------------------------------------------------------------ */
+/* weather                                                             */
+/* ------------------------------------------------------------------ */
+const WMO = {
+  0: ['صافٍ', 'sun'], 1: ['صافٍ غالبًا', 'sun'], 2: ['غائم جزئيًا', 'sun'], 3: ['غائم', 'sun'],
+  45: ['ضباب', 'sun'], 48: ['ضباب', 'sun'], 51: ['رذاذ', 'sun'], 53: ['رذاذ', 'sun'], 55: ['رذاذ', 'sun'],
+  61: ['مطر خفيف', 'sun'], 63: ['مطر', 'sun'], 65: ['مطر غزير', 'sun'], 71: ['ثلج', 'sun'], 73: ['ثلج', 'sun'],
+  75: ['ثلج', 'sun'], 80: ['زخات مطر', 'sun'], 81: ['زخات مطر', 'sun'], 82: ['زخات غزيرة', 'sun'],
+  95: ['عاصفة رعدية', 'sun'], 96: ['عاصفة رعدية', 'sun'], 99: ['عاصفة رعدية', 'sun'],
+};
+
+function weatherCacheKey() {
+  return `shampro.weather.${state.location.lat.toFixed(2)},${state.location.lng.toFixed(2)}`;
+}
+
+function getWeather() {
+  return new Promise((resolve) => {
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(weatherCacheKey()) || 'null'); } catch { cached = null; }
+    if (cached && Date.now() - cached.t < 30 * 60 * 1000) return resolve(cached.data);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${state.location.lat}&longitude=${state.location.lng}` +
+      `&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
+    fetch(url).then((r) => r.json()).then((j) => {
+      const data = {
+        temp: Math.round(j.current.temperature_2m),
+        feels: Math.round(j.current.apparent_temperature),
+        code: j.current.weather_code,
+        max: Math.round(j.daily.temperature_2m_max[0]),
+        min: Math.round(j.daily.temperature_2m_min[0]),
+      };
+      try { localStorage.setItem(weatherCacheKey(), JSON.stringify({ t: Date.now(), data })); } catch { /* ignore */ }
+      resolve(data);
+    }).catch(() => resolve(null));
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* home                                                               */
+/* ------------------------------------------------------------------ */
+let tickTimer = null;
+
+function renderHome() {
+  clearInterval(tickTimer);
+  const loc = state.location;
+  const np = nextPrayer();
+  const times = np.times;
+  const cur = currentPrayerKey();
+
+  view().innerHTML = `
+  <section class="screen home fade-in">
+    <div class="hero">
+      <img class="hero-img" src="assets/hero.jpg" alt="">
+      <div class="hero-scrim"></div>
+      <div class="topbar">
+        <div class="loc">${icon('pin', 15)}<span>${loc.city}${loc.country ? ' - ' + loc.country : ''}</span></div>
+        <div class="title">شام برو</div>
+        <div class="topbar-left">
+          <a class="icon-btn" href="#/more" aria-label="الحساب">${icon('user', 18)}</a>
+          <a class="icon-btn" href="#/more" aria-label="الإعدادات">${icon('gear', 18)}</a>
+        </div>
+      </div>
+      <div class="hero-center">
+        <span class="hero-crescent">${icon('crescent', 26)}</span>
+        <div class="now-label">الوقت الآن</div>
+        <div class="clock" id="clock">${fmtClock(hoursOf(new Date()))}</div>
+        <div class="hijri" id="hijri">${hijriLine()}</div>
+      </div>
+    </div>
+
+    <div class="content stack">
+      <div class="frame next-prayer">
+        <div class="np-arch">${ARCH_SVG}</div>
+        <div class="np-info">
+          <div class="np-label">الصلاة القادمة</div>
+          <div class="np-name">${Prayer.PRAYER_NAMES[np.key]}</div>
+          <div class="np-time">${fmtClock(np.hours)}</div>
+        </div>
+        <div class="np-left">
+          <span class="pill">باقي <b id="npCount">—</b></span>
+        </div>
+      </div>
+
+      <div class="frame times">
+        ${ROW.map((k) => `
+          <div class="t ${k === cur ? 'now' : ''}" data-k="${k}">
+            ${icon(PRAYER_ICON[k], 17)}
+            <span>${Prayer.PRAYER_NAMES[k]}</span>
+            <b>${fmtClock(times[k])}</b>
+          </div>`).join('')}
+      </div>
+
+      <div class="chips">
+        <button class="chip" id="weatherChip">${icon('thermo', 16)}<span>الطقس</span><b id="wTemp">—</b></button>
+        <a class="chip" href="#/qibla">${icon('compass', 16)}<span>القبلة</span><b>${toAr(Math.round(Prayer.qiblaBearing(loc.lat, loc.lng)))}°</b></a>
+      </div>
+
+      <div class="frame ayah" id="ayahCard">
+        <div class="ayah-label">آية اليوم</div>
+        <p class="ayah-text" id="ayahText">…</p>
+        <div class="ayah-ref" id="ayahRef"></div>
+      </div>
+
+      <div class="counters">
+        <a class="frame counter" href="#/adhkar">
+          <span class="meta"><small>أذكار اليوم</small><strong id="adhkarCount">٠ / ٣</strong></span>
+          <span id="adhkarRing">${ring(0)}</span>
+        </a>
+        <a class="frame counter" href="#/more" id="goalsCard">
+          <span class="meta"><small>إنجازات اليوم</small><strong id="goalsCount">٠ / ١٠</strong></span>
+          <span id="goalsRing">${ring(0)}</span>
+        </a>
+      </div>
+    </div>
+  </section>`;
+
+  decorateFrames(view());
+  updateCounters();
+
+  const goalsCard = $('#goalsCard');
+  if (goalsCard) goalsCard.addEventListener('click', (e) => { e.preventDefault(); openGoals(); });
+
+  // ayah of the day (needs the Quran file)
+  Quran.ensure().then(() => {
+    const a = Quran.ayahOfDay();
+    if (!a) return;
+    const el = $('#ayahText');
+    if (el) el.textContent = `﴿ ${a.text} ﴾`;
+    const ref = $('#ayahRef');
+    if (ref) ref.textContent = `سورة ${a.name} · الآية ${toAr(a.ayah)}`;
+  }).catch(() => {
+    const el = $('#ayahText');
+    if (el) el.textContent = 'تعذّر تحميل النص';
+  });
+
+  // weather
+  getWeather().then((w) => {
+    const t = $('#wTemp');
+    if (!t) return;
+    if (!w) { t.textContent = '—'; return; }
+    t.textContent = `${toAr(w.temp)}°`;
+    $('#weatherChip').addEventListener('click', () => {
+      const [label] = WMO[w.code] || ['—'];
+      openSheet('الطقس الآن', `
+        <div class="center" style="padding:6px 0 14px">
+          <div style="font-family:Amiri,serif;font-size:52px;line-height:1">${toAr(w.temp)}°</div>
+          <div class="gold" style="margin-top:4px">${label}</div>
+          <div class="small muted" style="margin-top:6px">يشعر وكأنه ${toAr(w.feels)}° · العظمى ${toAr(w.max)}° · الصغرى ${toAr(w.min)}°</div>
+          <div class="small muted" style="margin-top:10px">${state.location.city} · بيانات Open-Meteo</div>
+        </div>`);
+    });
+  });
+
+  // ticking clock + countdown
+  const tick = () => {
+    const now = new Date();
+    const c = $('#clock');
+    if (c) c.textContent = fmtClock(hoursOf(now));
+    const p = nextPrayer(now);
+    const cd = $('#npCount');
+    if (cd) cd.textContent = fmtCountdown(p.at - now);
+    const curKey = currentPrayerKey(now);
+    $$('.t').forEach((el) => el.classList.toggle('now', el.dataset.k === curKey));
+  };
+  tick();
+  tickTimer = setInterval(tick, 1000);
+}
+
+function updateCounters() {
+  const doneSets = Adhkar.sets().length ? Adhkar.setsCompleted(state) : 0;
+  const totalSets = 3;
+  const a = $('#adhkarCount');
+  const ar = $('#adhkarRing');
+  if (a) a.textContent = `${toAr(doneSets)} / ${toAr(totalSets)}`;
+  if (ar) ar.innerHTML = ring(doneSets / totalSets);
+
+  const g = goalsScore();
+  const gc = $('#goalsCount');
+  const gr = $('#goalsRing');
+  if (gc) gc.textContent = `${toAr(g.done)} / ${toAr(g.total)}`;
+  if (gr) gr.innerHTML = ring(g.done / g.total);
+}
+
+function goalsScore() {
+  let done = 0;
+  const total = 10;
+  for (const k of PRAYERS) if (state.goals.prayers[k]) done++;
+  if (Adhkar.sets().length) done += Adhkar.setsCompleted(state);
+  if (state.goals.quran) done++;
+  if ((state.goals.tasbih || 0) >= 100) done++;
+  return { done: Math.min(done, total), total };
+}
+
+/* ------------------------------------------------------------------ */
+/* goals sheet                                                         */
+/* ------------------------------------------------------------------ */
+function openGoals() {
+  const sets = Adhkar.sets();
+  const rows = [
+    ...PRAYERS.map((k) => ({
+      key: k,
+      title: `صلاة ${Prayer.PRAYER_NAMES[k]}`,
+      on: !!state.goals.prayers[k],
+      toggle: () => { state.goals.prayers[k] = !state.goals.prayers[k]; save(); },
+    })),
+    ...sets.map((s) => ({
+      key: s.id,
+      title: s.title,
+      on: Adhkar.setProgress(state, s.id).completed === s.items.length,
+      auto: true,
+    })),
+    { key: 'quran', title: 'ورد القرآن', on: !!state.goals.quran, auto: true },
+    {
+      key: 'tasbih', title: 'تسبيح ١٠٠', on: (state.goals.tasbih || 0) >= 100,
+      sub: `${toAr(state.goals.tasbih || 0)} / ١٠٠`,
+      tap: () => { state.goals.tasbih = Math.min(100, (state.goals.tasbih || 0) + 1); save(); },
+    },
+  ];
+
+  const body = `
+    <div class="small muted" style="margin:-4px 0 12px">أهداف يومية تُحسب تلقائيًا من عبادتك في التطبيق</div>
+    <div id="goalRows">
+      ${rows.map((r, i) => `
+        <div class="opt ${r.on ? 'on' : ''}" data-i="${i}">
+          <span class="check">${icon('check', 16)}</span>
+          <span style="flex:1">${r.title}${r.sub ? ` <span class="small muted">${r.sub}</span>` : ''}</span>
+          ${r.auto ? '<span class="small muted">تلقائي</span>' : ''}
+        </div>`).join('')}
+    </div>
+    <div class="center small muted" style="margin-top:12px">${toAr(goalsScore().done)} من ${toAr(10)} اليوم</div>
+  `;
+
+  openSheet('إنجازات اليوم', body, (sheet) => {
+    $$('.opt', sheet).forEach((el) => {
+      el.addEventListener('click', () => {
+        const r = rows[+el.dataset.i];
+        if (r.auto) { toast('يُحسب تلقائيًا'); return; }
+        if (r.toggle) r.toggle();
+        if (r.tap) r.tap();
+        el.classList.toggle('on', r.tap ? (state.goals.tasbih || 0) >= 100 : r.toggle ? !!state.goals.prayers[r.key] : r.on);
+        if (r.sub) {
+          const sp = $('span.small.muted', el);
+          if (sp) sp.textContent = `${toAr(state.goals.tasbih || 0)} / ١٠٠`;
+        }
+        updateCounters();
+      });
+    });
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* more / settings                                                     */
+/* ------------------------------------------------------------------ */
+function renderMore() {
+  const loc = state.location;
+  view().innerHTML = `
+    <div class="page-head">
+      <div><h1>المزيد</h1><div class="sub">الإعدادات والمصادر</div></div>
+    </div>
+    <div class="page">
+      <div class="section-title">العبادة</div>
+      <a class="row" href="#/quran"><span class="ico">${icon('book', 20)}</span><span class="txt"><b>المصحف الشريف</b><small>١١٤ سورة · النص العثماني</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/adhkar"><span class="ico">${icon('beads', 20)}</span><span class="txt"><b>الأذكار</b><small>صباح · مساء · بعد الصلاة</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/qibla"><span class="ico">${icon('compass', 20)}</span><span class="txt"><b>القبلة</b><small>${toAr(Math.round(Prayer.qiblaBearing(loc.lat, loc.lng)))}° من الشمال</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <button class="row" id="goalsRow"><span class="ico">${icon('target', 20)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
+
+      <div class="section-title">الإعدادات</div>
+      <button class="row" id="locRow"><span class="ico">${icon('pin', 20)}</span><span class="txt"><b>الموقع</b><small>${loc.city}${loc.country ? ' — ' + loc.country : ''}</small></span><span class="val">${icon('chevron', 18)}</span></button>
+      <button class="row" id="methodRow"><span class="ico">${icon('sun', 20)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${Prayer.METHODS[state.method].label}</small></span><span class="val">${icon('chevron', 18)}</span></button>
+      <button class="row" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>الصلاة · الأذكار · الورد</small></span><span class="switch ${state.notifications.enabled ? 'on' : ''}"></span></button>
+      <button class="row" id="themeRow"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>المظهر</b><small>${state.theme === 'midnight' ? 'زمردي ليلي' : 'زمردي'}</small></span><span class="val">${icon('chevron', 18)}</span></button>
+
+      <div class="section-title">عن التطبيق</div>
+      <button class="row" id="sourcesRow"><span class="ico">${icon('info', 20)}</span><span class="txt"><b>المصادر</b><small>القرآن · الأذكار · المواقيت</small></span><span class="val">${icon('chevron', 18)}</span></button>
+      <button class="row" id="installRow"><span class="ico">${icon('download', 20)}</span><span class="txt"><b>تثبيت التطبيق</b><small>أضِفه إلى الشاشة الرئيسية</small></span><span class="val">${icon('chevron', 18)}</span></button>
+      <div class="center small muted" style="margin-top:22px">شام برو · الإصدار ١.٠.٠<br>المرحلة الأولى</div>
+    </div>`;
+
+  decorateFrames(view());
+  $('#goalsRow').addEventListener('click', openGoals);
+
+  $('#locRow').addEventListener('click', () => {
+    openSheet('الموقع', `
+      <button class="opt" id="gpsOpt" style="width:100%;text-align:right">${icon('target', 18)} موقعي الحالي (GPS)</button>
+      <div class="small muted" style="margin:12px 4px 6px">أو اختر مدينة</div>
+      ${CITIES.map((c, i) => `<button class="opt ${c.city === loc.city ? 'on' : ''}" data-i="${i}" style="width:100%;text-align:right">
+        <span class="check">${icon('check', 16)}</span><span style="flex:1">${c.city} <span class="small muted">${c.country}</span></span></button>`).join('')}
+    `, (sheet, close) => {
+      $$('.opt[data-i]', sheet).forEach((el) => el.addEventListener('click', () => {
+        const c = CITIES[+el.dataset.i];
+        state.location = { lat: c.lat, lng: c.lng, city: c.city, country: c.country, source: 'manual' };
+        save(); close(); renderMore(); toast(`تم ضبط الموقع على ${c.city}`);
+      }));
+      $('#gpsOpt', sheet).addEventListener('click', () => {
+        if (!navigator.geolocation) { toast('لا يوجد دعم للموقع'); return; }
+        toast('جارٍ تحديد موقعك…');
+        navigator.geolocation.getCurrentPosition((pos) => {
+          const { latitude, longitude } = pos.coords;
+          const near = CITIES.map((c) => ({ c, d: Math.hypot(c.lat - latitude, c.lng - longitude) }))
+            .sort((a, b) => a.d - b.d)[0];
+          state.location = {
+            lat: latitude, lng: longitude,
+            city: near.d < 0.9 ? near.c.city : 'موقعي',
+            country: near.d < 0.9 ? near.c.country : '',
+            source: 'gps',
+          };
+          save(); close(); renderMore(); toast('تم تحديد موقعك');
+        }, () => toast('تعذّر تحديد الموقع — اختر مدينة'), { timeout: 12000 });
+      });
+    });
+  });
+
+  $('#methodRow').addEventListener('click', () => {
+    openSheet('طريقة الحساب', Object.entries(Prayer.METHODS).map(([k, m]) => `
+      <button class="opt ${k === state.method ? 'on' : ''}" data-k="${k}" style="width:100%;text-align:right">
+        <span class="check">${icon('check', 16)}</span><span style="flex:1">${m.label}</span>
+      </button>`).join(''), (sheet, close) => {
+      $$('.opt', sheet).forEach((el) => el.addEventListener('click', () => {
+        state.method = el.dataset.k;
+        save(); close(); renderMore(); toast('تم تحديث طريقة الحساب');
+      }));
+    });
+  });
+
+  $('#notifRow').addEventListener('click', async () => {
+    if (!state.notifications.enabled) {
+      const ok = await enableNotifications();
+      if (!ok) return;
+    } else {
+      state.notifications.enabled = false;
+      save();
+      clearTimeout(window.__notifTimer);
+    }
+    renderMore();
+  });
+
+  $('#themeRow').addEventListener('click', () => {
+    openSheet('المظهر', `
+      <button class="opt ${state.theme !== 'midnight' ? 'on' : ''}" data-t="emerald" style="width:100%;text-align:right">
+        <span class="check">${icon('check', 16)}</span><span style="flex:1">زمردي <span class="small muted">الأساسي</span></span></button>
+      <button class="opt ${state.theme === 'midnight' ? 'on' : ''}" data-t="midnight" style="width:100%;text-align:right">
+        <span class="check">${icon('check', 16)}</span><span style="flex:1">زمردي ليلي <span class="small muted">أغمق</span></span></button>
+    `, (sheet, close) => {
+      $$('.opt', sheet).forEach((el) => el.addEventListener('click', () => {
+        state.theme = el.dataset.t;
+        applyTheme(); save(); close(); renderMore();
+      }));
+    });
+  });
+
+  $('#sourcesRow').addEventListener('click', () => {
+    openSheet('المصادر', `
+      <div class="small" style="line-height:2.1">
+        <b class="gold">القرآن الكريم</b><br>
+        النص العثماني من مشروع تنزيل (Tanzil.net) عبر واجهة alquran.cloud — ٦٢٣٦ آية، لم يُعدَّل حرف.<br><br>
+        <b class="gold">الأذكار</b><br>
+        من كتاب «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني (hisnmuslim.com).<br><br>
+        <b class="gold">مواقيت الصلاة</b><br>
+        حساب فلكي على الجهاز بخوارزمية PrayTimes (حميد زرربي زاده)، بطريقة ديانات تركيا:
+        زاوية الفجر ١٨°، العشاء ١٧°، تعديلات الشروق −٧ والظهر +٥ والعصر +٤ والمغرب +٧ دقائق.<br><br>
+        <b class="gold">القبلة</b><br>
+        زاوية الدائرة العظمى إلى الكعبة (٢١٫٤٢٢٥° شمالًا، ٣٩٫٨٢٦٢° شرقًا).<br><br>
+        <b class="gold">الطقس</b><br>
+        Open-Meteo — يُحدَّث كل ٣٠ دقيقة عند توفر الشبكة.
+      </div>`);
+  });
+
+  $('#installRow').addEventListener('click', async () => {
+    if (window.__installPrompt) {
+      window.__installPrompt.prompt();
+      const res = await window.__installPrompt.userChoice;
+      if (res.outcome === 'accepted') toast('تم تثبيت شام برو');
+      window.__installPrompt = null;
+    } else {
+      toast('من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»');
+    }
+  });
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme === 'midnight' ? 'midnight' : '';
+}
+
+/* ------------------------------------------------------------------ */
+/* notifications                                                       */
+/* ------------------------------------------------------------------ */
+async function enableNotifications() {
+  if (!('Notification' in window)) { toast('هذا المتصفح لا يدعم التنبيهات'); return false; }
+  let perm = Notification.permission;
+  if (perm === 'default') perm = await Notification.requestPermission();
+  if (perm !== 'granted') { toast('لم يُسمح بالتنبيهات'); return false; }
+  state.notifications.enabled = true;
+  save();
+  scheduleReminders();
+  toast('تم تفعيل التنبيهات');
+  return true;
+}
+
+function buildReminderEvents() {
+  const out = [];
+  const now = new Date();
+  for (let dOff = 0; dOff < 2; dOff++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dOff);
+    const t = timesFor(day);
+    const dk = todayKey(day);
+    for (const k of PRAYERS) {
+      if (t[k] == null) continue;
+      out.push({
+        key: `prayer-${k}-${dk}`,
+        at: dateAtHours(day, t[k]),
+        title: `حان وقت ${Prayer.PRAYER_NAMES[k]}`,
+        body: `${state.location.city} · ${fmtClock(t[k])}`,
+        kind: 'prayer',
+      });
+    }
+    if (t.fajr != null) {
+      out.push({ key: `adhkar-morning-${dk}`, at: dateAtHours(day, t.fajr + 0.75), title: 'أذكار الصباح', body: 'ابدأ يومك بذكر الله', kind: 'adhkar' });
+    }
+    if (t.asr != null) {
+      out.push({ key: `adhkar-evening-${dk}`, at: dateAtHours(day, t.asr + 0.5), title: 'أذكار المساء', body: 'أذكار المساء بانتظارك', kind: 'adhkar' });
+    }
+    out.push({ key: `wird-${dk}`, at: dateAtHours(day, 21), title: 'ورد القرآن', body: 'لم تقرأ وردك اليوم بعد', kind: 'wird' });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+async function fireNotification(ev) {
+  const n = state.notifications;
+  if (!n.enabled) return;
+  if (ev.kind === 'prayer' && !n.prayers) return;
+  if (ev.kind === 'adhkar' && !n.adhkar) return;
+  if (ev.kind === 'wird' && !n.wird) return;
+  if (state.fired[ev.key]) return;
+  state.fired[ev.key] = Date.now();
+  // prune
+  const keys = Object.keys(state.fired);
+  if (keys.length > 60) keys.slice(0, keys.length - 60).forEach((k) => delete state.fired[k]);
+  save();
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) {
+      await reg.showNotification(ev.title, {
+        body: ev.body,
+        icon: 'icons/icon-192.png',
+        badge: 'icons/icon-192.png',
+        tag: ev.key,
+        dir: 'rtl',
+        lang: 'ar',
+      });
+    } else if (Notification.permission === 'granted') {
+      new Notification(ev.title, { body: ev.body, icon: 'icons/icon-192.png', dir: 'rtl' });
+    }
+  } catch (e) { /* notification failed silently */ }
+}
+
+function scheduleReminders() {
+  clearTimeout(window.__notifTimer);
+  if (!state.notifications.enabled) return;
+  const now = Date.now();
+  const next = buildReminderEvents().find((e) => e.at.getTime() > now);
+  if (!next) return;
+  const delay = Math.min(next.at.getTime() - now, 2 ** 31 - 1);
+  window.__notifTimer = setTimeout(async () => {
+    await fireNotification(next);
+    scheduleReminders();
+  }, delay);
+}
+
+/* ------------------------------------------------------------------ */
+/* router                                                             */
+/* ------------------------------------------------------------------ */
+function setTab(name) {
+  $$('.tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.tab === name));
+}
+
+async function route() {
+  if (window.__screenCleanup) { window.__screenCleanup(); window.__screenCleanup = null; }
+  clearInterval(tickTimer);
+  const hash = location.hash.replace(/^#\/?/, '');
+  const [section, param] = hash.split('/');
+
+  try {
+    if (!section) {
+      setTab('home');
+      renderHome();
+    } else if (section === 'quran') {
+      setTab('quran');
+      await Quran.ensure();
+      if (param) Quran.renderReader(view(), +param, state, save);
+      else Quran.renderList(view(), state, save);
+    } else if (section === 'qibla') {
+      setTab('qibla');
+      Qibla.render(view(), state);
+    } else if (section === 'adhkar') {
+      setTab('adhkar');
+      await Adhkar.ensure();
+      Adhkar.render(view(), state, save, param || 'morning');
+    } else if (section === 'more') {
+      setTab('more');
+      renderMore();
+    } else {
+      setTab('home');
+      renderHome();
+    }
+  } catch (err) {
+    view().innerHTML = `<div class="empty">تعذّر تحميل هذا القسم<br><span class="small">${String(err.message || err)}</span></div>`;
+  }
+  decorateFrames(view());
+  window.scrollTo(0, 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* boot                                                               */
+/* ------------------------------------------------------------------ */
+function boot() {
+  applyTheme();
+  document.getElementById('app').appendChild(Object.assign(document.createElement('main'), { id: 'view' }));
+  route();
+  window.addEventListener('hashchange', route);
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    window.__installPrompt = e;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { scheduleReminders(); if (!location.hash || location.hash === '#/') route(); }
+  });
+  setTimeout(() => { scheduleReminders(); }, 1200);
+  Adhkar.ensure().then(() => updateCounters()).catch(() => {});
+}
+
+document.addEventListener('DOMContentLoaded', boot);
