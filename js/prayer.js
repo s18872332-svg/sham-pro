@@ -51,6 +51,38 @@ export const METHODS = {
   ISNA:      { label: 'أمريكا الشمالية (ISNA)', fajr: 15, isha: 15, adj: {}, asr: 1 },
 };
 
+/* official body per country; anything not listed falls back to the Muslim World League */
+export const COUNTRY_METHOD = {
+  'تركيا': 'Diyanet',
+  'السعودية': 'UmmAlQura',
+  'الإمارات': 'Dubai',
+  'قطر': 'Qatar',
+  'الكويت': 'Kuwait',
+  'البحرين': 'UmmAlQura',
+  'عمان': 'UmmAlQura',
+  'اليمن': 'UmmAlQura',
+  'مصر': 'Egypt',
+  'السودان': 'Egypt',
+  'ليبيا': 'Egypt',
+  'باكستان': 'Karachi',
+  'الهند': 'Karachi',
+  'بنغلاديش': 'Karachi',
+  'أفغانستان': 'Karachi',
+  'سريلانكا': 'Karachi',
+  'إندونيسيا': 'Singapore',
+  'ماليزيا': 'Singapore',
+  'سنغافورة': 'Singapore',
+  'بروناي': 'Singapore',
+  'أمريكا': 'ISNA',
+  'الولايات المتحدة': 'ISNA',
+  'كندا': 'ISNA',
+};
+
+export function methodForCountry(country) {
+  const key = (country || '').trim();
+  return COUNTRY_METHOD[key] || 'MWL';
+}
+
 export const PRAYER_KEYS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 export const PRAYER_NAMES = {
@@ -108,17 +140,17 @@ export function computeTimes({ date, lat, lng, elevation = 0, method = 'Diyanet'
   }
 
   if (out.fajr == null || out.isha == null) {
-    const night = nightPortion(out.sunrise, out.maghrib);
-    if (out.fajr == null) out.fajr = fixHour(out.sunrise - night);
-    if (out.isha == null) out.isha = fixHour(out.maghrib + night);
+    if (out.fajr == null) out.fajr = fixHour(out.sunrise - nightPortion(M.fajr, out.sunrise, out.maghrib));
+    if (out.isha == null && !M.ishaIsMinutes) out.isha = fixHour(out.maghrib + nightPortion(M.isha, out.sunrise, out.maghrib));
   }
   return out;
 }
 
-function nightPortion(sunrise, sunset) {
+/* angle-based high latitude rule: the twilight angle as a fraction of the night */
+function nightPortion(angle, sunrise, sunset) {
   let night = sunrise - sunset;
   if (night < 0) night += 24;
-  return night / 2;
+  return (Math.abs(angle) / 60) * night;
 }
 
 export const KAABA = { lat: 21.4225, lng: 39.8262 };

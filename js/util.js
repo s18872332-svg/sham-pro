@@ -71,6 +71,7 @@ const KEY = 'shampro.v1';
 export const DEFAULTS = {
   location: { lat: 38.7312, lng: 35.4787, city: 'قيصري', country: 'تركيا', source: 'default' },
   method: 'Diyanet',
+  methodMode: 'auto',
   theme: 'emerald',
   notifications: { enabled: false, prayers: true, adhkar: true, wird: true, organizer: true },
   quran: { last: null, bookmarks: [], font: 25 },

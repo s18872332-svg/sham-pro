@@ -22,12 +22,18 @@ const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const ROW = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const PRAYER_ICON = { fajr: 'crescent', sunrise: 'sunrise', dhuhr: 'sun', asr: 'asr', maghrib: 'sunset', isha: 'isha' };
 
+const activeMethod = () => (state.methodMode === 'manual'
+  ? (Prayer.METHODS[state.method] ? state.method : 'MWL')
+  : Prayer.methodForCountry(state.location.country));
+
+const methodLabel = () => Prayer.METHODS[activeMethod()].label;
+
 function timesFor(date) {
   return Prayer.computeTimes({
     date,
     lat: state.location.lat,
     lng: state.location.lng,
-    method: state.method,
+    method: activeMethod(),
     tzOffset: -date.getTimezoneOffset() / 60,
   });
 }
@@ -327,7 +333,7 @@ function renderMore() {
 
       <div class="section-title">الإعدادات</div>
       <button class="row" id="locRow"><span class="ico">${icon('pin', 20)}</span><span class="txt"><b>الموقع</b><small>${loc.city}${loc.country ? ' — ' + loc.country : ''}</small></span><span class="val">${icon('chevron', 18)}</span></button>
-      <button class="row" id="methodRow"><span class="ico">${icon('sun', 20)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${Prayer.METHODS[state.method].label}</small></span><span class="val">${icon('chevron', 18)}</span></button>
+      <button class="row" id="methodRow"><span class="ico">${icon('sun', 20)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${methodLabel()}${state.methodMode === 'manual' ? '' : ' · تلقائي حسب البلد'}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <a class="row" href="#/notifications" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>${state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="themeRow"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>المظهر</b><small>${themeName()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
@@ -372,13 +378,23 @@ function renderMore() {
   });
 
   $('#methodRow').addEventListener('click', () => {
-    openSheet('طريقة الحساب', Object.entries(Prayer.METHODS).map(([k, m]) => `
-      <button class="opt ${k === state.method ? 'on' : ''}" data-k="${k}" style="width:100%;text-align:right">
+    const auto = state.methodMode !== 'manual';
+    const autoLabel = Prayer.METHODS[Prayer.methodForCountry(state.location.country)].label;
+    openSheet('طريقة الحساب', `
+      <button class="opt ${auto ? 'on' : ''}" data-k="auto" style="width:100%;text-align:right">
+        <span class="check">${icon('check', 16)}</span>
+        <span style="flex:1">تلقائي حسب البلد <span class="small muted">${autoLabel}</span></span>
+      </button>
+      ${Object.entries(Prayer.METHODS).map(([k, m]) => `
+      <button class="opt ${!auto && k === state.method ? 'on' : ''}" data-k="${k}" style="width:100%;text-align:right">
         <span class="check">${icon('check', 16)}</span><span style="flex:1">${m.label}</span>
-      </button>`).join(''), (sheet, close) => {
+      </button>`).join('')}`, (sheet, close) => {
       $$('.opt', sheet).forEach((el) => el.addEventListener('click', () => {
-        state.method = el.dataset.k;
-        save(); close(); renderMore(); toast('تم تحديث طريقة الحساب');
+        const k = el.dataset.k;
+        if (k === 'auto') { state.methodMode = 'auto'; }
+        else { state.methodMode = 'manual'; state.method = k; }
+        save(); close(); renderMore();
+        toast(k === 'auto' ? `المواقيت حسب البلد: ${autoLabel}` : `تم تثبيت ${Prayer.METHODS[k].label}`);
       }));
     });
   });
