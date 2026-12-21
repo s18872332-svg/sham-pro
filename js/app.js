@@ -399,11 +399,26 @@ const adhanSrc = () => {
   return `assets/audio/adhan-${v.file}-${state.adhan.length === 'short' ? 'short' : 'full'}.mp3`;
 };
 let adhanPreview = null;
+/* الوضع الصامت وعدم الإزعاج: نقرأ الحالة من التطبيق، ولا نشغّل صوت من داخل الصفحة إذا كان الجوال صامتًا */
+const quietState = () => {
+  try {
+    const n = window.ShamNative;
+    if (n && typeof n.quietState === 'function') return String(n.quietState() || '');
+  } catch (e) { /* bridge optional */ }
+  return '';
+};
+const isQuiet = () => { const q = quietState(); return q === 'silent' || q === 'vibrate' || q === 'dnd'; };
+let previewForceUntil = 0;
 const stopPreview = () => {
   if (adhanPreview) { try { adhanPreview.pause(); } catch (e) { /* ignore */ } adhanPreview = null; }
 };
 const playPreview = (src) => {
   stopPreview();
+  if (isQuiet() && Date.now() > previewForceUntil) {
+    previewForceUntil = Date.now() + 6000;
+    toast(quietState() === 'dnd' ? 'الجهاز في وضع عدم الإزعاج — اضغط مرة ثانية للتشغيل' : 'الجهاز صامت — اضغط مرة ثانية للتشغيل', 3400);
+    return;
+  }
   try {
     const a = new Audio(src);
     a.volume = 0.9;
@@ -661,6 +676,7 @@ function renderMore() {
         <button data-l="full" class="${length === 'full' ? 'on' : ''}">كامل</button>
         <button data-l="short" class="${length === 'short' ? 'on' : ''}">قصير</button>
       </div>
+      ${isQuiet() ? `<div class="small muted" style="text-align:center;margin:2px 0 10px">الجوال صامت الآن — الأذان يصلك إشعارًا بدون صوت</div>` : ''}
       <div id="voiceList">${listHtml()}</div>
       <div class="opt ${voice === 'tone' ? 'on' : ''}" data-v="tone" id="toneOpt" style="width:100%">
         <span class="check">${icon('check', 16)}</span>
