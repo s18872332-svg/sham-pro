@@ -7,33 +7,55 @@ const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
 function dialSvg(bearing) {
   const ticks = TICKS.map((deg) => {
     const major = deg % 45 === 0;
-    const len = major ? 9 : deg % 15 === 0 ? 6 : 3.5;
-    return `<line x1="100" y1="${14}" x2="100" y2="${14 + len}" transform="rotate(${deg} 100 100)"
-      stroke="currentColor" stroke-opacity="${major ? 0.75 : 0.35}" stroke-width="${major ? 1 : 0.6}" stroke-linecap="round"/>`;
+    const len = major ? 4.6 : deg % 15 === 0 ? 3.6 : 2.6;
+    return `<line class="d-tick${major ? ' major' : ''}" x1="100" y1="27.5" x2="100" y2="${27.5 + len}" transform="rotate(${deg} 100 100)"
+      stroke-width="${major ? 0.75 : 0.38}" stroke-linecap="round"/>`;
+  }).join('');
+
+  const jewels = Array.from({ length: 16 }, (_, i) => {
+    const a = (Math.PI * 2 * i) / 16;
+    const x = (100 + 88.8 * Math.cos(a)).toFixed(2);
+    const y = (100 + 88.8 * Math.sin(a)).toFixed(2);
+    return `<circle class="d-jewel" cx="${x}" cy="${y}" r="${i % 4 === 0 ? 2.5 : 1.5}" fill-opacity="${i % 4 === 0 ? 1 : 0.65}"/>`;
   }).join('');
 
   return `
   <svg viewBox="0 0 200 200">
     <defs>
-      <linearGradient id="qg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#B99A5C"/><stop offset=".5" stop-color="#D9C18B"/><stop offset="1" stop-color="#F0E0B8"/>
+      <radialGradient id="dglow" cx="50%" cy="50%" r="50%">
+        <stop offset="0" style="stop-color:var(--dial-ink)" stop-opacity=".26"/>
+        <stop offset=".55" style="stop-color:var(--dial-ink)" stop-opacity=".07"/>
+        <stop offset="1" style="stop-color:var(--dial-ink)" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="djewel" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" style="stop-color:var(--jewel-a)"/><stop offset="1" style="stop-color:var(--jewel-b)"/>
       </linearGradient>
     </defs>
-    <circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" stroke-opacity=".38"/>
-    <circle cx="100" cy="100" r="90" fill="none" stroke="currentColor" stroke-opacity=".18"/>
-    <circle cx="100" cy="100" r="76" fill="none" stroke="currentColor" stroke-opacity=".12"/>
+    <circle cx="100" cy="100" r="94" fill="url(#dglow)"/>
+    <circle class="d-ring" cx="100" cy="100" r="95" fill="none" stroke-width="1.6"/>
+    <circle class="d-ring soft" cx="100" cy="100" r="88.8" fill="none" stroke-width="1"/>
+    ${jewels}
+    <circle class="d-ring soft" cx="100" cy="100" r="80" fill="none" stroke-width="1"/>
+    <circle class="d-ring" cx="100" cy="100" r="72.5" fill="none" stroke-width="1"/>
     ${ticks}
-    <text x="100" y="34" text-anchor="middle" fill="currentColor" font-size="9" font-family="Cairo, sans-serif">شمال</text>
-    <text x="100" y="172" text-anchor="middle" fill="currentColor" fill-opacity=".55" font-size="9" font-family="Cairo, sans-serif">جنوب</text>
-    <text x="40" y="103" text-anchor="middle" fill="currentColor" fill-opacity=".55" font-size="8.5" font-family="Cairo, sans-serif">غرب</text>
-    <text x="160" y="103" text-anchor="middle" fill="currentColor" fill-opacity=".55" font-size="8.5" font-family="Cairo, sans-serif">شرق</text>
+    <text class="d-card" x="100" y="37.5" text-anchor="middle" font-size="6.6" font-family="Cairo, sans-serif" font-weight="600">شمال</text>
+    <text class="d-card sub" x="100" y="168" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">جنوب</text>
+    <text class="d-card sub" x="37.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">غرب</text>
+    <text class="d-card sub" x="162.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">شرق</text>
     <g id="needle" style="transform-origin:100px 100px; transform:rotate(${bearing}deg)">
-      <line x1="100" y1="126" x2="100" y2="52" stroke="url(#qg)" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M100 40 l9 16 h-18 z" fill="url(#qg)"/>
-      <rect x="93" y="96" width="14" height="14" rx="3" fill="none" stroke="url(#qg)" stroke-width="1.2"/>
-      <path d="M93 100h14M100 96v14" stroke="url(#qg)" stroke-width=".8" stroke-opacity=".8"/>
+      <line class="d-tail" x1="100" y1="100" x2="100" y2="145" stroke-width="1" stroke-linecap="round"/>
+      <path class="d-tail" d="M100 150 l3.7 6.9 h-7.4 z"/>
+      <line class="d-lit" x1="100" y1="100" x2="100" y2="41" stroke-width="2" stroke-linecap="round"/>
+      <path class="d-lit" d="M100 31 l6.2 11.2 h-12.4 z"/>
     </g>
-    <circle cx="100" cy="100" r="4" fill="#102D28" stroke="#D9C18B" stroke-width="1"/>
+    <circle cx="100" cy="100" r="16.9" fill="var(--hub-bg)" stroke-width="1"/>
+    <circle class="d-hubring" cx="100" cy="100" r="16.9" fill="none" stroke-width="4.4" stroke-opacity=".22"/>
+    <circle class="d-hubring" cx="100" cy="100" r="13.1" fill="none" stroke-width="1" stroke-opacity=".45"/>
+    <g transform="translate(100 100)">
+      <rect x="-6" y="-6" width="12" height="12" rx="1.4" fill="var(--hub-kaaba)" stroke-width="1.2"/>
+      <rect x="-6" y="-6" width="12" height="2.6" fill="currentColor" fill-opacity=".95"/>
+      <rect x="-2.2" y="1.4" width="4.4" height="1.9" fill="currentColor" fill-opacity=".8"/>
+    </g>
   </svg>`;
 }
 
@@ -56,8 +78,8 @@ export function render(root, state) {
         اتجاه الكعبة من موقعك<br>
         <span class="gold">${toAr(Math.round(km).toLocaleString('en-US').replace(/,/g, '٬'))} كم</span> إلى مكة المكرمة
       </div>
-      <button class="btn" id="compassBtn" style="margin-top:18px">${icon('compass', 18)} تفعيل البوصلة</button>
-      <div class="qibla-meta" id="compassState" style="margin-top:10px">البوصلة غير مفعّلة — الاتجاه محسوب من الشمال</div>
+      <div class="qibla-meta" id="compassState" style="margin-top:12px">جارٍ تشغيل البوصلة…</div>
+      <button class="btn" id="compassBtn" style="margin-top:14px;display:none">${icon('compass', 18)} تفعيل البوصلة</button>
       <div class="frame" style="margin-top:22px;padding:14px 16px;width:100%">
         <div class="small muted" style="line-height:1.9">
           وجّه هاتفك أفقيًا على راحة يدك بعيدًا عن المعادن، ثم دوّره حتى يشير السهم الذهبي إلى الأعلى.
@@ -82,26 +104,34 @@ export function render(root, state) {
     stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(heading))}°`;
   };
 
+  const btn = $('#compassBtn', root);
+
   const start = async () => {
     try {
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         const res = await DeviceOrientationEvent.requestPermission();
-        if (res !== 'granted') { toast('لم يُسمح بالوصول إلى البوصلة'); return; }
+        if (res !== 'granted') {
+          stateEl.textContent = 'اسمح بالوصول إلى البوصلة لتشتغل — أو خُذ الزاوية من الشمال';
+          btn.style.display = '';
+          return;
+        }
       }
       window.addEventListener('deviceorientationabsolute', onOrient, true);
       window.addEventListener('deviceorientation', onOrient, true);
       setTimeout(() => {
         if (heading == null) {
-          stateEl.textContent = 'لا توجد بوصلة في هذا الجهاز — الاتجاه محسوب من الشمال';
-          toast('جهازك لا يوفّر بوصلة');
+          stateEl.textContent = 'لا يصل مستشعر بوصلة من هذا الجهاز — الاتجاه محسوب من الشمال';
         }
-      }, 1800);
+      }, 3000);
     } catch (err) {
-      toast('تعذّر تشغيل البوصلة');
+      stateEl.textContent = 'تعذّر تشغيل البوصلة — الاتجاه محسوب من الشمال';
+      btn.style.display = '';
     }
   };
 
-  $('#compassBtn', root).addEventListener('click', start);
+  btn.addEventListener('click', () => { btn.style.display = 'none'; start(); });
+
+  start();
 
   window.__screenCleanup = () => {
     window.removeEventListener('deviceorientationabsolute', onOrient, true);

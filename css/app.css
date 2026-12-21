@@ -45,6 +45,12 @@
   --ring-b: #D9C18B;
   --ring-c: #F0E0B8;
   --dial-ink: var(--gold);
+  --needle-lit: var(--gold-3);
+  --needle-dim: var(--gold-1);
+  --hub-bg: #0C211C;
+  --hub-kaaba: #0B1F1A;
+  --jewel-a: var(--gold-3);
+  --jewel-b: var(--gold-1);
   --text: var(--ivory);
   --text-dim: rgba(245, 242, 233, .72);
   --text-soft: rgba(245, 242, 233, .9);
@@ -552,6 +558,17 @@ svg { display: block; }
 .qibla-mode.live { border-color: var(--line); color: var(--gold); }
 .qibla-mode.live .dot { background: var(--gold); box-shadow: 0 0 0 3px rgba(217, 193, 139, .18); }
 .dial { position: relative; width: min(78vw, 320px); aspect-ratio: 1; margin: 10px auto 18px; color: var(--dial-ink); }
+.dial #needle { transition: transform .12s linear; }
+.dial .d-ring, .dial .d-tick, .dial .d-card, .dial .d-hubring { stroke: currentColor; }
+.dial .d-ring { stroke-opacity: .55; }
+.dial .d-ring.soft { stroke-opacity: .28; }
+.dial .d-tick { stroke-opacity: .35; }
+.dial .d-tick.major { stroke-opacity: .8; }
+.dial .d-card { fill: currentColor; stroke: none; }
+.dial .d-card.sub { fill-opacity: .6; }
+.dial .d-jewel { fill: url(#djewel); }
+.dial .d-tail { stroke: var(--needle-dim); fill: var(--needle-dim); opacity: .55; }
+.dial .d-lit { stroke: var(--needle-lit); fill: var(--needle-lit); }
 .dial svg { width: 100%; height: 100%; }
 .dial .needle { transition: transform .12s linear; transform-origin: 50% 50%; }
 .qibla-deg {
