@@ -415,41 +415,21 @@ function checkBuildNote() {
 }
 
 const ADHAN_VOICES = [
-  { id: 'makkah', name: 'الحرم المكي', sub: 'مكة المكرمة', file: 'makkah' },
-  { id: 'madinah', name: 'الحرم النبوي', sub: 'المدينة المنورة · ١٩٥٣', file: 'madinah' },
-  { id: 'aqsa', name: 'الأقصى', sub: 'قبة الصخرة · القدس', file: 'aqsa' },
-  { id: 'alafasy', name: 'مشاري راشد العفاسي', sub: 'أذان الفجر · مقام حجاز', file: 'alafasy' },
-  { id: 'mulla', name: 'علي ملا', sub: 'مؤذن الحرم المكي', file: 'mulla' },
-  { id: 'hadrawi', name: 'الشيخ حضراوي', sub: 'مؤذن الحرم المكي', file: 'hadrawi' },
-  { id: 'harak', name: 'عبد الناصر حرك', sub: 'مصر', file: 'harak' },
-  { id: 'qatami', name: 'ناصر القطامي', sub: 'مؤذن', file: 'qatami' },
-  { id: 'emran', name: 'محمد عمران', sub: 'أذان الفجر', file: 'emran' },
+  { id: 'ramadan_sed', name: 'محمد رمضان سعد', file: 'ramadan-sed' },
+  { id: 'bukhari', name: 'عصام بخاري', file: 'bukhari' },
+  { id: 'qazzaz', name: 'ناحي قزاز', file: 'qazzaz' },
+  { id: 'qatami', name: 'ناصر القطامي', file: 'qatami' },
+  { id: 'ismail', name: 'إسماعيل الشيخ', file: 'ismail' },
+  { id: 'abdulbasit', name: 'عبد الباسط عبد الصمد', file: 'abdulbasit' },
+  { id: 'alafasy', name: 'مشاري راشد العفاسي', file: 'alafasy' },
+  { id: 'amadi', name: 'أحمد العمادي', file: 'amadi' },
 ];
+const SHORT_LABEL = 'أذان قصير';
+const voiceOf = (id) => ADHAN_VOICES.find((x) => x.id === id) || ADHAN_VOICES[0];
+const adhanSrc = (id, len) => `assets/audio/adhan-${voiceOf(id).file}-${len === 'short' ? 'short' : 'full'}.mp3`;
 
-const TONES = [
-  { id: 'bell', name: 'نغمة المسجد', sub: 'رنّة جرس هادئة', file: 'tone-bell' },
-  { id: 'calm', name: 'نغمة هادئة', sub: 'نغمتان متتاليتان', file: 'tone-calm' },
-  { id: 'wood', name: 'نغمة خشبية', sub: 'نقرة قصيرة', file: 'tone-wood' },
-  { id: 'crystal', name: 'نغمة كريستال', sub: 'رنّة عالية صافية', file: 'tone-crystal' },
-  { id: 'warm', name: 'نغمة دافئة', sub: 'جرس منخفض طويل', file: 'tone-warm' },
-];
-
-const adhanLabel = () => {
-  if (state.adhan.voice === 'tone') {
-    const t = TONES.find((x) => x.id === state.adhan.tone) || TONES[0];
-    return t.name;
-  }
-  const v = ADHAN_VOICES.find((x) => x.id === state.adhan.voice) || ADHAN_VOICES[0];
-  return `${v.name} · ${state.adhan.length === 'short' ? 'قصير' : 'كامل'}`;
-};
-const adhanSrc = () => {
-  if (state.adhan.voice === 'tone') {
-    const t = TONES.find((x) => x.id === state.adhan.tone) || TONES[0];
-    return `assets/audio/${t.file}.mp3`;
-  }
-  const v = ADHAN_VOICES.find((x) => x.id === state.adhan.voice) || ADHAN_VOICES[0];
-  return `assets/audio/adhan-${v.file}-${state.adhan.length === 'short' ? 'short' : 'full'}.mp3`;
-};
+/* التسمية اللي بتظهر تحت «صوت الأذان»: اسم المؤذن للكامل، و«أذان قصير» للقصير */
+const adhanLabel = () => (state.adhan.length === 'short' ? SHORT_LABEL : voiceOf(state.adhan.voice).name);
 let adhanPreview = null;
 /* الوضع الصامت وعدم الإزعاج: نقرأ الحالة من التطبيق، ولا نشغّل صوت من داخل الصفحة إذا كان الجوال صامتًا */
 const quietState = () => {
@@ -708,89 +688,46 @@ function renderMore() {
   });
 
   $('#adhanSoundRow').addEventListener('click', () => {
-    let voice = state.adhan.voice === 'tone' ? ADHAN_VOICES[0].id : (state.adhan.voice || 'makkah');
-    let length = state.adhan.length || 'full';
-    let tone = state.adhan.tone || TONES[0].id;
-    let mode = state.adhan.voice === 'tone' ? 'tone' : 'voice';
-    const srcFor = (v, l) => {
-      const item = ADHAN_VOICES.find((x) => x.id === v) || ADHAN_VOICES[0];
-      return `assets/audio/adhan-${item.file}-${l === 'short' ? 'short' : 'full'}.mp3`;
-    };
-    const toneSrc = (id) => {
-      const t = TONES.find((x) => x.id === id) || TONES[0];
-      return `assets/audio/${t.file}.mp3`;
-    };
-    const voiceHtml = () => ADHAN_VOICES.map((v) => `
-      <div class="opt ${mode === 'voice' && voice === v.id ? 'on' : ''}" data-v="${v.id}" style="width:100%">
+    let voice = state.adhan.voice || ADHAN_VOICES[0].id;
+    let length = state.adhan.length === 'short' ? 'short' : 'full';
+    const item = (v, len) => `
+      <div class="opt ${voice === v.id && length === len ? 'on' : ''}" data-v="${v.id}" data-l="${len}" style="width:100%">
         <span class="check">${icon('check', 16)}</span>
-        <span style="flex:1;text-align:right">
-          <b>${v.name}</b><br><span class="small muted">${v.sub}</span>
-        </span>
-        <button class="play" data-play="${v.id}" aria-label="اسمع">${icon('play', 18)}</button>
-      </div>`).join('');
-    const toneHtml = () => TONES.map((t) => `
-      <div class="opt ${mode === 'tone' && tone === t.id ? 'on' : ''}" data-t="${t.id}" style="width:100%">
-        <span class="check">${icon('check', 16)}</span>
-        <span style="flex:1;text-align:right">
-          <b>${t.name}</b><br><span class="small muted">${t.sub}</span>
-        </span>
-        <button class="play" data-pt="${t.id}" aria-label="اسمع">${icon('play', 18)}</button>
-      </div>`).join('');
-
+        <span style="flex:1;text-align:right"><b>${len === 'short' ? SHORT_LABEL : v.name}</b></span>
+        <button class="play" data-play="${v.id}" data-len="${len}" aria-label="اسمع">${icon('play', 18)}</button>
+      </div>`;
+    const fulls = () => ADHAN_VOICES.map((v) => item(v, 'full')).join('');
+    const shorts = () => ADHAN_VOICES.map((v) => item(v, 'short')).join('');
     openSheet('صوت الأذان', `
-      <div class="seg" id="lenSeg">
-        <button data-l="full" class="${length === 'full' ? 'on' : ''}">كامل</button>
-        <button data-l="short" class="${length === 'short' ? 'on' : ''}">قصير</button>
-      </div>
       ${isQuiet() ? `<div class="small muted" style="text-align:center;margin:2px 0 10px">الجوال صامت الآن — الأذان يصلك إشعارًا بدون صوت</div>` : ''}
-      <div class="small muted" style="margin:12px 4px 6px">الأصوات</div>
-      <div id="voiceList">${voiceHtml()}</div>
-      <div class="small muted" style="margin:12px 4px 6px">نغمات التنبيه — بدون أذان</div>
-      <div id="toneList">${toneHtml()}</div>
+      <div class="small muted" style="margin:4px 4px 6px">الأذان الكامل</div>
+      <div id="voiceList">${fulls()}</div>
+      <div class="small muted" style="margin:12px 4px 6px">${SHORT_LABEL}</div>
+      <div id="shortList">${shorts()}</div>
       <button class="btn" id="saveAdhan" style="margin-top:14px;width:100%">حفظ الاختيار</button>
     `, (sheet, close) => {
-      const refresh = () => {
-        $('#voiceList', sheet).innerHTML = voiceHtml();
-        $('#toneList', sheet).innerHTML = toneHtml();
-        $$('#lenSeg button', sheet).forEach((b) => b.classList.toggle('on', b.dataset.l === length));
-        bind(sheet);
-      };
       const bind = (scope) => {
         $$('.opt[data-v]', scope).forEach((el) => el.addEventListener('click', (ev) => {
           if (ev.target.closest('.play')) return;
-          voice = el.dataset.v; mode = 'voice';
-          refresh();
-          playPreview(srcFor(voice, length));
-        }));
-        $$('.opt[data-t]', scope).forEach((el) => el.addEventListener('click', (ev) => {
-          if (ev.target.closest('.play')) return;
-          tone = el.dataset.t; mode = 'tone';
-          refresh();
-          playPreview(toneSrc(tone));
+          voice = el.dataset.v; length = el.dataset.l;
+          $('#voiceList', sheet).innerHTML = fulls();
+          $('#shortList', sheet).innerHTML = shorts();
+          bind(sheet);
+          playPreview(adhanSrc(voice, length));
         }));
         $$('.play[data-play]', scope).forEach((btn) => btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          playPreview(srcFor(btn.dataset.play, length));
-        }));
-        $$('.play[data-pt]', scope).forEach((btn) => btn.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          playPreview(toneSrc(btn.dataset.pt));
-        }));
-        $$('#lenSeg button', scope).forEach((b) => b.addEventListener('click', () => {
-          length = b.dataset.l;
-          mode = 'voice';
-          refresh();
-          playPreview(srcFor(voice, length));
+          playPreview(adhanSrc(btn.dataset.play, btn.dataset.len));
         }));
       };
       bind(sheet);
       $('#saveAdhan', sheet).addEventListener('click', () => {
         stopPreview();
-        state.adhan = mode === 'tone' ? { voice: 'tone', length, tone } : { voice, length, tone };
+        state.adhan = { voice, length };
         save();
         try {
           if (window.ShamNative && typeof window.ShamNative.setAdhanSound === 'function') {
-            window.ShamNative.setAdhanSound(mode === 'tone' ? 'tone:' + tone : voice, length);
+            window.ShamNative.setAdhanSound(voice, length);
           }
         } catch (e) { /* bridge optional */ }
         close();
@@ -837,16 +774,7 @@ function renderMore() {
         <b class="gold">الطقس</b><br>
         Open-Meteo — يُحدَّث كل ٣٠ دقيقة عند توفر الشبكة.<br><br>
         <b class="gold">الأذان</b><br>
-        الحرم المكي: تسجيل «Adhan, Great Mosque of Mecca» من ويكيميديا كومنز، برخصة CC BY 3.0.<br>
-        الحرم النبوي: أذان عام ١٩٥٣ من المسجد النبوي، من أرشيف الإنترنت.<br>
-        الأقصى: أذان المغرب من قبة الصخرة، من أرشيف الإنترنت.<br>
-        مشاري راشد العفاسي: أذان الفجر، مقام حجاز، من أرشيف الإنترنت.<br>
-        علي ملا: أذان فجر من الحرم المكي (٦‏/٩‏/١٤٣٤هـ)، من أرشيف الإنترنت — لا يوجد ترخيص مذكور في المصدر.<br>
-        الشيخ حضراوي: أذان عصر من الحرم المكي (٢٦‏/٨‏/١٤٣٣هـ)، من أرشيف الإنترنت — لا يوجد ترخيص مذكور في المصدر.<br>
-        عبد الناصر حرك: أذان من مصر، من أرشيف الإنترنت، برخصة Public Domain Mark 1.0.<br>
-        ناصر القطامي: أذان، من أرشيف الإنترنت — لا يوجد ترخيص مذكور في المصدر.<br>
-        محمد عمران: أذان الفجر، من أرشيف الإنترنت — لا يوجد ترخيص مذكور في المصدر.<br>
-        نغمات التنبيه الخمس: أُعدّت داخل التطبيق، بلا موسيقى ولا حقوق.<br><br>
+        ثمانية أصوات، كل صوت بنسخة كاملة ونسخة قصيرة — الملفات كما وصلت من المستخدم.<br><br>
         <b class="gold">تقويم ديانت</b><br>
         للمدن التركية تُقرأ المواقيت من جدول ديانات تركيا المنشور (عبر ezanvakti.emushaf.net)،
         ويُخزَّن على الجهاز ويُحدَّث مرة يوميًا. المدن اللي ما إلها جدول تُحسب فلكيًا ويُذكر ذلك على الشاشة.<br><br>
