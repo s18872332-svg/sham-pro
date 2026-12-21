@@ -131,7 +131,7 @@ function renderHome() {
       <div class="hero-center">
         <span class="hero-crescent">${icon('crescent', 24)}</span>
         <div class="hc-label">الوقت المتبقي للأذان</div>
-        <div class="hc-time" id="npCount">—</div>
+        <div class="hc-time" id="npCount" dir="ltr">—</div>
         <div class="hc-name" id="npName">${Prayer.PRAYER_NAMES[np.key]} · ${fmtClock(np.hours)}</div>
         <div class="hc-date" id="heroDate">${gregorianLine()} · ${hijriShort()}</div>
       </div>
@@ -219,6 +219,7 @@ function renderHome() {
       const mm = Math.floor((total % 3600) / 60);
       const ss = total % 60;
       cd.innerHTML = `<span class="hm">${toAr(pad2(hh))}:${toAr(pad2(mm))}</span><span class="sc">${toAr(pad2(ss))}</span>`;
+      cd.setAttribute('dir', 'ltr');
     }
     const nm = $('#npName');
     if (nm) nm.textContent = `${Prayer.PRAYER_NAMES[p.key]} · ${fmtClock(p.hours)}`;

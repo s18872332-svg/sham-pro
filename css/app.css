@@ -234,7 +234,8 @@ svg { display: block; }
 .hero-crescent { color: var(--gold); opacity: .9; margin-bottom: 2px; }
 .hc-label { font-size: 12px; color: var(--text-dim); letter-spacing: .04em; }
 .hc-time {
-  display: flex; align-items: baseline; gap: 4px;
+  display: flex; align-items: baseline; gap: 4px; justify-content: center;
+  direction: ltr; unicode-bidi: isolate;
   font-family: 'IBM Plex Sans Arabic', Cairo, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   background: var(--grad-gold);
@@ -242,8 +243,11 @@ svg { display: block; }
   filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .45));
   line-height: 1.05;
 }
-.hc-time .hm { font-size: 52px; font-weight: 500; letter-spacing: .01em; }
-.hc-time .sc { font-size: 24px; font-weight: 500; opacity: .92; }
+.hc-time .hm, .hc-time .sc { direction: ltr; unicode-bidi: isolate; white-space: nowrap; text-align: center; }
+/* Arabic-Indic digits are proportional in this face, so give each group a
+   fixed box: the countdown keeps its width every tick and nothing shifts. */
+.hc-time .hm { font-size: 52px; font-weight: 500; letter-spacing: .01em; min-width: 2.7em; }
+.hc-time .sc { font-size: 24px; font-weight: 500; opacity: .92; min-width: 1.3em; }
 .hc-name { font-size: 13px; color: var(--text-soft); font-weight: 600; margin-top: 2px; }
 .hc-date {
   margin-top: 8px; padding: 5px 14px; border-radius: 999px;
