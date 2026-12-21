@@ -51,7 +51,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   display: grid;
   place-items: center;
   color: var(--gold);
@@ -114,7 +114,7 @@
 .org-main { flex: 1; min-width: 0; }
 .org-main b { display: block; font-size: 13.5px; font-weight: 600; color: var(--ivory); }
 .org-main small { font-size: 11px; color: var(--muted); }
-.org-chev { color: var(--line); }
+.org-chev { color: var(--line-strong); }
 
 /* ---------- notifications screen ---------- */
 .notif-state {

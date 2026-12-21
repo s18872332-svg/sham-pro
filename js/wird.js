@@ -174,12 +174,12 @@ function bigRing(pct) {
   const c = 2 * Math.PI * r;
   const off = c * (1 - Math.max(0, Math.min(1, pct)));
   return `<svg viewBox="0 0 150 150" width="150" height="150">
-    <circle cx="75" cy="75" r="${r}" fill="none" stroke="rgba(217,193,139,.18)" stroke-width="5"/>
+    <defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:var(--ring-a)"/><stop offset=".5" style="stop-color:var(--ring-b)"/><stop offset="1" style="stop-color:var(--ring-c)"/>
+    </linearGradient></defs>
+    <circle cx="75" cy="75" r="${r}" fill="none" style="stroke:var(--ring-track)" stroke-width="5"/>
     <circle cx="75" cy="75" r="${r}" fill="none" stroke="url(#wg)" stroke-width="5" stroke-linecap="round"
       stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 75 75)"/>
-    <defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#B99A5C"/><stop offset=".5" stop-color="#D9C18B"/><stop offset="1" stop-color="#F0E0B8"/>
-    </linearGradient></defs>
-    <circle cx="75" cy="75" r="52" fill="none" stroke="rgba(217,193,139,.12)"/>
+    <circle cx="75" cy="75" r="52" fill="none" style="stroke:var(--ring-inner)"/>
   </svg>`;
 }

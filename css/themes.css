@@ -74,7 +74,7 @@ html[data-theme="ivory"] {
   --ivory: #16302A;
   --line: rgba(169, 136, 76, .42);
   --line-soft: rgba(169, 136, 76, .22);
-  --muted: rgba(22, 48, 42, .58);
+  --muted: rgba(22, 48, 42, .72);
   --grad-gold: linear-gradient(135deg, #6E5522 0%, #8C6E33 50%, #A9884C 100%);
   --shadow: 0 18px 38px -28px rgba(90, 70, 30, .5);
   --text: #16302A;
@@ -94,6 +94,19 @@ html[data-theme="ivory"] {
   --sheet-grad: linear-gradient(180deg, #FFFDF8, #F6EFDE);
   --readerbar-bg: rgba(255, 253, 248, .96);
   --switch-bg: rgba(22, 48, 42, .18);
+  /* light palette: every meaningful stroke goes to a deeper bronze so it reads on cream */
+  --line-strong: rgba(110, 85, 34, .72);
+  --tint: rgba(140, 110, 51, .3);
+  --tint-soft: rgba(140, 110, 51, .14);
+  --tint-mid: rgba(140, 110, 51, .34);
+  --tint-strong: rgba(110, 85, 34, .8);
+  --ring-ink: #5C4718;
+  --ring-track: rgba(140, 110, 51, .34);
+  --ring-inner: rgba(140, 110, 51, .2);
+  --ring-a: #4A3712;
+  --ring-b: #6E5522;
+  --ring-c: #8C6E33;
+  --dial-ink: #7A5F28;
 }
 html[data-theme="ivory"] body { background: #EFEADD; }
 html[data-theme="ivory"] .hero-scrim {
@@ -109,8 +122,22 @@ html[data-theme="ivory"] .topbar .title { color: #16302A; text-shadow: none; }
 html[data-theme="ivory"] .now-label,
 html[data-theme="ivory"] .hijri { color: rgba(22, 48, 42, .72); text-shadow: none; }
 html[data-theme="ivory"] .icon-btn { background: rgba(255, 253, 248, .75); }
+html[data-theme="ivory"] .tabbar a svg { opacity: .92; }
+html[data-theme="ivory"] .tabbar a.on { color: var(--gold-1); }
+html[data-theme="ivory"] .tabbar a.on svg { filter: none; }
+/* ivory: the compass keeps its shape — deeper bronze ink, heavier rings and a solid needle */
+html[data-theme="ivory"] .dial svg > circle:nth-of-type(1) { stroke-opacity: .85; }
+html[data-theme="ivory"] .dial svg > circle:nth-of-type(2) { stroke-opacity: .55; }
+html[data-theme="ivory"] .dial svg > circle:nth-of-type(3) { stroke-opacity: .38; }
+html[data-theme="ivory"] .dial svg > circle:nth-of-type(4) { stroke: #5C4718; }
+html[data-theme="ivory"] .dial line { stroke-opacity: .5; }
+html[data-theme="ivory"] .dial line[stroke-width="1"] { stroke-opacity: .95; }
+html[data-theme="ivory"] .dial text[fill-opacity=".55"] { fill-opacity: .9; }
+html[data-theme="ivory"] #needle line,
+html[data-theme="ivory"] #needle rect { stroke: #4A3712; }
+html[data-theme="ivory"] #needle path { fill: #4A3712; }
 html[data-theme="ivory"] .clock { filter: drop-shadow(0 1px 12px rgba(255, 253, 248, .9)); }
-html[data-theme="ivory"] .frame { border-color: rgba(169, 136, 76, .48); box-shadow: 0 18px 38px -28px rgba(90, 70, 30, .5), inset 0 1px 0 #fff; }
+html[data-theme="ivory"] .frame { border-color: rgba(110, 85, 34, .6); box-shadow: 0 18px 38px -28px rgba(90, 70, 30, .5), inset 0 1px 0 #fff; }
 html[data-theme="ivory"] .frame::after { background: radial-gradient(120% 100% at 50% 0%, rgba(217, 193, 139, .16), transparent 62%); }
 html[data-theme="ivory"] .page-head { background: linear-gradient(180deg, #F5F2E9 70%, rgba(245, 242, 233, 0)); }
 html[data-theme="ivory"] .surah-search::placeholder { color: rgba(22, 48, 42, .42); }

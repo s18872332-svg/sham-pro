@@ -32,6 +32,19 @@
   --sheet-grad: linear-gradient(180deg, #17483B, #0E2A25);
   --readerbar-bg: rgba(9, 30, 26, .92);
   --switch-bg: rgba(245, 242, 233, .16);
+  /* tint + instrument tokens — overridden per theme so light palettes keep their edges */
+  --line-strong: rgba(217, 193, 139, .62);
+  --tint: rgba(217, 193, 139, .18);
+  --tint-soft: rgba(217, 193, 139, .1);
+  --tint-mid: rgba(217, 193, 139, .2);
+  --tint-strong: rgba(217, 193, 139, .55);
+  --ring-ink: var(--gold);
+  --ring-track: rgba(217, 193, 139, .18);
+  --ring-inner: rgba(217, 193, 139, .12);
+  --ring-a: #B99A5C;
+  --ring-b: #D9C18B;
+  --ring-c: #F0E0B8;
+  --dial-ink: var(--gold);
   --text: var(--ivory);
   --text-dim: rgba(245, 242, 233, .72);
   --text-soft: rgba(245, 242, 233, .9);
@@ -352,9 +365,9 @@ svg { display: block; }
   min-height: 82px;
 }
 .counter .ring { flex: none; }
-.ring-bg { stroke: rgba(217, 193, 139, .2); fill: none; stroke-width: 2.5; }
+.ring-bg { stroke: var(--tint-mid); fill: none; stroke-width: 2.5; }
 .ring-fg {
-  stroke: var(--gold);
+  stroke: var(--ring-ink);
   fill: none;
   stroke-width: 2.5;
   stroke-linecap: round;
@@ -529,7 +542,16 @@ svg { display: block; }
 
 /* qibla */
 .qibla-wrap { display: flex; flex-direction: column; align-items: center; padding: 8px 16px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 28px); }
-.dial { position: relative; width: min(78vw, 320px); aspect-ratio: 1; margin: 10px auto 18px; color: var(--gold); }
+.qibla-mode {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 14px; border-radius: 999px;
+  border: 1px solid var(--line-soft); background: var(--chip-bg);
+  font-size: 11.5px; color: var(--text-dim);
+}
+.qibla-mode .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: none; }
+.qibla-mode.live { border-color: var(--line); color: var(--gold); }
+.qibla-mode.live .dot { background: var(--gold); box-shadow: 0 0 0 3px rgba(217, 193, 139, .18); }
+.dial { position: relative; width: min(78vw, 320px); aspect-ratio: 1; margin: 10px auto 18px; color: var(--dial-ink); }
 .dial svg { width: 100%; height: 100%; }
 .dial .needle { transition: transform .12s linear; transform-origin: 50% 50%; }
 .qibla-deg {
@@ -585,7 +607,7 @@ svg { display: block; }
   margin-bottom: 10px;
   transition: border-color .25s ease, background .25s ease, opacity .25s ease;
 }
-.dhikr.done { border-color: rgba(217, 193, 139, .55); background: rgba(217, 193, 139, .08); }
+.dhikr.done { border-color: var(--tint-strong); background: var(--tint-soft); }
 .dhikr .txt {
   font-family: 'Amiri', serif;
   font-size: 19px;
@@ -613,8 +635,8 @@ svg { display: block; }
   font-weight: 600;
 }
 .counter-btn:active { background: rgba(217, 193, 139, .16); }
-.dhikr.done .counter-btn { background: rgba(217, 193, 139, .18); border-color: transparent; }
-.progress-line { height: 3px; border-radius: 2px; background: rgba(217, 193, 139, .18); overflow: hidden; margin: 6px 0 14px; }
+.dhikr.done .counter-btn { background: var(--tint); border-color: transparent; }
+.progress-line { height: 3px; border-radius: 2px; background: var(--tint); overflow: hidden; margin: 6px 0 14px; }
 .progress-line i { display: block; height: 100%; background: var(--grad-gold); transition: width .4s ease; }
 
 /* settings */
