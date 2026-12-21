@@ -220,6 +220,7 @@ function renderHome() {
         const p = zoneParts(new Date(), cityTz());
         const src = Diyanet.source(state.location, `${p.y}-${pad2(p.m)}-${pad2(p.d)}`);
         if (src.kind === 'diyanet') return `<div class="small muted" style="padding:2px 18px 0">المواقيت من تقويم ديانت — ${src.label}</div>`;
+        if (state.location.cc === 'SY') return `<div class="small muted" style="padding:2px 18px 0">محسوبة على طريقة رابطة العالم الإسلامي — التقويم السوري</div>`;
         if (src.label || src.tr) return `<div class="small muted" style="padding:2px 18px 0">المواقيت محسوبة لهذه المدينة — ما في جدول ديانت مطابق</div>`;
         return '';
       })()}

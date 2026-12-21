@@ -1,7 +1,8 @@
 /* SHAM PRO — native bridge for the Android app (FCM token + reminder settings) */
 import * as Prayer from './prayer.js';
 
-const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+/* بالترتيب الزمني، والشروق معها: البطاقة الموسّعة تعرض الستة، فلا يحسبها التطبيق من عنده */
+const PRAYERS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 /* سطر صلاة واحد كما يحتاجه التطبيق: الوقت بالدقيقة (مقصوصة لا مقرّبة) وبالثانية وثواني اليوم */
 function prayerRow(t, k) {
