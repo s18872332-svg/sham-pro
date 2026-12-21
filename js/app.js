@@ -332,9 +332,10 @@ function renderMore() {
       <button class="row" id="goalsRow"><span class="ico">${icon('target', 20)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
       <div class="section-title">الإعدادات</div>
-      <button class="row" id="locRow"><span class="ico">${icon('pin', 20)}</span><span class="txt"><b>الموقع</b><small>${loc.city}${loc.country ? ' — ' + loc.country : ''}</small></span><span class="val">${icon('chevron', 18)}</span></button>
+      <button class="row" id="locRow"><span class="ico">${icon('pin', 20)}</span><span class="txt"><b>تحديد موقعك</b><small>${loc.city}${loc.country ? ' — ' + loc.country : ''}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="methodRow"><span class="ico">${icon('sun', 20)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${methodLabel()}${state.methodMode === 'manual' ? '' : ' · تلقائي حسب البلد'}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <a class="row" href="#/notifications" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>${state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      ${(typeof window !== 'undefined' && window.ShamNative && typeof window.ShamNative.openSettings === 'function') ? `<button class="row" id="adhanRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>إعدادات الأذان</b><small>الصوت والاختبار والتشغيل في الخلفية</small></span><span class="val">${icon('chevron', 18)}</span></button>` : ''}
       <button class="row" id="themeRow"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>المظهر</b><small>${themeName()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
       <div class="section-title">عن التطبيق</div>
@@ -346,33 +347,61 @@ function renderMore() {
   decorateFrames(view());
   $('#goalsRow').addEventListener('click', openGoals);
 
+  const adhanRow = $('#adhanRow');
+  if (adhanRow) {
+    adhanRow.addEventListener('click', () => {
+      try { window.ShamNative.openSettings(); }
+      catch (e) { toast('إعدادات الأذان متاحة داخل التطبيق'); }
+    });
+  }
+
+  const applyCity = (c, source) => {
+    state.location = { lat: c.lat, lng: c.lng, city: c.city, country: c.country, source };
+    save();
+    try {
+      if (window.ShamNative && typeof window.ShamNative.setLocation === 'function') {
+        window.ShamNative.setLocation(c.city, c.lat, c.lng);
+      }
+    } catch (e) { /* bridge optional */ }
+    renderMore();
+    scheduleReminders();
+    toast(`تم ضبط الموقع على ${c.city}`);
+  };
+
   $('#locRow').addEventListener('click', () => {
-    openSheet('الموقع', `
-      <button class="opt" id="gpsOpt" style="width:100%;text-align:right">${icon('target', 18)} موقعي الحالي (GPS)</button>
-      <div class="small muted" style="margin:12px 4px 6px">أو اختر مدينة</div>
+    openSheet('تحديد موقعك', `
+      <button class="opt" id="gpsOpt" style="width:100%;text-align:right">
+        ${icon('target', 18)}<span style="flex:1;margin-inline-start:8px">حدد موقعي تلقائيًا</span>
+      </button>
+      <div class="small muted" id="gpsState" style="margin:8px 4px 2px;min-height:18px">يأخذ موقعك ويختار أقرب مدينة من القائمة</div>
+      <div class="small muted" style="margin:14px 4px 6px">أو اختر مدينتك يدويًا</div>
       ${CITIES.map((c, i) => `<button class="opt ${c.city === loc.city ? 'on' : ''}" data-i="${i}" style="width:100%;text-align:right">
         <span class="check">${icon('check', 16)}</span><span style="flex:1">${c.city} <span class="small muted">${c.country}</span></span></button>`).join('')}
     `, (sheet, close) => {
       $$('.opt[data-i]', sheet).forEach((el) => el.addEventListener('click', () => {
         const c = CITIES[+el.dataset.i];
-        state.location = { lat: c.lat, lng: c.lng, city: c.city, country: c.country, source: 'manual' };
-        save(); close(); renderMore(); toast(`تم ضبط الموقع على ${c.city}`);
+        close();
+        applyCity(c, 'manual');
       }));
       $('#gpsOpt', sheet).addEventListener('click', () => {
-        if (!navigator.geolocation) { toast('لا يوجد دعم للموقع'); return; }
-        toast('جارٍ تحديد موقعك…');
+        const note = $('#gpsState', sheet);
+        if (!navigator.geolocation) {
+          note.textContent = 'هذا الجهاز لا يوفّر خدمة الموقع — اختر مدينتك من القائمة';
+          return;
+        }
+        note.textContent = 'جارٍ تحديد موقعك…';
         navigator.geolocation.getCurrentPosition((pos) => {
           const { latitude, longitude } = pos.coords;
-          const near = CITIES.map((c) => ({ c, d: Math.hypot(c.lat - latitude, c.lng - longitude) }))
+          const near = CITIES
+            .map((c) => ({ c, d: Math.hypot(c.lat - latitude, c.lng - longitude) }))
             .sort((a, b) => a.d - b.d)[0];
-          state.location = {
-            lat: latitude, lng: longitude,
-            city: near.d < 0.9 ? near.c.city : 'موقعي',
-            country: near.d < 0.9 ? near.c.country : '',
-            source: 'gps',
-          };
-          save(); close(); renderMore(); toast('تم تحديد موقعك');
-        }, () => toast('تعذّر تحديد الموقع — اختر مدينة'), { timeout: 12000 });
+          close();
+          applyCity(near.c, 'gps');
+        }, (err) => {
+          note.textContent = err && err.code === 1
+            ? 'لم يُسمح بالوصول إلى الموقع — اختر مدينتك من القائمة'
+            : 'تعذّر تحديد موقعك الآن — اختر مدينتك من القائمة';
+        }, { timeout: 12000, maximumAge: 60000 });
       });
     });
   });
