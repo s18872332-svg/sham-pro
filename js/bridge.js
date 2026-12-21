@@ -3,6 +3,27 @@ import * as Prayer from './prayer.js';
 
 const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
+/* سطر صلاة واحد كما يحتاجه التطبيق: الوقت بالدقيقة (مقصوصة لا مقرّبة) وبالثانية وثواني اليوم */
+function prayerRow(t, k) {
+  const h = t[k];
+  const pad = (n) => String(n).padStart(2, '0');
+  if (h == null) return { key: k, name: Prayer.PRAYER_NAMES[k], hours: null, time: null, exact: null, secondsOfDay: null };
+  /* الدقائق من التقريب إلى أقرب ثانية ثم إلى أقرب دقيقة — نفس اللي تشوفه على الشاشة،
+     ومن غير خطأ الفاصلة العائمة اللي كان ينقص دقيقة من أرقام جدول ديانت */
+  const totalSec = Math.round(h * 3600);
+  const hh = Math.floor(totalSec / 3600) % 24;
+  const mm = Math.floor((totalSec % 3600) / 60);
+  const ss = totalSec % 60;
+  return {
+    key: k,
+    name: Prayer.PRAYER_NAMES[k],
+    hours: h,
+    time: `${pad(hh)}:${pad(mm)}`,
+    exact: `${pad(hh)}:${pad(mm)}:${pad(ss)}`,
+    secondsOfDay: totalSec,
+  };
+}
+
 export function initBridge(state, save, timesFor) {
   const readSettings = () => {
     const now = new Date();
@@ -22,16 +43,9 @@ export function initBridge(state, save, timesFor) {
         wird: state.notifications.wird !== false,
         organizer: state.notifications.organizer !== false,
       },
-      today: PRAYERS.map((k) => ({
-        key: k,
-        name: Prayer.PRAYER_NAMES[k],
-        hours: t[k],
-        /* الدقائق تُقصّ لا تُقرّب: الوقت المدفوع للتطبيق ما بيسبق الوقت الحقيقي أبدًا */
-        time: t[k] == null ? null : `${String(Math.floor(t[k])).padStart(2, '0')}:${String(Math.floor((t[k] % 1) * 60)).padStart(2, '0')}`,
-        exact: t[k] == null ? null : `${String(Math.floor(t[k])).padStart(2, '0')}:${String(Math.floor((t[k] % 1) * 60)).padStart(2, '0')}:${String(Math.floor((((t[k] % 1) * 60) % 1) * 60)).padStart(2, '0')}`,
-        secondsOfDay: t[k] == null ? null : Math.floor(t[k] * 3600),
-      })),
-      tomorrow: { fajr: t2.fajr },
+      today: PRAYERS.map((k) => prayerRow(t, k)),
+      /* غدًا كاملًا وبنفس الشكل، حتى تُبنى تنبيهات الغد من نفس المصدر (جدول ديانت للمدن التركية) */
+      tomorrow: PRAYERS.map((k) => prayerRow(t2, k)),
       adhkar: { morningAfterFajrMin: 45, eveningAfterAsrMin: 30 },
       wird: { hour: 21, minute: 0 },
     };
