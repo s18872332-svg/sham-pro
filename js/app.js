@@ -8,7 +8,7 @@ import * as Organizer from './organizer.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring,
-  loadState, saveState, fmtClock, fmtCountdown, hijriLine, todayKey, CITIES, pad2,
+  loadState, saveState, fmtClock, fmtCountdown, hijriLine, hijriShort, gregorianLine, todayKey, CITIES, pad2,
 } from './util.js';
 
 let state = loadState();
@@ -123,26 +123,15 @@ function renderHome() {
         </div>
       </div>
       <div class="hero-center">
-        <span class="hero-crescent">${icon('crescent', 26)}</span>
-        <div class="now-label">الوقت الآن</div>
-        <div class="clock" id="clock">${fmtClock(hoursOf(new Date()))}</div>
-        <div class="hijri" id="hijri">${hijriLine()}</div>
+        <span class="hero-crescent">${icon('crescent', 24)}</span>
+        <div class="hc-label">الوقت المتبقي للأذان</div>
+        <div class="hc-time" id="npCount">—</div>
+        <div class="hc-name" id="npName">${Prayer.PRAYER_NAMES[np.key]} · ${fmtClock(np.hours)}</div>
+        <div class="hc-date" id="heroDate">${gregorianLine()} · ${hijriShort()}</div>
       </div>
     </div>
 
     <div class="content stack">
-      <div class="frame next-prayer">
-        <div class="np-arch">${ARCH_SVG}</div>
-        <div class="np-info">
-          <div class="np-label">الصلاة القادمة</div>
-          <div class="np-name">${Prayer.PRAYER_NAMES[np.key]}</div>
-          <div class="np-time">${fmtClock(np.hours)}</div>
-        </div>
-        <div class="np-left">
-          <span class="pill">باقي <b id="npCount">—</b></span>
-        </div>
-      </div>
-
       <div class="frame times">
         ${ROW.map((k) => `
           <div class="t ${k === cur ? 'now' : ''}" data-k="${k}">
@@ -216,11 +205,19 @@ function renderHome() {
   // ticking clock + countdown
   const tick = () => {
     const now = new Date();
-    const c = $('#clock');
-    if (c) c.textContent = fmtClock(hoursOf(now));
     const p = nextPrayer(now);
     const cd = $('#npCount');
-    if (cd) cd.textContent = fmtCountdown(p.at - now);
+    if (cd) {
+      const total = Math.max(0, Math.floor((p.at - now) / 1000));
+      const hh = Math.floor(total / 3600);
+      const mm = Math.floor((total % 3600) / 60);
+      const ss = total % 60;
+      cd.innerHTML = `<span class="hm">${toAr(pad2(hh))}:${toAr(pad2(mm))}</span><span class="sc">${toAr(pad2(ss))}</span>`;
+    }
+    const nm = $('#npName');
+    if (nm) nm.textContent = `${Prayer.PRAYER_NAMES[p.key]} · ${fmtClock(p.hours)}`;
+    const dt = $('#heroDate');
+    if (dt) dt.textContent = `${gregorianLine(now)} · ${hijriShort(now)}`;
     const curKey = currentPrayerKey(now);
     $$('.t').forEach((el) => el.classList.toggle('now', el.dataset.k === curKey));
   };

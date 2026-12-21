@@ -45,16 +45,16 @@ function dialSvg(bearing) {
     <circle class="d-ring soft" cx="100" cy="100" r="80" fill="none" stroke-width="1"/>
     <circle class="d-ring" cx="100" cy="100" r="72.5" fill="none" stroke-width="1"/>
     ${ticks}
-    <text class="d-card" x="100" y="37.5" text-anchor="middle" font-size="6.6" font-family="Cairo, sans-serif" font-weight="600">شمال</text>
-    <text class="d-card sub" x="100" y="168" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">جنوب</text>
-    <text class="d-card sub" x="37.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">غرب</text>
-    <text class="d-card sub" x="162.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">شرق</text>
     <g id="needle" style="transform-origin:100px 100px; transform:rotate(${bearing}deg)">
       <line class="d-tail" x1="100" y1="100" x2="100" y2="145" stroke-width="1" stroke-linecap="round"/>
       <path class="d-tail" d="M100 150 l3.7 6.9 h-7.4 z"/>
       <line class="d-lit" x1="100" y1="100" x2="100" y2="41" stroke-width="2" stroke-linecap="round"/>
       <path class="d-lit" d="M100 31 l6.2 11.2 h-12.4 z"/>
     </g>
+    <text class="d-card" x="100" y="37.5" text-anchor="middle" font-size="6.6" font-family="Cairo, sans-serif" font-weight="600">شمال</text>
+    <text class="d-card sub" x="100" y="168" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">جنوب</text>
+    <text class="d-card sub" x="37.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">غرب</text>
+    <text class="d-card sub" x="162.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">شرق</text>
     <circle cx="100" cy="100" r="16.9" fill="var(--hub-bg)" stroke-width="1"/>
     <circle class="d-hubring" cx="100" cy="100" r="16.9" fill="none" stroke-width="4.4" stroke-opacity=".22"/>
     <circle class="d-hubring" cx="100" cy="100" r="13.1" fill="none" stroke-width="1" stroke-opacity=".45"/>

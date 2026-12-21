@@ -51,6 +51,12 @@ export function hijriLine(date = new Date()) {
   return `${h.weekday} ${h.day} ${h.month} ${h.year}هـ`;
 }
 
+const gregFmt = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+
+export function gregorianLine(date = new Date()) {
+  return gregFmt.format(date).replace(/[\u0660-\u0669]/g, (d) => d);
+}
+
 export function hijriShort(date = new Date()) {
   const h = hijriParts(date);
   return `${h.day} ${h.month} ${h.year}هـ`;
@@ -63,7 +69,7 @@ export const todayKey = (d = new Date()) =>
 const KEY = 'shampro.v1';
 
 export const DEFAULTS = {
-  location: { lat: 38.7312, lng: 35.4787, city: 'قيرصري', country: 'تركيا', source: 'default' },
+  location: { lat: 38.7312, lng: 35.4787, city: 'قيصري', country: 'تركيا', source: 'default' },
   method: 'Diyanet',
   theme: 'emerald',
   notifications: { enabled: false, prayers: true, adhkar: true, wird: true, organizer: true },
@@ -233,7 +239,7 @@ export function closeSheet() {
 
 /* ---------- cities ---------- */
 export const CITIES = [
-  { city: 'قيرصري', country: 'تركيا', lat: 38.7312, lng: 35.4787 },
+  { city: 'قيصري', country: 'تركيا', lat: 38.7312, lng: 35.4787 },
   { city: 'إستنبول', country: 'تركيا', lat: 41.0082, lng: 28.9784 },
   { city: 'أنقرة', country: 'تركيا', lat: 39.9334, lng: 32.8597 },
   { city: 'غازي عنتاب', country: 'تركيا', lat: 37.0662, lng: 37.3833 },
