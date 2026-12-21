@@ -332,7 +332,7 @@ function renderMore() {
       <button class="row" id="locRow"><span class="ico">${icon('pin', 20)}</span><span class="txt"><b>الموقع</b><small>${loc.city}${loc.country ? ' — ' + loc.country : ''}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="methodRow"><span class="ico">${icon('sun', 20)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${Prayer.METHODS[state.method].label}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <a class="row" href="#/notifications" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>${state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <button class="row" id="themeRow"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>المظهر</b><small>${state.theme === 'midnight' ? 'زمردي ليلي' : 'زمردي'}</small></span><span class="val">${icon('chevron', 18)}</span></button>
+      <button class="row" id="themeRow"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>المظهر</b><small>${themeName()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
       <div class="section-title">عن التطبيق</div>
       <button class="row" id="sourcesRow"><span class="ico">${icon('info', 20)}</span><span class="txt"><b>المصادر</b><small>القرآن · الأذكار · المواقيت</small></span><span class="val">${icon('chevron', 18)}</span></button>
@@ -387,15 +387,20 @@ function renderMore() {
   });
 
   $('#themeRow').addEventListener('click', () => {
-    openSheet('المظهر', `
-      <button class="opt ${state.theme !== 'midnight' ? 'on' : ''}" data-t="emerald" style="width:100%;text-align:right">
-        <span class="check">${icon('check', 16)}</span><span style="flex:1">زمردي <span class="small muted">الأساسي</span></span></button>
-      <button class="opt ${state.theme === 'midnight' ? 'on' : ''}" data-t="midnight" style="width:100%;text-align:right">
-        <span class="check">${icon('check', 16)}</span><span style="flex:1">زمردي ليلي <span class="small muted">أغمق</span></span></button>
-    `, (sheet, close) => {
+    const current = state.theme === 'emerald' || !state.theme ? 'royal' : state.theme;
+    openSheet('المظهر', THEMES.map((t) => `
+      <button class="opt ${t.id === current ? 'on' : ''}" data-t="${t.id}" style="width:100%;text-align:right">
+        <span class="check">${icon('check', 16)}</span>
+        <span style="flex:1">${t.name} <span class="small muted">${t.sub}</span></span>
+        <span class="theme-swatch">${t.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
+      </button>`).join(''), (sheet, close) => {
       $$('.opt', sheet).forEach((el) => el.addEventListener('click', () => {
         state.theme = el.dataset.t;
-        applyTheme(); save(); close(); renderMore();
+        applyTheme();
+        save();
+        close();
+        renderMore();
+        toast(`المظهر: ${themeName()}`);
       }));
     });
   });
@@ -430,8 +435,24 @@ function renderMore() {
 }
 
 function applyTheme() {
-  document.documentElement.dataset.theme = state.theme === 'midnight' ? 'midnight' : '';
+  const t = state.theme === 'emerald' || !state.theme ? 'royal' : state.theme;
+  document.documentElement.dataset.theme = t === 'royal' ? '' : t;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    const colors = { royal: '#102D28', midnight: '#0B211D', goldnight: '#0A0A0B', ivory: '#F5F2E9', burgundy: '#3A0F1C' };
+    meta.setAttribute('content', colors[t] || '#102D28');
+  }
 }
+
+const THEMES = [
+  { id: 'royal', name: 'الزمردي الملكي', sub: 'الأساسي', sw: ['#102D28', '#17483B', '#D9C18B'] },
+  { id: 'midnight', name: 'الزمردي الليلي', sub: 'أغمق قليلًا', sw: ['#0B211D', '#123A31', '#D9C18B'] },
+  { id: 'goldnight', name: 'ليلي ذهبي', sub: 'أسود وذهب', sw: ['#0A0A0B', '#17171A', '#D9C18B'] },
+  { id: 'ivory', name: 'عاجي فاتح', sub: 'نهاري', sw: ['#F5F2E9', '#A9884C', '#16302A'] },
+  { id: 'burgundy', name: 'عنابي ملكي', sub: 'خمري وذهب', sw: ['#3A0F1C', '#4E1626', '#D9C18B'] },
+];
+
+const themeName = () => (THEMES.find((t) => t.id === (state.theme === 'emerald' ? 'royal' : state.theme)) || THEMES[0]).name;
 
 /* ------------------------------------------------------------------ */
 /* notifications screen                                                */

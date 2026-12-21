@@ -9,7 +9,7 @@ function dialSvg(bearing) {
     const major = deg % 45 === 0;
     const len = major ? 9 : deg % 15 === 0 ? 6 : 3.5;
     return `<line x1="100" y1="${14}" x2="100" y2="${14 + len}" transform="rotate(${deg} 100 100)"
-      stroke="#D9C18B" stroke-opacity="${major ? 0.75 : 0.35}" stroke-width="${major ? 1 : 0.6}" stroke-linecap="round"/>`;
+      stroke="currentColor" stroke-opacity="${major ? 0.75 : 0.35}" stroke-width="${major ? 1 : 0.6}" stroke-linecap="round"/>`;
   }).join('');
 
   return `
@@ -19,14 +19,14 @@ function dialSvg(bearing) {
         <stop offset="0" stop-color="#B99A5C"/><stop offset=".5" stop-color="#D9C18B"/><stop offset="1" stop-color="#F0E0B8"/>
       </linearGradient>
     </defs>
-    <circle cx="100" cy="100" r="96" fill="rgba(23,72,59,.45)" stroke="#D9C18B" stroke-opacity=".38"/>
-    <circle cx="100" cy="100" r="90" fill="none" stroke="#D9C18B" stroke-opacity=".18"/>
-    <circle cx="100" cy="100" r="76" fill="none" stroke="#D9C18B" stroke-opacity=".12"/>
+    <circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" stroke-opacity=".38"/>
+    <circle cx="100" cy="100" r="90" fill="none" stroke="currentColor" stroke-opacity=".18"/>
+    <circle cx="100" cy="100" r="76" fill="none" stroke="currentColor" stroke-opacity=".12"/>
     ${ticks}
-    <text x="100" y="34" text-anchor="middle" fill="#D9C18B" font-size="9" font-family="Cairo, sans-serif">شمال</text>
-    <text x="100" y="172" text-anchor="middle" fill="#F5F2E9" font-size="9" fill-opacity=".55" font-family="Cairo, sans-serif">جنوب</text>
-    <text x="40" y="103" text-anchor="middle" fill="#F5F2E9" font-size="8.5" fill-opacity=".55" font-family="Cairo, sans-serif">غرب</text>
-    <text x="160" y="103" text-anchor="middle" fill="#F5F2E9" font-size="8.5" fill-opacity=".55" font-family="Cairo, sans-serif">شرق</text>
+    <text x="100" y="34" text-anchor="middle" fill="currentColor" font-size="9" font-family="Cairo, sans-serif">شمال</text>
+    <text x="100" y="172" text-anchor="middle" fill="currentColor" fill-opacity=".55" font-size="9" font-family="Cairo, sans-serif">جنوب</text>
+    <text x="40" y="103" text-anchor="middle" fill="currentColor" fill-opacity=".55" font-size="8.5" font-family="Cairo, sans-serif">غرب</text>
+    <text x="160" y="103" text-anchor="middle" fill="currentColor" fill-opacity=".55" font-size="8.5" font-family="Cairo, sans-serif">شرق</text>
     <g id="needle" style="transform-origin:100px 100px; transform:rotate(${bearing}deg)">
       <line x1="100" y1="126" x2="100" y2="52" stroke="url(#qg)" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M100 40 l9 16 h-18 z" fill="url(#qg)"/>

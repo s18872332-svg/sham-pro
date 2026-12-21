@@ -95,7 +95,7 @@
   padding: 13px 14px;
   border-radius: 16px;
   border: 1px solid var(--line-soft);
-  background: linear-gradient(150deg, rgba(28, 83, 68, .4), rgba(16, 45, 40, .45));
+  background: var(--row-grad);
   margin-bottom: 8px;
 }
 .org-item.done { opacity: .55; }
@@ -147,7 +147,7 @@
   padding: 12px 14px;
   border-radius: 14px;
   border: 1px solid var(--line-soft);
-  background: rgba(9, 30, 26, .55);
+  background: var(--input-bg);
   color: var(--ivory);
   font-family: inherit;
   font-size: 13px;

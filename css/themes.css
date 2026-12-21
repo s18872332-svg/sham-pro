@@ -1,0 +1,188 @@
+/* SHAM PRO — themes. The default (الزمردي الملكي) lives in app.css; these four override tokens only. */
+
+/* ============ الزمردي الليلي ============ */
+html[data-theme="midnight"] {
+  --ground: #0B211D;
+  --ground-2: #071815;
+  --surface: #123A31;
+  --surface-2: #16453A;
+  --card-grad: linear-gradient(158deg, rgba(22, 62, 52, .94) 0%, rgba(15, 46, 39, .96) 60%, rgba(11, 33, 29, .98) 100%);
+  --item-grad: linear-gradient(155deg, rgba(22, 62, 52, .5), rgba(11, 33, 29, .58));
+  --row-grad: linear-gradient(150deg, rgba(22, 62, 52, .45), rgba(11, 33, 29, .5));
+  --surah-grad: linear-gradient(150deg, rgba(22, 62, 52, .55), rgba(13, 41, 35, .55));
+  --btn-bg: rgba(7, 24, 21, .5);
+  --btn-grad: linear-gradient(150deg, rgba(20, 62, 53, .9), rgba(7, 24, 21, .92));
+  --pill-bg: rgba(7, 24, 21, .45);
+  --chip-bg: rgba(18, 58, 49, .6);
+  --seg-bg: rgba(6, 20, 18, .6);
+  --input-bg: rgba(6, 20, 18, .6);
+  --tabbar-grad: linear-gradient(180deg, rgba(10, 30, 26, .97), rgba(6, 19, 17, .99));
+  --sheet-grad: linear-gradient(180deg, #123A31, #0A2420);
+  --readerbar-bg: rgba(6, 20, 18, .94);
+}
+
+/* ============ ليلي ذهبي ============ */
+html[data-theme="goldnight"] {
+  --ground: #0A0A0B;
+  --ground-2: #050506;
+  --surface: #17171A;
+  --surface-2: #1E1E22;
+  --gold: #D9C18B;
+  --gold-1: #B99A5C;
+  --gold-3: #F0E0B8;
+  --ivory: #F3EFE4;
+  --line: rgba(217, 193, 139, .34);
+  --line-soft: rgba(217, 193, 139, .18);
+  --muted: rgba(243, 239, 228, .55);
+  --text: #F3EFE4;
+  --text-dim: rgba(243, 239, 228, .62);
+  --text-soft: rgba(243, 239, 228, .92);
+  --card-grad: linear-gradient(158deg, #1C1C20 0%, #141416 60%, #0E0E10 100%);
+  --item-grad: linear-gradient(155deg, rgba(32, 32, 36, .9), rgba(16, 16, 18, .9));
+  --row-grad: linear-gradient(150deg, rgba(30, 30, 34, .85), rgba(16, 16, 18, .85));
+  --surah-grad: linear-gradient(150deg, rgba(30, 30, 34, .85), rgba(16, 16, 18, .85));
+  --btn-bg: rgba(20, 20, 22, .6);
+  --btn-grad: linear-gradient(150deg, #1E1E22, #0C0C0E);
+  --pill-bg: rgba(20, 20, 22, .6);
+  --chip-bg: rgba(23, 23, 26, .8);
+  --seg-bg: rgba(14, 14, 16, .8);
+  --input-bg: rgba(14, 14, 16, .8);
+  --tabbar-grad: linear-gradient(180deg, rgba(12, 12, 13, .97), rgba(5, 5, 6, .99));
+  --sheet-grad: linear-gradient(180deg, #1A1A1E, #0C0C0E);
+  --readerbar-bg: rgba(5, 5, 6, .94);
+  --shadow: 0 24px 50px -28px #000;
+}
+html[data-theme="goldnight"] .hero-scrim {
+  background:
+    linear-gradient(180deg, rgba(5, 5, 6, .88) 0%, rgba(8, 8, 9, .4) 20%, rgba(10, 10, 11, .18) 46%, rgba(6, 6, 7, .78) 82%, var(--ground) 100%),
+    radial-gradient(90% 60% at 50% 100%, rgba(10, 10, 11, .88), transparent 70%),
+    linear-gradient(90deg, rgba(10, 10, 11, .55), rgba(10, 10, 11, .18) 45%, rgba(10, 10, 11, .55));
+}
+html[data-theme="goldnight"] .hero-img { filter: brightness(1.12) saturate(.92) contrast(1.02); }
+html[data-theme="goldnight"] .frame { border-color: rgba(217, 193, 139, .48); }
+html[data-theme="goldnight"] .page-head { background: linear-gradient(180deg, var(--ground) 70%, rgba(10, 10, 11, 0)); }
+
+/* ============ عاجي فاتح ============ */
+html[data-theme="ivory"] {
+  --ground: #F5F2E9;
+  --ground-2: #EFEADD;
+  --surface: #FFFDF8;
+  --surface-2: #FBF7EC;
+  --gold: #A9884C;
+  --gold-1: #8C6E33;
+  --gold-3: #C9A96A;
+  --ivory: #16302A;
+  --line: rgba(169, 136, 76, .42);
+  --line-soft: rgba(169, 136, 76, .22);
+  --muted: rgba(22, 48, 42, .58);
+  --grad-gold: linear-gradient(135deg, #6E5522 0%, #8C6E33 50%, #A9884C 100%);
+  --shadow: 0 18px 38px -28px rgba(90, 70, 30, .5);
+  --text: #16302A;
+  --text-dim: rgba(22, 48, 42, .68);
+  --text-soft: #16302A;
+  --card-grad: linear-gradient(158deg, #FFFDF8 0%, #FBF6E9 62%, #F7F0DF 100%);
+  --item-grad: linear-gradient(155deg, #FFFDF8, #F8F2E3);
+  --row-grad: linear-gradient(150deg, #FFFDF8, #F8F2E3);
+  --surah-grad: linear-gradient(150deg, #FFFDF8, #F8F2E3);
+  --btn-bg: rgba(255, 253, 248, .8);
+  --btn-grad: linear-gradient(150deg, #FFFDF8, #F6EFDE);
+  --pill-bg: rgba(255, 253, 248, .9);
+  --chip-bg: rgba(255, 253, 248, .9);
+  --seg-bg: rgba(239, 234, 221, .85);
+  --input-bg: rgba(255, 253, 248, .95);
+  --tabbar-grad: linear-gradient(180deg, rgba(255, 253, 248, .97), rgba(247, 240, 223, .99));
+  --sheet-grad: linear-gradient(180deg, #FFFDF8, #F6EFDE);
+  --readerbar-bg: rgba(255, 253, 248, .96);
+  --switch-bg: rgba(22, 48, 42, .18);
+}
+html[data-theme="ivory"] body { background: #EFEADD; }
+html[data-theme="ivory"] .hero-scrim {
+  background:
+    linear-gradient(180deg, rgba(245, 242, 233, .96) 0%, rgba(245, 242, 233, .6) 16%, rgba(245, 242, 233, .26) 44%, rgba(245, 242, 233, .92) 82%, #F5F2E9 100%),
+    radial-gradient(90% 60% at 50% 100%, rgba(245, 242, 233, .9), transparent 72%);
+}
+html[data-theme="ivory"] .hero-img { filter: saturate(.7) brightness(1.06) contrast(1.06); }
+html[data-theme="ivory"] .hero-center::before {
+  background: radial-gradient(58% 62% at 50% 52%, rgba(245, 242, 233, .86), rgba(245, 242, 233, .55) 62%, transparent 78%);
+}
+html[data-theme="ivory"] .topbar .title { color: #16302A; text-shadow: none; }
+html[data-theme="ivory"] .now-label,
+html[data-theme="ivory"] .hijri { color: rgba(22, 48, 42, .72); text-shadow: none; }
+html[data-theme="ivory"] .icon-btn { background: rgba(255, 253, 248, .75); }
+html[data-theme="ivory"] .clock { filter: drop-shadow(0 1px 12px rgba(255, 253, 248, .9)); }
+html[data-theme="ivory"] .frame { border-color: rgba(169, 136, 76, .48); box-shadow: 0 18px 38px -28px rgba(90, 70, 30, .5), inset 0 1px 0 #fff; }
+html[data-theme="ivory"] .frame::after { background: radial-gradient(120% 100% at 50% 0%, rgba(217, 193, 139, .16), transparent 62%); }
+html[data-theme="ivory"] .page-head { background: linear-gradient(180deg, #F5F2E9 70%, rgba(245, 242, 233, 0)); }
+html[data-theme="ivory"] .surah-search::placeholder { color: rgba(22, 48, 42, .42); }
+html[data-theme="ivory"] .sheet .opt.on { background: rgba(169, 136, 76, .12); }
+html[data-theme="ivory"] .field input[type="date"],
+html[data-theme="ivory"] .field input[type="time"] { color-scheme: light; }
+html[data-theme="ivory"] .switch::after { background: #FFFDF8; }
+html[data-theme="ivory"] .btn { background: linear-gradient(150deg, #FFFDF8, #F6EFDE); }
+html[data-theme="ivory"] .btn.solid {
+  background: linear-gradient(135deg, #5C4718 0%, #6E5522 55%, #8C6E33 100%);
+  color: #FFFDF8;
+  border-color: transparent;
+}
+html[data-theme="ivory"] .seg button.on,
+html[data-theme="ivory"] .seg a.on,
+html[data-theme="ivory"] .org-item.done .org-check { color: #FFFDF8; }
+html[data-theme="ivory"] .hist-bar { background: rgba(169, 136, 76, .14); }
+html[data-theme="ivory"] .hist-col.today .hist-bar { background: rgba(169, 136, 76, .26); }
+html[data-theme="ivory"] .dhikr.done { background: rgba(169, 136, 76, .1); }
+html[data-theme="ivory"] .org-item.done { opacity: .6; }
+html[data-theme="ivory"] .notif-state .dot { box-shadow: 0 0 0 4px rgba(22, 48, 42, .08); }
+
+/* ============ عنابي ملكي ============ */
+html[data-theme="burgundy"] {
+  --ground: #3A0F1C;
+  --ground-2: #2A0A14;
+  --surface: #4E1626;
+  --surface-2: #5A1B2D;
+  --gold: #D9C18B;
+  --gold-1: #B99A5C;
+  --gold-3: #F0E0B8;
+  --ivory: #F7F1E6;
+  --line: rgba(217, 193, 139, .36);
+  --line-soft: rgba(217, 193, 139, .2);
+  --muted: rgba(247, 241, 230, .6);
+  --text: #F7F1E6;
+  --text-dim: rgba(247, 241, 230, .68);
+  --text-soft: rgba(247, 241, 230, .92);
+  --card-grad: linear-gradient(158deg, #571B2C 0%, #461324 60%, #380E1B 100%);
+  --item-grad: linear-gradient(155deg, rgba(90, 27, 45, .75), rgba(56, 14, 27, .8));
+  --row-grad: linear-gradient(150deg, rgba(87, 27, 44, .7), rgba(56, 14, 27, .75));
+  --surah-grad: linear-gradient(150deg, rgba(87, 27, 44, .75), rgba(56, 14, 27, .8));
+  --btn-bg: rgba(42, 10, 20, .5);
+  --btn-grad: linear-gradient(150deg, #5A1B2D, #2A0A14);
+  --pill-bg: rgba(42, 10, 20, .5);
+  --chip-bg: rgba(78, 22, 38, .75);
+  --seg-bg: rgba(42, 10, 20, .6);
+  --input-bg: rgba(42, 10, 20, .55);
+  --tabbar-grad: linear-gradient(180deg, rgba(52, 13, 26, .97), rgba(38, 9, 18, .99));
+  --sheet-grad: linear-gradient(180deg, #4E1626, #2E0B16);
+  --readerbar-bg: rgba(38, 9, 18, .94);
+}
+html[data-theme="burgundy"] .hero-scrim {
+  background:
+    linear-gradient(180deg, rgba(42, 10, 20, .9) 0%, rgba(48, 12, 24, .44) 20%, rgba(52, 13, 26, .22) 46%, rgba(45, 11, 21, .8) 82%, var(--ground) 100%),
+    radial-gradient(90% 60% at 50% 100%, rgba(58, 15, 28, .9), transparent 70%),
+    linear-gradient(90deg, rgba(50, 12, 24, .55), rgba(50, 12, 24, .2) 45%, rgba(50, 12, 24, .55));
+}
+html[data-theme="burgundy"] .hero-img { filter: brightness(1.06) saturate(.95); }
+html[data-theme="burgundy"] .frame { border-color: rgba(217, 193, 139, .5); }
+html[data-theme="burgundy"] .page-head { background: linear-gradient(180deg, var(--ground) 70%, rgba(58, 15, 28, 0)); }
+
+/* theme swatches in the picker */
+.theme-swatch {
+  display: inline-flex;
+  gap: 3px;
+  margin-inline-start: auto;
+  flex: none;
+}
+.theme-swatch i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, .45);
+}

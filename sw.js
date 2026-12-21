@@ -1,11 +1,12 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.1.0';
+const VERSION = 'shampro-v1.2.1';
 const CORE = [
   './',
   'index.html',
   'css/app.css',
   'css/fonts.css',
   'css/screens.css',
+  'css/themes.css',
   'js/app.js',
   'js/util.js',
   'js/prayer.js',
