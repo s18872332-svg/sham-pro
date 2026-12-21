@@ -902,3 +902,52 @@ svg { display: block; }
   padding-bottom: 8px;
   border-width: 1px;
 }
+
+/* location picker: search field, grouped list, country grid */
+.loc-search {
+  position: sticky;
+  top: -18px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px -2px 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line-soft);
+  background: var(--sheet-solid, var(--sheet-grad));
+  color: var(--text-dim);
+}
+.loc-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ivory);
+  font-family: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+.loc-search input::placeholder { color: var(--text-dim); }
+.loc-group {
+  margin: 14px 4px 6px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.loc-list .opt { margin-bottom: 6px; }
+.country-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.country-chip {
+  text-align: right;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-soft);
+  background: var(--chip-bg);
+  color: var(--ivory);
+  font-family: inherit;
+  font-size: 12.5px;
+}
+.country-chip .small { font-size: 10.5px; }

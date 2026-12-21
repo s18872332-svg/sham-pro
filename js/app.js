@@ -1,5 +1,6 @@
 /* SHAM PRO — app shell, home, settings, reminders */
 import * as Prayer from './prayer.js';
+import * as Util from './util.js';
 import * as Quran from './quran.js';
 import * as Adhkar from './adhkar.js';
 import * as Qibla from './qibla.js';
@@ -373,7 +374,7 @@ function renderMore() {
   }
 
   const applyCity = (c, source) => {
-    state.location = { lat: c.lat, lng: c.lng, city: c.city, country: c.country, source };
+    state.location = { lat: c.lat, lng: c.lng, city: c.city, country: c.country, cc: c.cc || '', source };
     save();
     try {
       if (window.ShamNative && typeof window.ShamNative.setLocation === 'function') {
@@ -386,22 +387,131 @@ function renderMore() {
   };
 
   $('#locRow').addEventListener('click', () => {
+    let data = null;
+    let query = '';
+    let view = 'home';
+    const CAP = 150;
+
     openSheet('تحديد موقعك', `
+      <div class="loc-search">
+        ${icon('search', 16)}
+        <input id="locQuery" type="search" inputmode="search" placeholder="ابحث عن مدينة بالعربية أو بالإنجليزية" autocomplete="off">
+      </div>
       <button class="opt" id="gpsOpt" style="width:100%;text-align:right">
         ${icon('target', 18)}<span style="flex:1;margin-inline-start:8px">حدد موقعي تلقائيًا</span>
       </button>
       <div class="small muted" id="gpsState" style="margin:8px 4px 2px;min-height:18px">يأخذ موقعك ويختار أقرب مدينة من القائمة</div>
-      <div class="small muted" style="margin:14px 4px 6px">أو اختر مدينتك يدويًا</div>
-      ${CITIES.map((c, i) => `<button class="opt ${c.city === loc.city ? 'on' : ''}" data-i="${i}" style="width:100%;text-align:right">
-        <span class="check">${icon('check', 16)}</span><span style="flex:1">${c.city} <span class="small muted">${c.country}</span></span></button>`).join('')}
+      <div id="locList" class="loc-list"></div>
     `, (sheet, close) => {
-      $$('.opt[data-i]', sheet).forEach((el) => el.addEventListener('click', () => {
-        const c = CITIES[+el.dataset.i];
-        close();
-        applyCity(c, 'manual');
-      }));
+      const listEl = $('#locList', sheet);
+      const inputEl = $('#locQuery', sheet);
+      const stateNote = $('#gpsState', sheet);
+
+      const rowHtml = (c, extra = '') => `
+        <button class="opt ${c.city === loc.city && Math.abs(c.lat - loc.lat) < 0.02 ? 'on' : ''}" data-lat="${c.lat}" data-lng="${c.lng}" style="width:100%;text-align:right">
+          <span class="check">${icon('check', 16)}</span>
+          <span style="flex:1">${c.city}${extra}</span>
+        </button>`;
+
+      const pick = (c) => { close(); applyCity(c, 'manual'); };
+
+      const bindRows = (container) => {
+        $$('.opt[data-lat]', container).forEach((el) => {
+          el.addEventListener('click', () => {
+            const lat = +el.dataset.lat;
+            const lng = +el.dataset.lng;
+            const pool = data ? data.cities : CITIES;
+            const hit = pool.find((c) => Math.abs(c.lat - lat) < 1e-9 && Math.abs(c.lng - lng) < 1e-9);
+            if (hit) pick(hit);
+          });
+        });
+      };
+
+      const countryLabel = (cc, fallback) => (data && data.countries[cc]) || fallback || cc;
+
+      const paint = () => {
+        if (view === 'home' && !query) {
+          const home = CITIES.slice(0, 30);
+          listEl.innerHTML = `
+            <div class="small muted loc-group">مدن شائعة</div>
+            ${home.map((c) => rowHtml(c, `<span class="small muted"> · ${c.country}</span>`)).join('')}
+            <div class="small muted loc-group">كل الدول${data ? ` · ${toAr(Object.keys(data.countries).length)}` : ' · جارٍ التحميل…'}</div>
+            <div id="countryGrid" class="country-grid"></div>`;
+          const grid = $('#countryGrid', listEl);
+          if (data) {
+            const counts = new Map();
+            for (const c of data.cities) counts.set(c.cc, (counts.get(c.cc) || 0) + 1);
+            const countries = Object.entries(data.countries)
+              .map(([cc, name]) => ({ cc, name, count: counts.get(cc) || 0 }))
+              .filter((c) => c.count > 0)
+              .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+            grid.innerHTML = countries
+              .map((c) => `<button class="country-chip" data-cc="${c.cc}">${c.name} <span class="small muted">${toAr(c.count)}</span></button>`)
+              .join('');
+            $$('.country-chip', grid).forEach((el) => el.addEventListener('click', () => {
+              view = el.dataset.cc;
+              query = '';
+              inputEl.value = '';
+              paint();
+            }));
+          }
+          bindRows(listEl);
+          return;
+        }
+
+        let items = [];
+        if (query) {
+          const q = Util.normCity(query);
+          const pool = data ? data.cities : CITIES;
+          items = pool.filter((c) => Util.normCity(c.city).includes(q) || Util.normCity(c.latin || '').includes(q));
+          items.sort((a, b) => (b.pop || 0) - (a.pop || 0));
+        } else if (view !== 'home') {
+          items = (data ? data.cities : CITIES).filter((c) => c.cc === view);
+        }
+
+        const shown = items.slice(0, CAP);
+        const groups = new Map();
+        for (const c of shown) {
+          const key = c.cc || c.country;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(c);
+        }
+
+        let html = '';
+        if (query) html += `<div class="small muted loc-group">${toAr(items.length)} نتيجة</div>`;
+        if (!query && view !== 'home') {
+          html += `<button class="opt" id="locBack" style="width:100%;text-align:right">${icon('chevron', 16)}<span style="flex:1;margin-inline-start:8px">كل الدول</span></button>`;
+        }
+        for (const [cc, list] of groups) {
+          html += `<div class="small muted loc-group">${countryLabel(cc, list[0].country)}</div>`;
+          html += list.map((c) => rowHtml(c)).join('');
+        }
+        if (items.length > CAP) {
+          html += `<div class="small muted" style="margin:12px 4px">أول ${toAr(CAP)} من ${toAr(items.length)} — اكتب اسم المدينة للوصول إليها</div>`;
+        }
+        if (!items.length) html += `<div class="small muted" style="margin:16px 4px">لا توجد مدينة بهذا الاسم — جرّب كتابة الاسم بالإنجليزية</div>`;
+        listEl.innerHTML = html;
+        const back = $('#locBack', listEl);
+        if (back) back.addEventListener('click', () => { view = 'home'; query = ''; inputEl.value = ''; paint(); });
+        bindRows(listEl);
+      };
+
+      let timer = null;
+      inputEl.addEventListener('input', () => {
+        query = inputEl.value.trim();
+        clearTimeout(timer);
+        timer = setTimeout(paint, 90);
+      });
+
+      paint();
+      Util.loadCities().then((d) => {
+        if (!d) return;
+        data = d;
+        if (!query) paint();
+      });
+
       $('#gpsOpt', sheet).addEventListener('click', () => {
-        const note = $('#gpsState', sheet);
+        const note = stateNote;
         if (!navigator.geolocation) {
           note.textContent = 'هذا الجهاز لا يوفّر خدمة الموقع — اختر مدينتك من القائمة';
           return;
@@ -409,7 +519,8 @@ function renderMore() {
         note.textContent = 'جارٍ تحديد موقعك…';
         navigator.geolocation.getCurrentPosition((pos) => {
           const { latitude, longitude } = pos.coords;
-          const near = CITIES
+          const pool = data ? data.cities : CITIES;
+          const near = pool
             .map((c) => ({ c, d: Math.hypot(c.lat - latitude, c.lng - longitude) }))
             .sort((a, b) => a.d - b.d)[0];
           close();
