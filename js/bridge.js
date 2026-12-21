@@ -26,7 +26,10 @@ export function initBridge(state, save, timesFor) {
         key: k,
         name: Prayer.PRAYER_NAMES[k],
         hours: t[k],
-        time: t[k] == null ? null : `${String(Math.floor(t[k])).padStart(2, '0')}:${String(Math.round((t[k] % 1) * 60)).padStart(2, '0')}`,
+        /* الدقائق تُقصّ لا تُقرّب: الوقت المدفوع للتطبيق ما بيسبق الوقت الحقيقي أبدًا */
+        time: t[k] == null ? null : `${String(Math.floor(t[k])).padStart(2, '0')}:${String(Math.floor((t[k] % 1) * 60)).padStart(2, '0')}`,
+        exact: t[k] == null ? null : `${String(Math.floor(t[k])).padStart(2, '0')}:${String(Math.floor((t[k] % 1) * 60)).padStart(2, '0')}:${String(Math.floor((((t[k] % 1) * 60) % 1) * 60)).padStart(2, '0')}`,
+        secondsOfDay: t[k] == null ? null : Math.floor(t[k] * 3600),
       })),
       tomorrow: { fajr: t2.fajr },
       adhkar: { morningAfterFajrMin: 45, eveningAfterAsrMin: 30 },
