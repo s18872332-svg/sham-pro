@@ -24,9 +24,9 @@ function dialSvg(bearing) {
     <circle cx="100" cy="100" r="76" fill="none" stroke="#D9C18B" stroke-opacity=".12"/>
     ${ticks}
     <text x="100" y="34" text-anchor="middle" fill="#D9C18B" font-size="9" font-family="Cairo, sans-serif">شمال</text>
-    <text x="100" y="174" text-anchor="middle" fill="#F5F2E9" font-size="9" fill-opacity=".55" font-family="Cairo, sans-serif">جنوب</text>
-    <text x="30" y="103" text-anchor="middle" fill="#F5F2E9" font-size="9" fill-opacity=".55" font-family="Cairo, sans-serif">غرب</text>
-    <text x="170" y="103" text-anchor="middle" fill="#F5F2E9" font-size="9" fill-opacity=".55" font-family="Cairo, sans-serif">شرق</text>
+    <text x="100" y="172" text-anchor="middle" fill="#F5F2E9" font-size="9" fill-opacity=".55" font-family="Cairo, sans-serif">جنوب</text>
+    <text x="40" y="103" text-anchor="middle" fill="#F5F2E9" font-size="8.5" fill-opacity=".55" font-family="Cairo, sans-serif">غرب</text>
+    <text x="160" y="103" text-anchor="middle" fill="#F5F2E9" font-size="8.5" fill-opacity=".55" font-family="Cairo, sans-serif">شرق</text>
     <g id="needle" style="transform-origin:100px 100px; transform:rotate(${bearing}deg)">
       <line x1="100" y1="126" x2="100" y2="52" stroke="url(#qg)" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M100 40 l9 16 h-18 z" fill="url(#qg)"/>
