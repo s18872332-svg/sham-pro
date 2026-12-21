@@ -39,7 +39,7 @@ export function sunPosition(jd) {
 }
 
 export const METHODS = {
-  Diyanet:   { label: 'ديانة تركيا', fajr: 18,   isha: 17,   adj: { sunrise: -7, dhuhr: 5, asr: 4, maghrib: 7 }, asr: 1 },
+  Diyanet:   { label: 'ديانة تركيا', fajr: 18,   isha: 17,   adj: { fajr: 0.08, sunrise: -7.07, dhuhr: 4.77, asr: 3.75, maghrib: 6.5, isha: -0.42 }, asr: 1 },
   MWL:       { label: 'رابطة العالم الإسلامي', fajr: 18, isha: 17, adj: {}, asr: 1 },
   Egypt:     { label: 'الهيئة المصرية', fajr: 19.5, isha: 17.5, adj: {}, asr: 1 },
   Karachi:   { label: 'جامعة كراتشي', fajr: 18, isha: 18, adj: {}, asr: 1 },
