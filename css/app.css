@@ -85,6 +85,25 @@ body {
   overflow-x: hidden;
 }
 
+/* الرئيسية صفحة مسكّرة: لوح واحد بزوايا مستديرة من فوق ومن تحت، والأرضية حواليه أغمق */
+#app:has(.screen.home) { background: var(--ground-2); }
+.screen.home {
+  position: fixed;
+  top: 8px;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 10px);
+  left: 8px;
+  right: 8px;
+  margin: 0 auto;
+  max-width: 464px;
+  border-radius: 22px;
+  overflow: hidden;
+  overflow-y: auto;
+  background: var(--ground);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(217, 193, 139, .12);
+  -webkit-overflow-scrolling: touch;
+}
+.screen.home .content { padding-bottom: 24px; }
+
 @media (min-width: 520px) {
   #app { box-shadow: 0 0 80px rgba(0, 0, 0, .55); }
 }
@@ -170,6 +189,15 @@ svg { display: block; }
     linear-gradient(180deg, rgba(9, 30, 26, .92) 0%, rgba(10, 33, 28, .42) 18%, rgba(10, 33, 28, .18) 42%, rgba(11, 36, 31, .72) 80%, var(--ground) 100%),
     radial-gradient(90% 60% at 50% 100%, rgba(16, 45, 40, .9), transparent 70%),
     linear-gradient(90deg, rgba(12, 40, 34, .55), rgba(12, 40, 34, .25) 40%, rgba(12, 40, 34, .55));
+}
+
+/* ذوبان الهيرو بلون الصفحة قبل نهايته — بلا خط أفقي تحت شريحة التاريخ */
+.hero-scrim::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 42%, var(--ground) 86%, var(--ground) 100%);
+  pointer-events: none;
 }
 
 .topbar {
@@ -424,8 +452,9 @@ svg { display: block; }
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   background: var(--tabbar-grad);
-  border-top: 1px solid var(--line-soft);
   backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, #000 16px);
+          mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, #000 16px);
   z-index: 40;
 }
 .tabbar a {
