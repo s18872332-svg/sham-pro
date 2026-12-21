@@ -1,6 +1,7 @@
 /* SHAM PRO — qibla compass */
 import { $, toAr, icon, toast } from './util.js';
 import { qiblaBearing, distanceToKaaba } from './prayer.js';
+import { declinationFor } from './declination.js';
 
 const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
 
@@ -41,6 +42,7 @@ function dialSvg(bearing) {
     <circle class="d-halo" cx="100" cy="100" r="94" fill="url(#dalign)"/>
     <circle class="d-ring" cx="100" cy="100" r="95" fill="none" stroke-width="1.6"/>
     <circle class="d-ring soft" cx="100" cy="100" r="88.8" fill="none" stroke-width="1"/>
+    <g id="card" style="transform-origin:100px 100px">
     ${jewels}
     <circle class="d-ring soft" cx="100" cy="100" r="80" fill="none" stroke-width="1"/>
     <circle class="d-ring" cx="100" cy="100" r="72.5" fill="none" stroke-width="1"/>
@@ -51,10 +53,11 @@ function dialSvg(bearing) {
       <line class="d-lit" x1="100" y1="100" x2="100" y2="41" stroke-width="2" stroke-linecap="round"/>
       <path class="d-lit" d="M100 31 l6.2 11.2 h-12.4 z"/>
     </g>
-    <text class="d-card" x="100" y="37.5" text-anchor="middle" font-size="6.6" font-family="Cairo, sans-serif" font-weight="600">شمال</text>
-    <text class="d-card sub" x="100" y="168" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">جنوب</text>
-    <text class="d-card sub" x="37.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">غرب</text>
-    <text class="d-card sub" x="162.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">شرق</text>
+    </g>
+    <text class="d-card" data-angle="0" data-r="62.5" x="100" y="37.5" text-anchor="middle" font-size="6.6" font-family="Cairo, sans-serif" font-weight="600">شمال</text>
+    <text class="d-card sub" data-angle="180" data-r="68" x="100" y="168" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">جنوب</text>
+    <text class="d-card sub" data-angle="270" data-r="62.5" x="37.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">غرب</text>
+    <text class="d-card sub" data-angle="90" data-r="62.5" x="162.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">شرق</text>
     <circle cx="100" cy="100" r="16.9" fill="var(--hub-bg)" stroke-width="1"/>
     <circle class="d-hubring" cx="100" cy="100" r="16.9" fill="none" stroke-width="4.4" stroke-opacity=".22"/>
     <circle class="d-hubring" cx="100" cy="100" r="13.1" fill="none" stroke-width="1" stroke-opacity=".45"/>
@@ -114,6 +117,7 @@ export function render(root, state) {
   const bearing = qiblaBearing(lat, lng);
   const km = distanceToKaaba(lat, lng);
   const fromGps = source === 'gps';
+  const decl = declinationFor(lat, lng);
   const sunMoment = qiblaSunMoment(lat, lng, bearing);
   const sunText = sunMoment
     ? toAr(`${String(sunMoment.getHours()).padStart(2, '0')}:${String(sunMoment.getMinutes()).padStart(2, '0')}`)
@@ -143,10 +147,12 @@ export function render(root, state) {
         <div class="q-row"><span>زاوية القبلة</span><b>${toAr(bearing.toFixed(1))}°</b></div>
         <div class="q-row"><span>مسافة القبلة</span><b>${toAr(Math.round(km).toLocaleString('en-US').replace(/,/g, '٬'))} كم</b></div>
         <div class="q-row"><span>ساعة القبلة</span><b>${sunText}</b></div>
+        <div class="q-row"><span>الانحراف المغناطيسي</span><b>${toAr(Math.abs(decl).toFixed(1))}° ${decl >= 0 ? 'شرقًا' : 'غربًا'}</b></div>
         <div class="q-row"><span>الدولة</span><b>${country || city}</b></div>
       </div>
 
       <div class="qibla-meta" id="compassState">جارٍ تشغيل البوصلة…</div>
+      <div class="calib-note" id="calNote">حرّك الهاتف على شكل رقم ٨ لمعايرة البوصلة</div>
       <button class="btn" id="compassBtn" style="margin-top:14px;display:none">${icon('compass', 18)} تفعيل البوصلة</button>
       ${fromGps ? '' : `<div class="qibla-meta" style="margin-top:8px">
         الموقع من إعداداتك (${city})، لا من مستشعر الهاتف — لتحديد موقعك الحقيقي اسمح بالوصول إلى الموقع أو اختر مدينتك من «المزيد».
@@ -155,6 +161,7 @@ export function render(root, state) {
       <div class="frame" style="margin-top:20px;padding:14px 16px;width:100%">
         <div class="small muted" style="line-height:1.9">
           وجّه هاتفك أفقيًا على راحة يدك بعيدًا عن المعادن، ثم دوّره حتى يشير السهم إلى الأعلى.
+          الشمال في القرص هو الشمال الحقيقي، ويُضاف الانحراف المغناطيسي (${toAr(Math.abs(decl).toFixed(1))}° ${decl >= 0 ? 'شرقًا' : 'غربًا'} في ${city}) تلقائيًا إلى قراءة المستشعر.
           الزاوية محسوبة من إحداثيات موقعك إلى الكعبة (${toAr('21.4225')}° شمالًا، ${toAr('39.8262')}° شرقًا).
           ${sunMoment ? `ووقت ساعة القبلة اليوم ${sunText} — تكون الشمس فيه في اتجاه القبلة، فتحقّق من ظلّك.` : ''}
         </div>
@@ -163,6 +170,8 @@ export function render(root, state) {
   `;
 
   const needle = $('#needle', root);
+  const card = $('#card', root);
+  const cardLabels = Array.from(root.querySelectorAll('.d-card'));
   const stateEl = $('#compassState', root);
   const dialEl = $('#dial', root);
   const guideEl = $('#qiblaGuide', root);
@@ -170,9 +179,46 @@ export function render(root, state) {
   const guideText = $('#guideText', root);
   const headEl = $('#qHeading', root);
   const capEl = $('#qCap', root);
-  let heading = null;
+  const calEl = $('#calNote', root);
+
+  const wrap180 = (d) => ((d + 540) % 360) - 180;
+  const wrap360 = (d) => ((d % 360) + 360) % 360;
+
+  let magHeading = null;     // smoothed heading relative to magnetic north
+  let trueHeading = null;    // magnetic + declination
+  let lastRaw = null;
+  let lastAt = 0;
+  let deltas = [];
   let aligned = false;
   let lastSide = null;
+  let eventHeadingAt = 0;
+  let aosOk = false;
+  let aosHeading = null;
+
+  const paint = () => {
+    if (trueHeading == null) return;
+    const angle = wrap360(bearing - trueHeading);
+    needle.style.transform = `rotate(${angle}deg)`;
+    if (card) card.style.transform = `rotate(${-trueHeading}deg)`;
+    // the words ride the dial but stay upright: place each one on its own
+    // bearing instead of rotating it with the card
+    cardLabels.forEach((el) => {
+      const a = ((Number(el.dataset.angle) - trueHeading) * Math.PI) / 180;
+      const r = Number(el.dataset.r);
+      el.setAttribute('x', (100 + r * Math.sin(a)).toFixed(2));
+      el.setAttribute('y', (100 - r * Math.cos(a) + 2.2).toFixed(2));
+    });
+    headEl.textContent = `${toAr(Math.round(trueHeading))}°`;
+    capEl.textContent = 'اتجاه الجهاز';
+
+    const off = wrap180(angle);
+    if (!aligned && Math.abs(off) <= 3) { aligned = true; setAligned(true); }
+    else if (aligned && Math.abs(off) > 6) { aligned = false; setAligned(false); }
+    if (!aligned) {
+      setGuide(off > 0 ? 'right' : 'left');
+      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(trueHeading))}°`;
+    }
+  };
 
   const setGuide = (side) => {
     if (aligned || side === lastSide) return;
@@ -193,31 +239,67 @@ export function render(root, state) {
     } else {
       guideIco.innerHTML = ARROW;
       lastSide = null;
-      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(heading))}°`;
+      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(trueHeading))}°`;
     }
+  };
+
+  // one shared intake: magnetic heading in degrees, plus the sample time
+  const feed = (magnetic, at) => {
+    if (!Number.isFinite(magnetic)) return;
+    if (lastAt) {
+      const dt = at - lastAt;
+      const jump = Math.abs(wrap180(magnetic - lastRaw));
+      // a real turn cannot be this fast; treat it as sensor noise
+      if (dt > 0 && dt < 250 && jump > 45) return;
+      deltas.push(jump);
+      if (deltas.length > 14) deltas.shift();
+      const mean = deltas.reduce((a, b) => a + b, 0) / deltas.length;
+      if (calEl) {
+        if (deltas.length >= 10 && mean > 9) calEl.classList.add('on');
+        else if (mean < 4.5) calEl.classList.remove('on');
+      }
+    }
+    lastRaw = magnetic;
+    lastAt = at;
+    if (magHeading == null) magHeading = magnetic;
+    else magHeading = wrap360(magHeading + 0.22 * wrap180(magnetic - magHeading));
+    trueHeading = wrap360(magHeading + decl);
+    paint();
   };
 
   const onOrient = (e) => {
     let h = null;
     if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
-    else if (e.absolute && typeof e.alpha === 'number') h = 360 - e.alpha;
+    else if (typeof e.alpha === 'number' && (e.absolute || e.type === 'deviceorientationabsolute')) h = 360 - e.alpha;
+    else if (typeof e.alpha === 'number' && e.absolute === undefined && e.type === 'deviceorientationabsolute') h = 360 - e.alpha;
     if (h == null) return;
-    heading = h;
-    const angle = bearing - heading;
-    needle.style.transform = `rotate(${angle}deg)`;
-    const shown = ((heading % 360) + 360) % 360;
-    headEl.textContent = `${toAr(Math.round(shown))}°`;
-    capEl.textContent = 'اتجاه الجهاز';
-
-    const off = ((angle + 540) % 360) - 180;
-    const dist = Math.abs(off);
-    if (!aligned && dist <= 3) { aligned = true; setAligned(true); }
-    else if (aligned && dist > 6) { aligned = false; setAligned(false); }
-    if (!aligned) {
-      setGuide(off > 0 ? 'right' : 'left');
-      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(shown))}°`;
+    eventHeadingAt = performance.now();
+    // the AbsoluteOrientationSensor, when it works, is the better source
+    if (aosOk && aosHeading != null) {
+      const diff = Math.abs(wrap180(h - aosHeading));
+      if (diff < 30) return;
     }
+    feed(h, performance.now());
   };
+
+  const startAOS = () => {
+    if (typeof AbsoluteOrientationSensor === 'undefined') return;
+    try {
+      const sensor = new AbsoluteOrientationSensor({ frequency: 30 });
+      sensor.onreading = () => {
+        const q = sensor.quaternion;
+        const alpha = Math.atan2(2 * (q[0] * q[1] + q[3] * q[2]), 1 - 2 * (q[1] * q[1] + q[2] * q[2]));
+        const h = wrap360(360 - (alpha * 180) / Math.PI);
+        aosOk = true;
+        aosHeading = h;
+        feed(h, performance.now());
+      };
+      sensor.onerror = () => { aosOk = false; };
+      sensor.start();
+      aosSensors.push(sensor);
+    } catch (e) { /* older engines */ }
+  };
+  const aosSensors = [];
 
   const btn = $('#compassBtn', root);
 
@@ -231,10 +313,11 @@ export function render(root, state) {
           return;
         }
       }
+      startAOS();
       window.addEventListener('deviceorientationabsolute', onOrient, true);
       window.addEventListener('deviceorientation', onOrient, true);
       setTimeout(() => {
-        if (heading == null) {
+        if (trueHeading == null) {
           stateEl.textContent = 'لا يصل مستشعر بوصلة من هذا الجهاز — الاتجاه محسوب من الشمال';
         }
       }, 3000);
@@ -251,5 +334,6 @@ export function render(root, state) {
   window.__screenCleanup = () => {
     window.removeEventListener('deviceorientationabsolute', onOrient, true);
     window.removeEventListener('deviceorientation', onOrient, true);
+    aosSensors.forEach((sensor) => { try { sensor.stop(); } catch (e) { /* ignore */ } });
   };
 }
