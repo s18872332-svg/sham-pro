@@ -382,6 +382,39 @@ function checkBuildNote() {
   }).catch(() => { note.textContent = 'النسخة الحالية'; });
 }
 
+const ADHAN_VOICES = [
+  { id: 'makkah', name: 'الحرم المكي', sub: 'مكة المكرمة', file: 'makkah' },
+  { id: 'madinah', name: 'الحرم النبوي', sub: 'المدينة المنورة · ١٩٥٣', file: 'madinah' },
+  { id: 'aqsa', name: 'الأقصى', sub: 'قبة الصخرة · القدس', file: 'aqsa' },
+  { id: 'alafasy', name: 'مشاري راشد العفاسي', sub: 'أذان الفجر · مقام حجاز', file: 'alafasy' },
+];
+const adhanLabel = () => {
+  if (state.adhan.voice === 'tone') return 'تنبيه قصير';
+  const v = ADHAN_VOICES.find((x) => x.id === state.adhan.voice) || ADHAN_VOICES[0];
+  return `${v.name} · ${state.adhan.length === 'short' ? 'قصير' : 'كامل'}`;
+};
+const adhanSrc = () => {
+  if (state.adhan.voice === 'tone') return 'assets/audio/notify.mp3';
+  const v = ADHAN_VOICES.find((x) => x.id === state.adhan.voice) || ADHAN_VOICES[0];
+  return `assets/audio/adhan-${v.file}-${state.adhan.length === 'short' ? 'short' : 'full'}.mp3`;
+};
+let adhanPreview = null;
+const stopPreview = () => {
+  if (adhanPreview) { try { adhanPreview.pause(); } catch (e) { /* ignore */ } adhanPreview = null; }
+};
+const playPreview = (src) => {
+  stopPreview();
+  try {
+    const a = new Audio(src);
+    a.volume = 0.9;
+    const limit = src.endsWith('notify.mp3') ? 99 : 10;
+    a.addEventListener('timeupdate', () => { if (a.currentTime >= limit) { a.pause(); a.currentTime = 0; } });
+    a.play().catch(() => {});
+    adhanPreview = a;
+  } catch (e) { /* no audio */ }
+};
+
+
 function renderMore() {
   const loc = state.location;
   view().innerHTML = `
@@ -402,6 +435,7 @@ function renderMore() {
       <button class="row" id="methodRow"><span class="ico">${icon('sun', 20)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${methodLabel()}${state.methodMode === 'manual' ? '' : ' · تلقائي حسب البلد'}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <a class="row" href="#/notifications" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>${state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       ${(typeof window !== 'undefined' && window.ShamNative && typeof window.ShamNative.openSettings === 'function') ? `<button class="row" id="adhanRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>إعدادات الأذان</b><small>الصوت والاختبار والتشغيل في الخلفية</small></span><span class="val">${icon('chevron', 18)}</span></button>` : ''}
+      <button class="row" id="adhanSoundRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>صوت الأذان</b><small>${adhanLabel()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="themeRow"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>المظهر</b><small>${themeName()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
       <div class="section-title">عن التطبيق</div>
@@ -605,6 +639,79 @@ function renderMore() {
     });
   });
 
+  $('#adhanSoundRow').addEventListener('click', () => {
+    let voice = state.adhan.voice;
+    let length = state.adhan.length;
+    const srcFor = (v, l) => {
+      if (v === 'tone') return 'assets/audio/notify.mp3';
+      const item = ADHAN_VOICES.find((x) => x.id === v) || ADHAN_VOICES[0];
+      return `assets/audio/adhan-${item.file}-${l === 'short' ? 'short' : 'full'}.mp3`;
+    };
+    const listHtml = () => ADHAN_VOICES.map((v) => `
+      <div class="opt ${voice === v.id ? 'on' : ''}" data-v="${v.id}" style="width:100%">
+        <span class="check">${icon('check', 16)}</span>
+        <span style="flex:1;text-align:right">
+          <b>${v.name}</b><br><span class="small muted">${v.sub}</span>
+        </span>
+        <button class="play" data-play="${v.id}" aria-label="اسمع">${icon('play', 18)}</button>
+      </div>`).join('');
+
+    openSheet('صوت الأذان', `
+      <div class="seg" id="lenSeg">
+        <button data-l="full" class="${length === 'full' ? 'on' : ''}">كامل</button>
+        <button data-l="short" class="${length === 'short' ? 'on' : ''}">قصير</button>
+      </div>
+      <div id="voiceList">${listHtml()}</div>
+      <div class="opt ${voice === 'tone' ? 'on' : ''}" data-v="tone" id="toneOpt" style="width:100%">
+        <span class="check">${icon('check', 16)}</span>
+        <span style="flex:1;text-align:right"><b>تنبيه قصير</b><br><span class="small muted">نغمة هادئة، بدون أذان</span></span>
+        <button class="play" data-play="tone" aria-label="اسمع">${icon('play', 18)}</button>
+      </div>
+      <button class="btn" id="saveAdhan" style="margin-top:14px;width:100%">حفظ الاختيار</button>
+    `, (sheet, close) => {
+      const refresh = () => {
+        $('#voiceList', sheet).innerHTML = listHtml();
+        $$('.opt[data-v]', sheet).forEach((el) => el.classList.toggle('on', el.dataset.v === voice));
+        $$('#lenSeg button', sheet).forEach((b) => b.classList.toggle('on', b.dataset.l === length));
+        bind(sheet);
+      };
+      const bind = (scope) => {
+        $$('.opt[data-v]', scope).forEach((el) => el.addEventListener('click', (ev) => {
+          if (ev.target.closest('.play')) return;
+          voice = el.dataset.v;
+          refresh();
+          playPreview(srcFor(voice, length));
+        }));
+        $$('.play', scope).forEach((btn) => btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          playPreview(srcFor(btn.dataset.play, length));
+        }));
+        $$('#lenSeg button', scope).forEach((b) => b.addEventListener('click', () => {
+          length = b.dataset.l;
+          refresh();
+          if (voice !== 'tone') playPreview(srcFor(voice, length));
+        }));
+      };
+      bind(sheet);
+      $('#saveAdhan', sheet).addEventListener('click', () => {
+        stopPreview();
+        state.adhan = { voice, length };
+        save();
+        try {
+          if (window.ShamNative && typeof window.ShamNative.setAdhanSound === 'function') {
+            window.ShamNative.setAdhanSound(voice, length);
+          }
+        } catch (e) { /* bridge optional */ }
+        close();
+        renderMore();
+        toast(`صوت الأذان: ${adhanLabel()}`);
+      });
+      const closeWatcher = setInterval(() => {
+        if (!sheet.classList.contains('on')) { stopPreview(); clearInterval(closeWatcher); }
+      }, 400);
+    });
+  });
+
   $('#themeRow').addEventListener('click', () => {
     const current = state.theme === 'emerald' || !state.theme ? 'royal' : state.theme;
     openSheet('المظهر', THEMES.map((t) => `
@@ -637,7 +744,15 @@ function renderMore() {
         <b class="gold">القبلة</b><br>
         زاوية الدائرة العظمى إلى الكعبة (٢١٫٤٢٢٥° شمالًا، ٣٩٫٨٢٦٢° شرقًا).<br><br>
         <b class="gold">الطقس</b><br>
-        Open-Meteo — يُحدَّث كل ٣٠ دقيقة عند توفر الشبكة.
+        Open-Meteo — يُحدَّث كل ٣٠ دقيقة عند توفر الشبكة.<br><br>
+        <b class="gold">الأذان</b><br>
+        الحرم المكي: تسجيل «Adhan, Great Mosque of Mecca» من ويكيميديا كومنز، برخصة CC BY 3.0.<br>
+        الحرم النبوي: أذان عام ١٩٥٣ من المسجد النبوي، من أرشيف الإنترنت.<br>
+        الأقصى: أذان المغرب من قبة الصخرة، من أرشيف الإنترنت.<br>
+        مشاري راشد العفاسي: أذان الفجر، مقام حجاز، من أرشيف الإنترنت.<br>
+        تنبيه قصير: نغمة أُعدّت للتطبيق.<br><br>
+        <b class="gold">المدن</b><br>
+        GeoNames (cities15000) — الإحداثيات والمناطق الزمنية كما هي في المصدر، برخصة CC BY 4.0.
       </div>`);
   });
 

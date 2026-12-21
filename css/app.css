@@ -963,3 +963,34 @@ svg { display: block; }
   font-size: 10.5px;
   direction: ltr;
 }
+
+/* adhan sound sheet */
+.seg {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line-soft);
+  background: var(--chip-bg);
+  margin-bottom: 12px;
+}
+.seg button {
+  flex: 1;
+  padding: 9px 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-soft);
+  font-family: inherit;
+  font-size: 13px;
+}
+.seg button.on { background: var(--gold); color: var(--ground); font-weight: 600; }
+.sheet .opt .play {
+  border: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--gold);
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  flex: 0 0 auto;
+}

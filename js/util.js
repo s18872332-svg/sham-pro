@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.3.5';
+export const BUILD = 'shampro-v1.3.6';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -74,6 +74,7 @@ export const DEFAULTS = {
   location: { lat: 38.7312, lng: 35.4787, city: 'قيصري', country: 'تركيا', source: 'default' },
   method: 'Diyanet',
   methodMode: 'auto',
+  adhan: { voice: 'makkah', length: 'full' },
   theme: 'emerald',
   notifications: { enabled: false, prayers: true, adhkar: true, wird: true, organizer: true },
   quran: { last: null, bookmarks: [], font: 25 },
@@ -134,6 +135,7 @@ export const ICONS = {
   back: S('<path d="M9 5l7 7-7 7"/>'),
   chevron: S('<path d="M14 6l-6 6 6 6"/>'),
   search: S('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'),
+  play: S('<path d="M9 6.5l8.5 5.5L9 17.5z" fill="currentColor" stroke="none"/>'),
   check: S('<path d="M4.5 12.5l5 5L19.5 7"/>'),
   bell: S('<path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4 1.4 5.6 2 6.2H4.5c.6-.6 2-2.2 2-6.2z"/><path d="M9.8 19.2a2.4 2.4 0 0 0 4.4 0"/>'),
   kaaba: S('<path d="M12 3l7.5 3.6v10.8L12 21l-7.5-3.6V6.6z"/><path d="M12 3v18M4.5 6.6 12 10.2l7.5-3.6M4.5 17.4 12 13.8l7.5 3.6"/>'),
