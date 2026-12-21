@@ -36,6 +36,7 @@ function dialSvg(bearing) {
         <stop offset="1" style="stop-color:var(--align-ring)" stop-opacity="0"/>
       </radialGradient>
     </defs>
+    <path class="d-marker" d="M100 3.5 l5.6 11.5 h-11.2 z" fill="var(--marker-ink)"/>
     <circle cx="100" cy="100" r="94" fill="url(#dglow)"/>
     <circle class="d-halo" cx="100" cy="100" r="94" fill="url(#dalign)"/>
     <circle class="d-ring" cx="100" cy="100" r="95" fill="none" stroke-width="1.6"/>
@@ -65,10 +66,58 @@ function dialSvg(bearing) {
   </svg>`;
 }
 
+const ARROW = `<svg viewBox="0 0 48 48" width="50" height="50" aria-hidden="true">
+  <path d="M37 24a13 13 0 1 1-3.9-9.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M37.5 9.5v8.2h-8.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
+
+const rad = Math.PI / 180;
+
+function solarAzAlt(date, lat, lng) {
+  const jd = date.getTime() / 86400000 + 2440587.5;
+  const n = jd - 2451545.0;
+  const L = (280.46 + 0.9856474 * n) % 360;
+  const g = ((357.528 + 0.9856003 * n) % 360) * rad;
+  const lambda = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
+  const eps = (23.439 - 0.0000004 * n) * rad;
+  const ra = Math.atan2(Math.cos(eps) * Math.sin(lambda), Math.cos(lambda));
+  const dec = Math.asin(Math.sin(eps) * Math.sin(lambda));
+  const gmst = (18.697374558 + 24.06570982441908 * n) % 24;
+  const H = (gmst * 15 + lng) * rad - ra;
+  const latR = lat * rad;
+  const alt = Math.asin(Math.sin(latR) * Math.sin(dec) + Math.cos(latR) * Math.cos(dec) * Math.cos(H));
+  let az = Math.atan2(-Math.sin(H), Math.tan(dec) * Math.cos(latR) - Math.sin(latR) * Math.cos(H)) / rad;
+  az = (az + 360) % 360;
+  return { az, alt: alt / rad };
+}
+
+function qiblaSunMoment(lat, lng, bearing, now = new Date()) {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const step = 60000;
+  let prev = null;
+  for (let m = 0; m <= 24 * 60; m++) {
+    const t = new Date(day.getTime() + m * step);
+    const { az, alt } = solarAzAlt(t, lat, lng);
+    const diff = ((az - bearing + 540) % 360) - 180;
+    if (prev && prev.alt > 0 && alt > 0 && prev.diff * diff <= 0 && Math.abs(prev.diff - diff) < 90) {
+      const span = Math.abs(prev.diff) + Math.abs(diff) || 1;
+      const frac = Math.abs(prev.diff) / span;
+      return new Date(prev.t.getTime() + frac * step);
+    }
+    prev = { t, az, alt, diff };
+  }
+  return null;
+}
+
 export function render(root, state) {
-  const { lat, lng, city, country } = state.location;
+  const { lat, lng, city, country, source } = state.location;
   const bearing = qiblaBearing(lat, lng);
   const km = distanceToKaaba(lat, lng);
+  const fromGps = source === 'gps';
+  const sunMoment = qiblaSunMoment(lat, lng, bearing);
+  const sunText = sunMoment
+    ? toAr(`${String(sunMoment.getHours()).padStart(2, '0')}:${String(sunMoment.getMinutes()).padStart(2, '0')}`)
+    : '—';
 
   root.innerHTML = `
     <div class="page-head">
@@ -78,18 +127,36 @@ export function render(root, state) {
       </div>
     </div>
     <div class="qibla-wrap">
-      <div class="dial" id="dial">${dialSvg(bearing)}</div>
-      <div class="qibla-deg">${toAr(Math.round(bearing))}°</div>
-      <div class="qibla-meta">
-        اتجاه الكعبة من موقعك<br>
-        <span class="gold">${toAr(Math.round(km).toLocaleString('en-US').replace(/,/g, '٬'))} كم</span> إلى مكة المكرمة
+      <div class="qibla-guide" id="qiblaGuide">
+        <div class="guide-ico" id="guideIco">${ARROW}</div>
+        <div class="guide-text" id="guideText">لف يمين</div>
       </div>
-      <div class="qibla-meta" id="compassState" style="margin-top:12px">جارٍ تشغيل البوصلة…</div>
+
+      <div class="dial" id="dial">${dialSvg(bearing)}</div>
+
+      <div class="q-head">
+        <div class="q-num" id="qHeading">${toAr(Math.round(bearing))}°</div>
+        <div class="q-cap" id="qCap">زاوية القبلة</div>
+      </div>
+
+      <div class="q-rows">
+        <div class="q-row"><span>زاوية القبلة</span><b>${toAr(bearing.toFixed(1))}°</b></div>
+        <div class="q-row"><span>مسافة القبلة</span><b>${toAr(Math.round(km).toLocaleString('en-US').replace(/,/g, '٬'))} كم</b></div>
+        <div class="q-row"><span>ساعة القبلة</span><b>${sunText}</b></div>
+        <div class="q-row"><span>الدولة</span><b>${country || city}</b></div>
+      </div>
+
+      <div class="qibla-meta" id="compassState">جارٍ تشغيل البوصلة…</div>
       <button class="btn" id="compassBtn" style="margin-top:14px;display:none">${icon('compass', 18)} تفعيل البوصلة</button>
-      <div class="frame" style="margin-top:22px;padding:14px 16px;width:100%">
+      ${fromGps ? '' : `<div class="qibla-meta" style="margin-top:8px">
+        الموقع من إعداداتك (${city})، لا من مستشعر الهاتف — لتحديد موقعك الحقيقي اسمح بالوصول إلى الموقع أو اختر مدينتك من «المزيد».
+      </div>`}
+
+      <div class="frame" style="margin-top:20px;padding:14px 16px;width:100%">
         <div class="small muted" style="line-height:1.9">
-          وجّه هاتفك أفقيًا على راحة يدك بعيدًا عن المعادن، ثم دوّره حتى يشير السهم الذهبي إلى الأعلى.
+          وجّه هاتفك أفقيًا على راحة يدك بعيدًا عن المعادن، ثم دوّره حتى يشير السهم إلى الأعلى.
           الزاوية محسوبة من إحداثيات موقعك إلى الكعبة (${toAr('21.4225')}° شمالًا، ${toAr('39.8262')}° شرقًا).
+          ${sunMoment ? `ووقت ساعة القبلة اليوم ${sunText} — تكون الشمس فيه في اتجاه القبلة، فتحقّق من ظلّك.` : ''}
         </div>
       </div>
     </div>
@@ -97,18 +164,35 @@ export function render(root, state) {
 
   const needle = $('#needle', root);
   const stateEl = $('#compassState', root);
-  let heading = null;
-
   const dialEl = $('#dial', root);
+  const guideEl = $('#qiblaGuide', root);
+  const guideIco = $('#guideIco', root);
+  const guideText = $('#guideText', root);
+  const headEl = $('#qHeading', root);
+  const capEl = $('#qCap', root);
+  let heading = null;
   let aligned = false;
+  let lastSide = null;
+
+  const setGuide = (side) => {
+    if (aligned || side === lastSide) return;
+    lastSide = side;
+    guideEl.classList.toggle('left', side === 'left');
+    guideText.textContent = side === 'left' ? 'لف يسار' : 'لف يمين';
+  };
 
   const setAligned = (on) => {
     dialEl.classList.toggle('aligned', on);
     stateEl.classList.toggle('aligned', on);
+    guideEl.classList.toggle('aligned', on);
     if (on) {
+      guideIco.innerHTML = icon('check', 30);
+      guideText.textContent = 'أنت على القبلة';
       stateEl.textContent = 'أنت على القبلة ✓';
       if (navigator.vibrate) navigator.vibrate(55);
     } else {
+      guideIco.innerHTML = ARROW;
+      lastSide = null;
       stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(heading))}°`;
     }
   };
@@ -121,10 +205,18 @@ export function render(root, state) {
     heading = h;
     const angle = bearing - heading;
     needle.style.transform = `rotate(${angle}deg)`;
-    const off = Math.abs(((angle + 540) % 360) - 180);
-    if (!aligned && off <= 3) { aligned = true; setAligned(true); }
-    else if (aligned && off > 6) { aligned = false; setAligned(false); }
-    if (!aligned) stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(heading))}°`;
+    const shown = ((heading % 360) + 360) % 360;
+    headEl.textContent = `${toAr(Math.round(shown))}°`;
+    capEl.textContent = 'اتجاه الجهاز';
+
+    const off = ((angle + 540) % 360) - 180;
+    const dist = Math.abs(off);
+    if (!aligned && dist <= 3) { aligned = true; setAligned(true); }
+    else if (aligned && dist > 6) { aligned = false; setAligned(false); }
+    if (!aligned) {
+      setGuide(off > 0 ? 'right' : 'left');
+      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(shown))}°`;
+    }
   };
 
   const btn = $('#compassBtn', root);

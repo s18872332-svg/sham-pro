@@ -53,6 +53,7 @@
   --jewel-b: var(--gold-1);
   --align-ring: var(--gold-3);
   --align-lit: #FFF6DA;
+  --marker-ink: #C05B45;
   --text: var(--ivory);
   --text-dim: rgba(245, 242, 233, .72);
   --text-soft: rgba(245, 242, 233, .9);
@@ -550,15 +551,45 @@ svg { display: block; }
 
 /* qibla */
 .qibla-wrap { display: flex; flex-direction: column; align-items: center; padding: 8px 16px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 28px); }
-.qibla-mode {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 7px 14px; border-radius: 999px;
-  border: 1px solid var(--line-soft); background: var(--chip-bg);
-  font-size: 11.5px; color: var(--text-dim);
+.qibla-guide {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-height: 96px; margin: 2px 0 6px;
 }
-.qibla-mode .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: none; }
-.qibla-mode.live { border-color: var(--line); color: var(--gold); }
-.qibla-mode.live .dot { background: var(--gold); box-shadow: 0 0 0 3px rgba(217, 193, 139, .18); }
+.guide-ico {
+  width: 62px; height: 62px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--gold);
+  border: 1.5px solid var(--line);
+  background: var(--chip-bg);
+  transition: transform .25s ease, color .25s ease, background .25s ease, border-color .25s ease;
+}
+.qibla-guide.left .guide-ico { transform: scaleX(-1); }
+.guide-text { font-size: 12.5px; color: var(--text-dim); }
+.qibla-guide.aligned .guide-ico {
+  color: var(--ground);
+  background: var(--align-ring);
+  border-color: var(--align-ring);
+  transform: none;
+  box-shadow: 0 0 0 6px rgba(217, 193, 139, .12);
+}
+.qibla-guide.aligned .guide-text { color: var(--align-ring); font-weight: 700; }
+
+.q-head { text-align: center; margin: 6px 0 12px; }
+.q-num {
+  font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif;
+  font-size: 40px; font-weight: 600; line-height: 1.1;
+  color: var(--ivory); letter-spacing: .5px;
+}
+.q-cap { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.q-rows { width: 100%; display: grid; gap: 0; }
+.q-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 2px; border-bottom: 1px solid var(--line-soft);
+  font-size: 12.5px; color: var(--muted);
+}
+.q-row:last-child { border-bottom: 0; }
+.q-row b { color: var(--ivory); font-weight: 600; font-size: 13px; }
 .dial { position: relative; width: min(78vw, 320px); aspect-ratio: 1; margin: 10px auto 18px; color: var(--dial-ink); }
 .dial #needle { transition: transform .12s linear; }
 .dial { transition: filter .25s ease; }
