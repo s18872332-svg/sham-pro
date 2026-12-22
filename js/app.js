@@ -737,7 +737,6 @@ function renderMore() {
       <a class="row" href="#/alerts" id="alertsRow"><span class="ico badge">${icon('bellSound', 17)}</span><span class="txt"><b>تنبيهات الصلاة</b><small>قبل كل وقت، وعند كل وقت — لكل صلاة نغمتها</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/notifications" id="notifRow"><span class="ico badge">${icon('bell2', 17)}</span><span class="txt"><b>التنبيهات</b><small>${inApp() ? 'تنبيهات الجهاز · ' + adhanLabel() : state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/keep-adhan" id="keepRow"><span class="ico badge">${icon('battery', 17)}</span><span class="txt"><b>خلي الأذان يشتغل دايماً</b><small>الإشعارات · التنبيه الدقيق · البطارية</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <button class="row" id="adhanSoundRow"><span class="ico badge">${icon('speaker', 17)}</span><span class="txt"><b>صوت الأذان</b><small>${adhanLabel()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="themeRow"><span class="ico badge">${icon('palette', 17)}</span><span class="txt"><b>المظهر</b><small>${themeName()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
       <div class="section-title">عن التطبيق</div>
@@ -933,58 +932,6 @@ function renderMore() {
     });
   });
 
-  $('#adhanSoundRow').addEventListener('click', () => {
-    let voice = state.adhan.voice || ADHAN_VOICES[0].id;
-    let length = state.adhan.length === 'short' ? 'short' : 'full';
-    const item = (v, len) => `
-      <div class="opt ${voice === v.id && length === len ? 'on' : ''}" data-v="${v.id}" data-l="${len}" style="width:100%">
-        <span class="check">${icon('check', 16)}</span>
-        <span style="flex:1;text-align:right"><b>${len === 'short' ? shortLabelFor(v.id) : v.name}</b></span>
-        <button class="play" data-play="${v.id}" data-len="${len}" aria-label="اسمع">${icon('play', 18)}</button>
-      </div>`;
-    const fulls = () => ADHAN_VOICES.map((v) => item(v, 'full')).join('');
-    const shorts = () => ADHAN_VOICES.map((v) => item(v, 'short')).join('');
-    openSheet('صوت الأذان', `
-      ${isQuiet() ? `<div class="small muted" style="text-align:center;margin:2px 0 10px">الجوال صامت الآن — الأذان يصلك إشعارًا بدون صوت</div>` : ''}
-      <div class="small muted" style="margin:4px 4px 6px">الأذان الكامل</div>
-      <div id="voiceList">${fulls()}</div>
-      <div class="small muted" style="margin:12px 4px 6px">${SHORT_LABEL}</div>
-      <div id="shortList">${shorts()}</div>
-      <button class="btn" id="saveAdhan" style="margin-top:14px;width:100%">حفظ الاختيار</button>
-    `, (sheet, close) => {
-      const bind = (scope) => {
-        $$('.opt[data-v]', scope).forEach((el) => el.addEventListener('click', (ev) => {
-          if (ev.target.closest('.play')) return;
-          voice = el.dataset.v; length = el.dataset.l;
-          $('#voiceList', sheet).innerHTML = fulls();
-          $('#shortList', sheet).innerHTML = shorts();
-          bind(sheet);
-          playPreview(adhanSrc(voice, length), true);
-        }));
-        $$('.play[data-play]', scope).forEach((btn) => btn.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          playPreview(adhanSrc(btn.dataset.play, btn.dataset.len), true);
-        }));
-      };
-      bind(sheet);
-      $('#saveAdhan', sheet).addEventListener('click', () => {
-        stopPreview();
-        state.adhan = { voice, length };
-        save();
-        try {
-          if (window.ShamNative && typeof window.ShamNative.setAdhanSound === 'function') {
-            window.ShamNative.setAdhanSound(voice, length);
-          }
-        } catch (e) { /* bridge optional */ }
-        close();
-        renderMore();
-        toast(`صوت الأذان: ${adhanLabel()}`);
-      });
-      const closeWatcher = setInterval(() => {
-        if (!sheet.classList.contains('on')) { stopPreview(); clearInterval(closeWatcher); }
-      }, 400);
-    });
-  });
 
   $('#themeRow').addEventListener('click', () => {
     const current = state.theme === 'emerald' || !state.theme ? 'royal' : state.theme;
