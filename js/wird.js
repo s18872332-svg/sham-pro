@@ -97,7 +97,7 @@ export function render(root, state, save, quranApi) {
     <div class="page-head">
       <a class="icon-btn" href="#/quran" aria-label="رجوع">${icon('back', 20)}</a>
       <div>
-        <h1>وردي</h1>
+        <h1>رحلتي مع القرآن</h1>
         <div class="sub">${WEEKDAYS[today.getDay()]} ${toAr(today.getDate())} ${MONTHS[today.getMonth()]}</div>
       </div>
       <div class="spacer"></div>

@@ -1050,3 +1050,157 @@ body.sheet-open { overflow: hidden; overscroll-behavior: none; }
 body.sheet-open .screen.home,
 body.sheet-open #app { overflow: hidden; }
 body.sheet-open .sheet { overscroll-behavior: contain; touch-action: pan-y; }
+
+/* ---------- tasbih dial — design ١: mosque arch hugging the counter ---------- */
+.tasbih-dial {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 14px;
+  margin: 2px 0 14px;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid rgba(201, 169, 106, .2);
+  background: radial-gradient(130% 85% at 50% -10%, #1A5238 0%, #10362A 34%, #0A251D 62%, #061A15 100%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.td-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .55;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23C9A96A' stroke-width='.7' opacity='.30'%3E%3Crect x='19' y='19' width='26' height='26'/%3E%3Crect x='19' y='19' width='26' height='26' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='4.4'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(75% 60% at 50% 34%, #000 0%, rgba(0, 0, 0, .55) 55%, transparent 92%);
+          mask-image: radial-gradient(75% 60% at 50% 34%, #000 0%, rgba(0, 0, 0, .55) 55%, transparent 92%);
+}
+.td-arch {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 300px;
+  height: 412px;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 74%, rgba(0, 0, 0, .35) 92%, transparent 100%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 74%, rgba(0, 0, 0, .35) 92%, transparent 100%);
+}
+.td-arch-fill { fill: url(#tdArchFill); }
+.td-arch-line { fill: none; stroke: url(#tdArchG); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.td-arch-in { opacity: .32; }
+.td-body { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; width: 100%; }
+.td-reset {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: #E3CB98;
+  border: 1px solid rgba(201, 169, 106, .28);
+  background: linear-gradient(160deg, rgba(28, 84, 63, .55), rgba(10, 37, 29, .65));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.td-reset:active { transform: scale(.94); }
+.td-orn { display: flex; align-items: center; gap: 7px; margin: 14px 0 8px; }
+.td-orn i { display: block; width: 30px; height: 1px; background: linear-gradient(90deg, transparent, rgba(201, 169, 106, .65)); }
+.td-orn i:last-child { background: linear-gradient(90deg, rgba(201, 169, 106, .65), transparent); }
+.td-orn b { width: 5px; height: 5px; transform: rotate(45deg); background: #C9A96A; display: block; }
+.td-text {
+  font-family: 'Amiri', serif;
+  font-size: 15px;
+  line-height: 1.85;
+  color: #F0E0B8;
+  text-align: center;
+  max-width: 252px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.td-sub { font-size: 10px; font-weight: 600; color: rgba(242, 232, 210, .42); letter-spacing: .6px; margin-top: 4px; }
+.td-dial { position: relative; display: grid; place-items: center; width: 262px; height: 262px; margin: 10px 0 8px; }
+.td-beads { position: absolute; inset: 0; pointer-events: none; }
+.td-beads .bead {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #1E6448 0%, #14402F 55%, #0B2A20 100%);
+  border: 1px solid rgba(201, 169, 106, .34);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .45), inset 0 1px 1px rgba(255, 255, 255, .07);
+  transition: background .25s ease, border-color .25s ease;
+}
+.td-beads .bead.done {
+  background: radial-gradient(circle at 34% 28%, #F0DCB0 0%, #D7BA7E 45%, #A98A50 100%);
+  border-color: rgba(240, 220, 176, .9);
+  box-shadow: 0 2px 7px rgba(0, 0, 0, .4);
+}
+.td-prog { position: absolute; width: 236px; height: 236px; transform: rotate(-90deg); pointer-events: none; }
+.td-prog-bg { fill: none; stroke: rgba(201, 169, 106, .17); stroke-width: 3.6; }
+.td-prog-fg {
+  fill: none;
+  stroke: url(#tdProg);
+  stroke-width: 4.4;
+  stroke-linecap: round;
+  stroke-dasharray: 653.45;
+  stroke-dashoffset: 653.45;
+  transition: stroke-dashoffset .35s cubic-bezier(.4, 0, .2, 1);
+}
+.td-tap {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 169, 106, .45);
+  background: radial-gradient(circle at 50% 24%, #1E5F47 0%, #14402F 46%, #0C2E23 78%, #082018 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .05), inset 0 -10px 24px rgba(0, 0, 0, .35);
+  transition: transform .12s ease;
+}
+.td-tap::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; border: 1px solid rgba(201, 169, 106, .16); }
+.td-tap:active { transform: scale(.975); }
+.td-num {
+  font-size: 44px;
+  font-weight: 700;
+  color: #F2E8D2;
+  line-height: 1.05;
+  letter-spacing: 1px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  min-width: 96px;
+  text-align: center;
+  font-feature-settings: "tnum" 1;
+}
+.td-hint { font-size: 9px; font-weight: 600; color: rgba(201, 169, 106, .78); letter-spacing: .5px; }
+.td-targets { display: flex; align-items: center; gap: 7px; margin-top: 2px; }
+.td-targets-label { font-size: 10px; font-weight: 600; color: rgba(242, 232, 210, .4); margin-inline-end: 2px; }
+.td-chip {
+  min-width: 44px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(242, 232, 210, .62);
+  border: 1px solid rgba(201, 169, 106, .22);
+  background: linear-gradient(160deg, rgba(24, 74, 56, .4), rgba(9, 33, 26, .55));
+  transition: all .18s ease;
+}
+.td-chip.on {
+  color: #0B2A22;
+  border-color: rgba(240, 220, 176, .95);
+  background: linear-gradient(165deg, #EFDCB4 0%, #D5B87C 55%, #B99A5E 100%);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.dhikr.active { border-color: rgba(201, 169, 106, .55); }
+.counter-btn { pointer-events: none; }

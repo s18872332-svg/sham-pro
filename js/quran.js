@@ -96,7 +96,7 @@ export function renderList(root, state, save) {
       <div style="padding:0 16px 12px">
         <div class="seg">
           <button class="on">المصحف</button>
-          <a href="#/quran/wird">وردي</a>
+          <a href="#/quran/wird">رحلتي مع القرآن</a>
         </div>
       </div>
       ${state.quran.last ? `
