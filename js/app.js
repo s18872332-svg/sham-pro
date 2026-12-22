@@ -9,6 +9,7 @@ import * as Diyanet from './diyanet.js';
 import * as Organizer from './organizer.js';
 import * as Fasting from './fasting.js';
 import * as Studio from './studio.js';
+import * as Stickers from './stickers.js';
 import * as Ramadan from './ramadan.js';
 import * as Quiz from './quiz.js';
 import * as Occasions from './occasions.js';
@@ -727,6 +728,7 @@ function renderMore() {
       <a class="row" href="#/fasting"><span class="ico badge">${icon('crescent', 17)}</span><span class="txt"><b>تقويم الصيام</b><small>الاثنين والخميس · الأيام البيض · القضاء</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/occasions" id="occRow"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>المناسبات الإسلامية</b><small>${Occasions.nextLine(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/studio"><span class="ico badge">${icon('card', 17)}</span><span class="txt"><b>استوديو البطاقات</b><small>قوالب جاهزة — بخطّك ولونك</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/stickers"><span class="ico badge">${icon('star', 17)}</span><span class="txt"><b>الستكرات</b><small>رمضان والمناسبات — PNG شفاف للوتس</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/ramadan"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>وضع رمضان</b><small>${Ramadan.isRamadan() ? 'مفعّل — اليوم ' + toAr(Fasting.hijri().d) + ' من رمضان' : 'العدّاد والخطة والاستعداد'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/organizer"><span class="ico badge">${icon('bookmarks', 17)}</span><span class="txt"><b>المنظم</b><small>${state.organizer.items.length ? toAr(state.organizer.items.filter((i) => !i.done).length) + ' عنصر قادم' : 'ملاحظات ومواعيد وتذكيرات'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="goalsRow"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
@@ -1280,6 +1282,9 @@ async function route() {
     } else if (section === 'studio') {
       setTab('more');
       await Studio.render(view(), state, save);
+    } else if (section === 'stickers') {
+      setTab('more');
+      await Stickers.render(view(), state, save);
     } else if (section === 'ramadan') {
       setTab('home');
       Ramadan.render(view(), state, save, { timesFor });

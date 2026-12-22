@@ -599,3 +599,44 @@ button.back {
   border-color: var(--line);
   background: var(--chip-bg);
 }
+
+/* ---------- الستكرات ---------- */
+.skgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.sktile {
+  display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 6px 6px;
+  border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, .03);
+  cursor: pointer; font-family: inherit;
+}
+.sktile canvas {
+  width: 100%; height: auto; aspect-ratio: 1/1;
+  background:
+    linear-gradient(45deg, rgba(255, 255, 255, .045) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .045) 75%) 0 0/16px 16px,
+    linear-gradient(45deg, rgba(255, 255, 255, .045) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .045) 75%) 8px 8px/16px 16px;
+  border-radius: 10px;
+}
+.sktile span { font-size: 10.5px; color: var(--text-soft); }
+.skview {
+  position: fixed; inset: 0; z-index: 60; background: rgba(6, 18, 15, .78);
+  display: flex; align-items: center; justify-content: center; padding: 18px;
+  backdrop-filter: blur(6px);
+}
+.skcard {
+  width: 100%; max-width: 330px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 22px; padding: 16px; text-align: center;
+}
+.skcard canvas {
+  width: 100%; height: auto; border-radius: 16px;
+  background:
+    linear-gradient(45deg, rgba(255, 255, 255, .05) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .05) 75%) 0 0/18px 18px,
+    linear-gradient(45deg, rgba(255, 255, 255, .05) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, .05) 75%) 9px 9px/18px 18px;
+}
+.skname { font-size: 13px; color: var(--ivory); font-weight: 700; margin: 10px 0 12px; }
+.skcard .save, .skcard .share { width: 100%; margin-bottom: 8px; }
+.skclose { width: 100%; padding: 11px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text-soft); font-family: inherit; font-size: 13px; cursor: pointer; }
+.sklink {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 10px; padding: 11px 14px; border-radius: 12px;
+  border: 1px dashed rgba(217, 193, 139, .45); color: var(--gold);
+  font-size: 12.5px; text-decoration: none;
+}
+.sklink span { font-size: 16px; opacity: .8; }

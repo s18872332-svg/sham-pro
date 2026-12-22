@@ -33,6 +33,14 @@ const FONTS = [
 
 const INKS = ['#F0E0B8', '#F5F2E9', '#102D28'];
 
+/* إطارات الكرت */
+const FRAMES = [
+  { id: 'corners', label: 'زوايا' },
+  { id: 'double', label: 'مزدوج' },
+  { id: 'mihrab', label: 'محراب' },
+  { id: 'arabesque', label: 'أرابيسك' },
+];
+
 function studioState(state) {
   if (!state.studio) state.studio = {};
   const s = state.studio;
@@ -47,6 +55,7 @@ function studioState(state) {
   if (!TEMPLATES.some((t) => t.id === s.tpl)) s.tpl = s.mode === 'dua' ? 'dua' : 'ayah';
   if (typeof s.title !== 'string') s.title = '';
   if (typeof s.sub !== 'string') s.sub = '';
+  if (!FRAMES.some((f) => f.id === s.frame)) s.frame = 'corners';
   return s;
 }
 
@@ -119,6 +128,13 @@ export async function render(root, state, save) {
           </div>
         </div>
 
+        <div style="margin-top:11px">
+          <span class="lb">الإطار</span>
+          <div class="tplrow" id="stFrames">
+            ${FRAMES.map((f) => `<button class="tpl ${f.id === s.frame ? 'on' : ''}" data-frame="${f.id}">${f.label}</button>`).join('')}
+          </div>
+        </div>
+
         <div style="margin-top:11px; display:flex; gap:18px">
           <div>
             <span class="lb">اللون</span>
@@ -137,6 +153,7 @@ export async function render(root, state, save) {
 
         <button class="save" id="stSave">حفظ الصورة</button>
         <button class="share" id="stShare">مشاركة مباشرة</button>
+        <a class="sklink" href="#/stickers">ستكرات رمضان والمناسبات <span>›</span></a>
         <div style="text-align:center;font-size:10.5px;color:var(--muted);margin-top:10px">تُحفظ بمقاس ١٠٨٠ × ١٣٥٠ — جاهزة للستوري</div>
       </div>
     </div>`;
@@ -216,6 +233,15 @@ export async function render(root, state, save) {
     b.addEventListener('click', () => {
       s.bg = +b.dataset.bg;
       $$('#stBgs .sw2', root).forEach((x) => x.classList.toggle('on', x === b));
+      save();
+      paint();
+    });
+  });
+
+  $$('#stFrames .tpl', root).forEach((b) => {
+    b.addEventListener('click', () => {
+      s.frame = b.dataset.frame;
+      $$('#stFrames .tpl', root).forEach((x) => x.classList.toggle('on', x === b));
       save();
       paint();
     });
@@ -359,21 +385,82 @@ async function drawCard(src, s) {
     }
   }
 
-  /* الأركان */
+  /* الإطار */
   const m = 34, L = 64;
-  x.strokeStyle = lightBg ? 'rgba(16,45,40,.38)' : 'rgba(217,193,139,.55)';
-  x.lineWidth = 4;
-  const corner = (cx, cy, sx, sy) => {
+  const fg = lightBg ? 'rgba(16,45,40,.42)' : 'rgba(217,193,139,.62)';
+  const fgSoft = lightBg ? 'rgba(16,45,40,.22)' : 'rgba(217,193,139,.3)';
+  const frame = FRAMES.some((f) => f.id === s.frame) ? s.frame : 'corners';
+  if (frame === 'corners') {
+    x.strokeStyle = fg;
+    x.lineWidth = 4;
+    const corner = (cx, cy, sx, sy) => {
+      x.beginPath();
+      x.moveTo(cx + sx * L, cy);
+      x.lineTo(cx, cy);
+      x.lineTo(cx, cy + sy * L);
+      x.stroke();
+    };
+    corner(m + L, m, -1, 1);
+    corner(W - m - L, m, 1, 1);
+    corner(m + L, H - m, -1, -1);
+    corner(W - m - L, H - m, 1, -1);
+  } else if (frame === 'double') {
+    const box = (inset, lw, col) => {
+      x.strokeStyle = col; x.lineWidth = lw;
+      x.beginPath();
+      const r = 26, a = inset, b = inset, w = W - inset * 2, h = H - inset * 2;
+      x.moveTo(a + r, b);
+      x.arcTo(a + w, b, a + w, b + h, r);
+      x.arcTo(a + w, b + h, a, b + h, r);
+      x.arcTo(a, b + h, a, b, r);
+      x.arcTo(a, b, a + w, b, r);
+      x.closePath(); x.stroke();
+    };
+    box(m, 5, fg);
+    box(m + 22, 2, fgSoft);
+  } else if (frame === 'mihrab') {
+    const a = 46, base = H - 46, top = 92;
+    x.strokeStyle = fg; x.lineWidth = 5;
     x.beginPath();
-    x.moveTo(cx + sx * L, cy);
-    x.lineTo(cx, cy);
-    x.lineTo(cx, cy + sy * L);
+    x.moveTo(a, base);
+    x.lineTo(a, 300);
+    x.quadraticCurveTo(a, top, W / 2, top);
+    x.quadraticCurveTo(W - a, top, W - a, 300);
+    x.lineTo(W - a, base);
     x.stroke();
-  };
-  corner(m + L, m, -1, 1);
-  corner(W - m - L, m, 1, 1);
-  corner(m + L, H - m, -1, -1);
-  corner(W - m - L, H - m, 1, -1);
+    x.strokeStyle = fgSoft; x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(a + 18, base);
+    x.lineTo(a + 18, 306);
+    x.quadraticCurveTo(a + 18, top + 18, W / 2, top + 18);
+    x.quadraticCurveTo(W - a - 18, top + 18, W - a - 18, 306);
+    x.lineTo(W - a - 18, base);
+    x.stroke();
+    x.beginPath(); x.moveTo(a, base); x.lineTo(W - a, base); x.strokeStyle = fg; x.lineWidth = 3; x.stroke();
+  } else if (frame === 'arabesque') {
+    const star8 = (cx, cy, r, col, lw) => {
+      x.strokeStyle = col; x.lineWidth = lw;
+      x.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const ang = -Math.PI / 2 + (i * Math.PI) / 8;
+        const rad = i % 2 ? r * 0.5 : r;
+        const px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad;
+        i ? x.lineTo(px, py) : x.moveTo(px, py);
+      }
+      x.closePath(); x.stroke();
+    };
+    const step = 96;
+    for (let px = m + 48; px <= W - m - 48; px += step) {
+      star8(px, m + 10, 13, fg, 2.4);
+      star8(px, H - m - 10, 13, fg, 2.4);
+    }
+    for (let py = m + 48 + 48; py <= H - m - 96; py += step) {
+      star8(m + 10, py, 13, fg, 2.4);
+      star8(W - m - 10, py, 13, fg, 2.4);
+    }
+    x.strokeStyle = fgSoft; x.lineWidth = 2;
+    x.strokeRect(m - 6, m - 6, W - (m - 6) * 2, H - (m - 6) * 2);
+  }
 
   const ink = s.color;
   const fontName = f.id === 'amiri' ? 'Amiri' : f.id === 'cairo' ? 'Cairo' : 'IBM Plex Sans Arabic';
