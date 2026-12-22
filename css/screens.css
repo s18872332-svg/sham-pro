@@ -750,6 +750,25 @@ button.back {
 .sp-hud .mid b { color: var(--gold); font-size: 16px; }
 .sp-hud .bar { display: block; width: 96px; height: 4px; border-radius: 2px; background: rgba(217,193,139,.2); margin: 6px auto 0; }
 .sp-hud .bar span { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #EAD3A0, #B08F52); transition: width .3s; }
+/* مؤشر التوازن */
+.sp-bal { display: flex; align-items: center; gap: 10px; padding: 2px 18px 4px; }
+.sp-bal-track { position: relative; flex: 1; height: 6px; border-radius: 3px; background: rgba(217,193,139,.16); }
+.sp-bal-track i { position: absolute; left: 50%; top: -2px; width: 2px; height: 10px; margin-left: -1px; border-radius: 1px; background: rgba(245,242,233,.5); }
+.sp-bal-track b { position: absolute; top: -3px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFF3D2, #E0B269);
+  box-shadow: 0 0 0 2px rgba(16,45,40,.7), 0 0 10px rgba(255,196,107,.5);
+  transition: left .18s ease-out, background .2s, box-shadow .2s; }
+.sp-bal.warn .sp-bal-track b { background: radial-gradient(circle at 35% 30%, #FFE3AE, #E0913F); box-shadow: 0 0 0 2px rgba(16,45,40,.7), 0 0 12px rgba(224,145,63,.7); }
+.sp-bal.danger .sp-bal-track b { background: radial-gradient(circle at 35% 30%, #FFD6C8, #D2543F); box-shadow: 0 0 0 2px rgba(16,45,40,.7), 0 0 14px rgba(226,86,60,.85); }
+.sp-bal small { font-size: 10.5px; color: var(--muted); min-width: 52px; text-align: left; }
+.sp-bal.warn small { color: #E0B269; }
+.sp-bal.danger small { color: #E2866B; }
+.sp-chip { position: absolute; left: 50%; top: 104px; z-index: 4; transform: translate(-50%, -8px);
+  padding: 8px 16px; border-radius: 999px; white-space: nowrap; font-size: 12.5px; font-weight: 600;
+  color: #F3E3BE; background: rgba(6,17,15,.88); border: 1px solid rgba(217,193,139,.38);
+  box-shadow: 0 8px 22px rgba(0,0,0,.35); opacity: 0; pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease; }
+.sp-chip.on { opacity: 1; transform: translate(-50%, 0); }
 .sp-foot { position: relative; padding: 6px 18px 26px; text-align: center; }
 .sp-hint { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; }
 .sp-drop { width: 74px; height: 74px; border-radius: 50%; border: 2px solid rgba(217,193,139,.55);

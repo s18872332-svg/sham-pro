@@ -101,7 +101,7 @@ export function renderSection(root, state, save) {
         <span class="sp-txt">
           <span class="k">اللعبة الأولى</span>
           <b>برج الفوانيس</b>
-          <small>١٠٠ مرحلة · فوانيس متحركة · برج ما بيوقع</small>
+          <small>١٠٠ مرحلة · توازن البرج · تطابق مثالي</small>
           <span class="sp-go">العب الآن</span>
         </span>
       </button>
@@ -141,7 +141,7 @@ function renderStart(root, state, save, back) {
       <div class="sp-head">
         <div class="k">SHAM PLAY</div>
         <h1>برج الفوانيس</h1>
-        <p>ركّب الفوانيس فوق بعضها… وما تخلّي البرج يوقع</p>
+        <p>سقّط الفانوس بالوسط… كل ما زاغ بيزيد الميل، وكل تطابق مثالي بيرجّع التوازن</p>
       </div>
       <div class="sp-modes">
         <button class="sp-mode on" data-mode="classic"><b>لا نهائي</b><small>الوضع الأساسي</small></button>
@@ -180,9 +180,14 @@ function mountGame(root, state, save, opt = {}) {
         <div class="h mid"><small>المرحلة</small><b id="spLevel">١ / ١٠٠</b><i class="bar"><span id="spBar"></span></i></div>
         <div class="h left"><small>سلسلة</small><b id="spStreak">٠×</b></div>
       </div>
+      <div class="sp-bal" id="spBal">
+        <span class="sp-bal-track"><i></i><b id="spBalNeedle"></b></span>
+        <small id="spBalTxt">متوازن</small>
+      </div>
       <canvas id="spCanvas" aria-label="برج الفوانيس"></canvas>
+      <div class="sp-chip" id="spChip"></div>
       <div class="sp-foot">
-        <div class="sp-hint" id="spHint">اضغط لتسقيط الفانوس</div>
+        <div class="sp-hint" id="spHint">اضغط لتسقيط الفانوس · خلّيه بالوسط</div>
         <button class="sp-drop" id="spDrop" aria-label="سقّط الفانوس">
           <svg viewBox="0 0 100 150" width="34" height="51"><use href="#spLantern"/></svg>
         </button>
@@ -219,6 +224,8 @@ function mountGame(root, state, save, opt = {}) {
     falling: [],           // قطع مقصوصة
     camY: 0, camTarget: 0,
     over: false, paused: false,
+    bal: 0, tilt: 0, tiltVel: 0, tiltTarget: 0, pivotX: 0,
+    collapsing: false, collapseT: 0, collapseReason: '',
     drops: 0, perfect: 0, t0: 0, last: 0, raf: 0,
   };
 
@@ -229,8 +236,11 @@ function mountGame(root, state, save, opt = {}) {
     resize();
     G.level = 1; G.score = 0; G.streak = 0; G.blocks = []; G.falling = [];
     G.camY = 0; G.camTarget = 0; G.over = false; G.drops = 0; G.perfect = 0;
+    G.bal = 0; G.tilt = 0; G.tiltVel = 0; G.tiltTarget = 0;
+    G.collapsing = false; G.collapseT = 0; G.collapseReason = '';
     const w = baseW();
     G.blocks.push({ x: W / 2 - w / 2, w, y: 0, kind: KINDS[0], base: true });
+    G.pivotX = W / 2;
     spawn();
     syncHud();
   }
@@ -243,9 +253,11 @@ function mountGame(root, state, save, opt = {}) {
   function spawn() {
     const cfg = levelCfg(G.level, mode);
     const top = G.blocks[G.blocks.length - 1];
-    const w = Math.max(W * 0.06, Math.min(top.w, W * cfg.width));
+    /* كل فانوس بينزل بعرضه الكامل — العرض بيتغيّر بالمرحلة بس ما بينقص بالقص */
+    const w = Math.max(W * 0.15, Math.min(W * 0.46, W * cfg.width * (0.9 + rnd() * 0.22)));
+    const cx = top.x + top.w / 2;
     G.moving = {
-      x: W * 0.5 - w / 2 + (rnd() - 0.5) * W * 0.4,
+      x: cx - w / 2 + (rnd() - 0.5) * Math.max(W * 0.34, top.w * 1.1),
       w,
       dir: rnd() < 0.5 ? -1 : 1,
       spd: (W * 0.30) * cfg.spd,
@@ -255,35 +267,47 @@ function mountGame(root, state, save, opt = {}) {
   }
 
   function drop() {
-    if (G.over || !G.moving) return;
+    if (G.over || G.collapsing || !G.moving) return;
     const top = G.blocks[G.blocks.length - 1];
     const m = G.moving;
-    const left = Math.max(m.x, top.x);
-    const right = Math.min(m.x + m.w, top.x + top.w);
-    const overlap = right - left;
-    const minW = Math.max(8, W * 0.035);
+    const overlap = Math.min(m.x + m.w, top.x + top.w) - Math.max(m.x, top.x);
 
-    if (overlap <= 1) { endRun(); return; }
-
-    const perfect = Math.abs(m.x - top.x) < Math.max(3, W * 0.012) && Math.abs(m.w - top.w) < 3;
-    if (perfect) { G.streak += 1; G.perfect += 1; } else { G.streak = 0; }
-
-    const gain = perfect ? 50 + G.streak * 15 : 10;
-    G.score += gain;
-    G.drops += 1;
-
+    /* الفانوس بينزل كامل بعرضه — ما في قص */
     const y = -(G.blocks.length) * floorH();
-    G.blocks.push({ x: left, w: overlap, y, kind: m.kind, perfect });
+    const off = (m.x + m.w / 2) - (top.x + top.w / 2);
+    const u = Math.max(-1.6, Math.min(1.6, off / Math.max(18, top.w * 0.5)));
+    const centerOff = Math.abs(off);
+    const perfect = centerOff < Math.max(3, W * 0.012);
 
-    /* القطعة المقصوصة تطيح */
-    if (!perfect) {
-      const cutL = Math.max(0, Math.min(m.x, top.x) - m.x);
-      const cutR = Math.max(0, (m.x + m.w) - (top.x + top.w));
-      if (cutL > 1) G.falling.push({ x: m.x, y, w: cutL, vy: 0, rot: 0, kind: m.kind });
-      if (cutR > 1) G.falling.push({ x: right, y, w: cutR, vy: 0, rot: 0, kind: m.kind });
+    const nx = perfect ? top.x + (top.w - m.w) / 2 : m.x;
+    G.blocks.push({ x: nx, w: m.w, y, kind: m.kind, perfect });
+    G.drops += 1;
+    G.pivotX = G.blocks[0].x + G.blocks[0].w / 2;
+
+    if (perfect) {
+      G.streak += 1; G.perfect += 1;
+      G.bal *= 0.22;                       /* التطابق المثالي يرجّع البرج مستقيم */
+      G.score += 50 + G.streak * 15;
+    } else {
+      G.streak = 0;
+      G.bal += u * 0.46;                   /* كل ما زاد الانزياح زاد الميل */
+      G.score += Math.max(4, Math.round(11 - Math.abs(u) * 5));
+    }
+    if (mode.zen) G.bal = Math.max(-0.8, Math.min(0.8, G.bal));
+    G.tiltTarget = G.bal * 0.118;
+
+    /* توسيط البرج: يضل قدّام اللاعب على الشاشة، ويقدر يميل بنفس الاتجاه */
+    const band = W * 0.055;
+    const com = G.blocks.reduce((a, b) => a + (b.x + b.w / 2), 0) / G.blocks.length;
+    const ex = com - W / 2;
+    if (Math.abs(ex) > band) {
+      const dx = Math.sign(ex) * (Math.abs(ex) - band);
+      G.blocks.forEach((b) => { b.x -= dx; });
+      G.pivotX = G.blocks[0].x + G.blocks[0].w / 2;
     }
 
-    if (overlap < minW && mode.over) { endRun(); return; }
+    if (overlap <= 1) { collapse('miss'); return; }        /* نزل برّا البرج */
+    if (!mode.zen && Math.abs(G.bal) >= 0.95) { collapse('lean'); return; }  /* مال زيادة وطاح */
 
     G.level = Math.min(100, 1 + Math.floor(G.drops / 4));
     G.camTarget = Math.max(0, (G.blocks.length - 4) * floorH());
@@ -295,10 +319,37 @@ function mountGame(root, state, save, opt = {}) {
     if (next) {
       s.unlocked.push(next.id);
       save();
-      toast(`انفتح ${next.name}`);
+      chip(`انفتح ${next.name} ✦`);
     }
     if (G.score > s.best) { s.best = G.score; save(); }
     if (G.level > s.bestLevel) { s.bestLevel = G.level; save(); }
+  }
+
+  /* انهيار البرج: كل طابق بيطيح وبيتقلّب */
+  function collapse(reason) {
+    if (G.collapsing || G.over) return;
+    G.collapsing = true; G.collapseT = 0; G.collapseReason = reason;
+    G.finalBlocks = G.blocks.length;
+    const dir = G.bal === 0 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(G.bal);
+    const fh = floorH();
+    G.falling = G.blocks.map((b, i) => ({
+      x: b.x, y: b.y - fh, w: b.w, kind: b.kind,
+      vx: dir * (26 + i * 9) * (0.65 + Math.random() * 0.7),
+      vy: -30 - Math.random() * 70,
+      rot: 0, vr: dir * (0.9 + Math.random() * 1.7),
+    }));
+    G.blocks = [];
+    G.moving = null;
+  }
+
+  let chipT = 0;
+  function chip(txt) {
+    const el = $('#spChip', root);
+    if (!el) return;
+    el.textContent = txt;
+    el.classList.add('on');
+    clearTimeout(chipT);
+    chipT = setTimeout(() => el.classList.remove('on'), 1800);
   }
 
   function syncHud() {
@@ -307,6 +358,14 @@ function mountGame(root, state, save, opt = {}) {
     if (el('spLevel')) el('spLevel').textContent = `${toAr(G.level)} / ${toAr(100)}`;
     if (el('spStreak')) el('spStreak').textContent = `${toAr(G.streak)}×`;
     if (el('spBar')) el('spBar').style.width = `${Math.min(100, (G.level / 100) * 100)}%`;
+    const bal = Math.max(-1, Math.min(1, G.bal));
+    const box = el('spBal'), nd = el('spBalNeedle'), tx = el('spBalTxt');
+    if (nd) nd.style.left = `${50 + bal * 50}%`;
+    if (box) {
+      box.classList.toggle('warn', Math.abs(bal) >= 0.55 && Math.abs(bal) < 0.8);
+      box.classList.toggle('danger', Math.abs(bal) >= 0.8);
+    }
+    if (tx) tx.textContent = Math.abs(bal) < 0.2 ? 'متوازن' : (Math.abs(bal) < 0.55 ? 'ميل خفيف' : (Math.abs(bal) < 0.8 ? 'بيميل' : 'بده يوقع!'));
   }
 
   function endRun() {
@@ -320,10 +379,12 @@ function mountGame(root, state, save, opt = {}) {
     save();
     const over = $('#spOver', root);
     $('#spFinal', root).textContent = toAr(G.score);
-    $('#spFinalLine', root).innerHTML = `${toAr(G.blocks.length)} طابق · المرحلة ${toAr(G.level)} · ${toAr(G.perfect)} تطابق مثالي${isBest ? ' · <b class="gold">أفضل نتيجة</b>' : ''}`;
+    const why = G.collapseReason === 'lean' ? 'البرج مال ووقع · ' : (G.collapseReason === 'miss' ? 'الفانوس نزل برّا البرج · ' : '');
+    $('#spFinalLine', root).innerHTML = `${why}${toAr(G.finalBlocks ?? G.blocks.length)} طابق · المرحلة ${toAr(G.level)} · ${toAr(G.perfect)} تطابق مثالي${isBest ? ' · <b class="gold">أفضل نتيجة</b>' : ''}`;
     const nextKind = KINDS.find((k) => !s.unlocked.includes(k.id));
+    const built = G.finalBlocks ?? G.blocks.length;
     $('#spUnlock', root).innerHTML = nextKind
-      ? `الفانوس الجاي: <b>${nextKind.name}</b> — بعد ${toAr(Math.max(0, nextKind.need - G.blocks.length))} طابق`
+      ? `الفانوس الجاي: <b>${nextKind.name}</b> — بعد ${toAr(Math.max(0, nextKind.need - built))} طابق`
       : 'كل الفوانيس مفتوحة ✦';
     over.hidden = false;
   }
@@ -342,11 +403,12 @@ function mountGame(root, state, save, opt = {}) {
       c.fillStyle = rg;
       c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.95, h * 0.95, 0, 0, TAU); c.fill();
     }
-    /* الجسم */
-    const pad = Math.max(1.5, w * 0.06);
+    /* الجسم: يملأ الخلية كاملة طولاً وعرضاً — القطع الملزوقة ما بينها ولا فراغ */
+    const padX = Math.min(1.2, w * 0.02);
+    const bx = padX, by = 0, bw = w - padX * 2, bh = h;
+    const rr = Math.min(7, bw * 0.22, bh * 0.22);
+    const capH = Math.max(2.5, Math.min(5, h * 0.075));
     c.beginPath();
-    const rr = Math.min(10, w * 0.28);
-    const bx = pad, by = pad, bw = w - pad * 2, bh = h - pad * 2;
     c.moveTo(bx + rr, by);
     c.arcTo(bx + bw, by, bx + bw, by + bh, rr);
     c.arcTo(bx + bw, by + bh, bx, by + bh, rr);
@@ -354,17 +416,17 @@ function mountGame(root, state, save, opt = {}) {
     c.arcTo(bx, by, bx + bw, by, rr);
     c.closePath();
     c.fillStyle = g; c.fill();
-    c.lineWidth = Math.max(1.6, Math.min(3.4, w * 0.05));
+    c.lineWidth = Math.max(1.4, Math.min(2.6, w * 0.04));
     c.strokeStyle = r; c.stroke();
     /* قضبان */
     c.globalAlpha = 0.55;
     c.lineWidth = 1.2; c.strokeStyle = r;
-    c.beginPath(); c.moveTo(w / 2, by + 2); c.lineTo(w / 2, by + bh - 2); c.stroke();
+    c.beginPath(); c.moveTo(w / 2, by + capH); c.lineTo(w / 2, by + bh - capH); c.stroke();
     c.globalAlpha = 1;
-    /* غطاء وقاعدة */
+    /* غطاء وقاعدة داخل الخلية بالضبط — يلزقوا بالقطعة اللي فوق واللي تحت */
     c.fillStyle = r;
-    c.fillRect(bx - 1, by - 2.5, bw + 2, 2.5);
-    c.fillRect(bx - 1, by + bh, bw + 2, 2.5);
+    c.fillRect(0, 0, w, capH);
+    c.fillRect(0, h - capH, w, capH);
     c.restore();
   }
 
@@ -399,21 +461,36 @@ function mountGame(root, state, save, opt = {}) {
     const camY = G.camY;
     const groundY = H - 74;
 
-    /* القطع الطايحة */
-    for (const f of G.falling) {
-      f.vy += 1400 * dt; f.y += f.vy * dt; f.rot += dt * 2.2;
-      ctx.save();
-      ctx.globalAlpha = 0.85;
-      drawLantern(ctx, f.x, groundY + f.y + camY, f.w, fh - 6, f.kind, 0);
-      ctx.restore();
+    /* ميلان البرج — نابض ناعم حول نقطة ارتكاز القاعدة */
+    G.tiltVel += ((G.tiltTarget - G.tilt) * 95 - G.tiltVel * 9.5) * dt;
+    G.tilt += G.tiltVel * dt;
+
+    const pivotX = G.pivotX || W / 2;
+    ctx.save();
+    ctx.translate(pivotX, groundY + camY);
+    ctx.rotate(G.tilt);
+    ctx.translate(-pivotX, -(groundY + camY));
+
+    /* الانهيار: الطوابق تطيح وبتتقلّب */
+    if (G.collapsing) {
+      G.collapseT += dt;
+      for (const f of G.falling) {
+        f.vy += 1500 * dt; f.y += f.vy * dt; f.x += f.vx * dt; f.rot += f.vr * dt;
+        ctx.save();
+        ctx.translate(f.x + f.w / 2, groundY + f.y + camY);
+        ctx.rotate(f.rot);
+        ctx.globalAlpha = 0.95;
+        drawLantern(ctx, -f.w / 2, 0, f.w, fh, f.kind, 0.7);
+        ctx.restore();
+      }
+      if (G.collapseT > 1.05 && !G.over) { ctx.restore(); endRun(); return; }
     }
-    G.falling = G.falling.filter((f) => f.y < H + 200);
 
     /* البرج */
     G.blocks.forEach((b, i) => {
       const y = groundY - (i + 1) * fh + camY;
       if (y > H + 60 || y < -fh * 2) return;
-      drawLantern(ctx, b.x, y, b.w, fh - 6, b.kind, b.perfect ? 1.15 : 0.75);
+      drawLantern(ctx, b.x, y, b.w, fh, b.kind, b.perfect ? 1.15 : 0.75);
     });
 
     /* الفانوس المتحرك */
@@ -432,15 +509,17 @@ function mountGame(root, state, save, opt = {}) {
       ctx.strokeStyle = 'rgba(217,193,139,.45)';
       ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(0, -fh * 0.9); ctx.lineTo(0, -fh * 0.06); ctx.stroke();
-      drawLantern(ctx, -m.w / 2, 0, m.w, fh - 6, m.kind, 1.25);
+      drawLantern(ctx, -m.w / 2, 0, m.w, fh, m.kind, 1.25);
       ctx.restore();
       /* خط النزول */
       ctx.strokeStyle = 'rgba(217,193,139,.22)';
       ctx.setLineDash([6, 8]);
       ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(m.x + m.w / 2, y + fh - 6); ctx.lineTo(m.x + m.w / 2, groundY + camY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(m.x + m.w / 2, y + fh); ctx.lineTo(m.x + m.w / 2, groundY + camY); ctx.stroke();
       ctx.setLineDash([]);
     }
+
+    ctx.restore();
 
     /* كاميرا ناعمة */
     G.camY += (G.camTarget - G.camY) * Math.min(1, dt * 8);
@@ -456,6 +535,7 @@ function mountGame(root, state, save, opt = {}) {
   window.addEventListener('keydown', onKey);
 
   const cleanup = () => {
+    clearTimeout(chipT);
     cancelAnimationFrame(G.raf);
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', onResize);
