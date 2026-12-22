@@ -1056,7 +1056,7 @@ body.sheet-open .sheet { overscroll-behavior: contain; touch-action: pan-y; }
   position: relative;
   display: flex;
   justify-content: center;
-  padding: 6px 0 14px;
+  padding: 6px 0 20px;
   margin: 2px 0 14px;
   border-radius: 26px;
   overflow: hidden;
@@ -1116,10 +1116,6 @@ body.sheet-open .sheet { overscroll-behavior: contain; touch-action: pan-y; }
   color: #F0E0B8;
   text-align: center;
   max-width: 252px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 .td-sub { font-size: 10px; font-weight: 600; color: rgba(242, 232, 210, .42); letter-spacing: .6px; margin-top: 4px; }
 .td-dial { position: relative; display: grid; place-items: center; width: 262px; height: 262px; margin: 10px 0 8px; }
@@ -1169,18 +1165,19 @@ body.sheet-open .sheet { overscroll-behavior: contain; touch-action: pan-y; }
 }
 .td-tap::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; border: 1px solid rgba(201, 169, 106, .16); }
 .td-tap:active { transform: scale(.975); }
+.td-count { display: flex; align-items: baseline; gap: 5px; }
 .td-num {
-  font-size: 44px;
-  font-weight: 700;
+  font-family: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+  font-size: 46px;
+  font-weight: 600;
   color: #F2E8D2;
   line-height: 1.05;
-  letter-spacing: 1px;
+  letter-spacing: .5px;
   direction: ltr;
   unicode-bidi: isolate;
-  min-width: 96px;
-  text-align: center;
   font-feature-settings: "tnum" 1;
 }
+.td-of { font-size: 16px; font-weight: 600; color: #C9A96A; }
 .td-hint { font-size: 9px; font-weight: 600; color: rgba(201, 169, 106, .78); letter-spacing: .5px; }
 .td-targets { display: flex; align-items: center; gap: 7px; margin-top: 2px; }
 .td-targets-label { font-size: 10px; font-weight: 600; color: rgba(242, 232, 210, .4); margin-inline-end: 2px; }

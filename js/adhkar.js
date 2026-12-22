@@ -41,13 +41,25 @@ const targets = {}; // `${setId}:${i}` -> chosen target (session only)
 const tKey = (setId, i) => setId + ':' + i;
 const targetFor = (setId, i, own) => targets[tKey(setId, i)] || own;
 
-function excerpt(t) {
+/* عنوان الذكر داخل القوس: أول جملة كاملة، وبحد أقصى ثماني كلمات، بلا نقاط قطع */
+function titleOf(t) {
   const clean = String(t || '').replace(/\s+/g, ' ').trim();
-  if (clean.length <= 46) return clean;
-  let cut = clean.slice(0, 46);
-  const sp = cut.lastIndexOf(' ');
-  if (sp > 22) cut = cut.slice(0, sp);
-  return cut + '…';
+  const first = (clean.split(/[،.؟!﴿\n]/)[0] || '').trim() || clean;
+  const words = first.split(' ');
+  if (words.length <= 8) return first;
+  return words.slice(0, 8).join(' ');
+}
+
+/* لا نقاط قطع أبداً: نصغّر الخط حتى يدخل في سطرين */
+function fitTitle(el) {
+  if (!el) return;
+  let size = 15;
+  el.style.fontSize = size + 'px';
+  const fits = () => {
+    const lh = parseFloat(getComputedStyle(el).lineHeight) || size * 1.85;
+    return el.scrollHeight <= Math.round(lh * 2) + 1;
+  };
+  while (size > 11.5 && !fits()) { size -= 0.5; el.style.fontSize = size + 'px'; }
 }
 
 function targetsHtml(set, items, i) {
@@ -88,7 +100,7 @@ function dialHtml(set, items, i) {
       </svg>
       <div class="td-body">
         <div class="td-orn"><i></i><b></b><i></i></div>
-        <div class="td-text" id="tdText">${excerpt(it.text)}</div>
+        <div class="td-text" id="tdText">${titleOf(it.text)}</div>
         <div class="td-sub" id="tdSub">الذكر ${toAr(i + 1)} من ${toAr(items.length)}</div>
         <div class="td-dial">
           <div class="td-beads" id="tdBeads"></div>
@@ -97,7 +109,7 @@ function dialHtml(set, items, i) {
             <circle class="td-prog-fg" id="tdProgFg" cx="120" cy="120" r="104"/>
           </svg>
           <button class="td-tap" id="tdTap">
-            <span class="td-num" id="tdNum">٠</span>
+            <span class="td-count"><span class="td-num" id="tdNum">٠</span><span class="td-of" id="tdOf">/ ٣٣</span></span>
             <span class="td-hint">اضغط للتسبيح</span>
           </button>
         </div>
@@ -130,6 +142,8 @@ function paint(root, set, items, state) {
 
   const num = $('#tdNum', root);
   if (num) num.textContent = toAr(c);
+  const of = $('#tdOf', root);
+  if (of) of.textContent = '/ ' + toAr(goal);
   const fg = $('#tdProgFg', root);
   if (fg) fg.style.strokeDashoffset = (CIRC * (1 - pct)).toFixed(2);
   const doneN = Math.round(pct * DIAL_BEADS);
@@ -156,7 +170,7 @@ function paint(root, set, items, state) {
 function setActive(root, set, items, i) {
   activeI = i;
   const t = $('#tdText', root);
-  if (t) t.textContent = excerpt(items[i].text);
+  if (t) { t.textContent = titleOf(items[i].text); fitTitle(t); }
   const sub = $('#tdSub', root);
   if (sub) sub.textContent = `الذكر ${toAr(i + 1)} من ${toAr(items.length)}`;
   const tg = $('#tdTargets', root);
@@ -263,6 +277,7 @@ export function render(root, state, save, activeId = 'morning') {
   });
 
   buildBeads(root);
+  fitTitle($('#tdText', root));
   bindChips(root, set, items, state, save);
 
   $('#tdTap', root).addEventListener('click', () => bump(root, set, items, state, save, activeI, false));
