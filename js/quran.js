@@ -1,5 +1,5 @@
 /* SHAM PRO — Quran module */
-import { $, $$, toAr, icon, toast, openSheet, hijriShort } from './util.js';
+import { $, $$, toAr, icon, toast, openSheet, hijriShort, asList, sectionUnavailable } from './util.js';
 import * as Wird from './wird.js';
 
 let DATA = null;
@@ -70,8 +70,8 @@ function stripBasmala(surahNo, text) {
 }
 
 export function surahMeta(n) {
-  const s = DATA.surahs[n - 1];
-  return { name: s.name, rev: REV[s.rev] || s.rev, count: s.ayahs.length };
+  const s = asList(DATA && DATA.surahs)[n - 1] || {};
+  return { name: s.name || '', rev: REV[s.rev] || s.rev || '', count: asList(s.ayahs).length };
 }
 
 export function nameOf(n) {
@@ -80,6 +80,9 @@ export function nameOf(n) {
 
 /* ---------------- list ---------------- */
 export function renderList(root, state, save) {
+  if (!asList(DATA && DATA.surahs).length) {
+    return sectionUnavailable(root, 'المصحف الشريف', 'ما قدرنا نحمّل المصحف', () => { LOADING = null; renderList(root, state, save); });
+  }
   root.innerHTML = `
     <div class="page-head">
       <div>
@@ -147,11 +150,14 @@ function surahName(n) {
 
 /* ---------------- reader ---------------- */
 export function renderReader(root, n, state, save) {
-  const surah = DATA.surahs[n - 1];
+  const surah = asList(DATA && DATA.surahs)[n - 1];
+  if (!surah || !asList(surah.ayahs).length) {
+    return sectionUnavailable(root, 'المصحف الشريف', 'ما قدرنا نحمّل هذه السورة', () => { LOADING = null; renderReader(root, n, state, save); });
+  }
   const meta = surahMeta(n);
-  const font = state.quran.font || 25;
+  const font = (state.quran && state.quran.font) || 25;
 
-  const ayahHtml = surah.ayahs.map((t, i) => {
+  const ayahHtml = asList(surah.ayahs).map((t, i) => {
     const text = i === 0 ? stripBasmala(n, t) : t;
     return `<span class="ay" data-a="${i + 1}">${text}<span class="amark">${toAr(i + 1)}</span></span> `;
   }).join('');

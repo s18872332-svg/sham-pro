@@ -1,6 +1,6 @@
 /* SHAM PRO — المسابقات: ٦ أبواب، ١٠ أسئلة في الجولة، نتيجة بحلقة ذهبية.
    كل شي محلي: البنك في data/quiz.json، والتقدّم بحالة التطبيق. بلا حساب وبلا شبكة. */
-import { $, $$, toAr, icon, toast, openSheet, decorateFrames } from './util.js';
+import { $, $$, toAr, icon, toast, openSheet, decorateFrames, asList, sectionUnavailable } from './util.js';
 
 let DATA = null;
 let LOADING = null;
@@ -23,8 +23,8 @@ export function ensure() {
 }
 
 export const isLoaded = () => !!DATA;
-export const totalQuestions = () => (DATA ? DATA.categories.reduce((n, c) => n + c.questions.length, 0) : 0);
-export const categoryCount = () => (DATA ? DATA.categories.length : 0);
+export const totalQuestions = () => asList(DATA && DATA.categories).reduce((n, c) => n + asList(c && c.questions).length, 0);
+export const categoryCount = () => asList(DATA && DATA.categories).length;
 
 /* ---------- helpers ---------- */
 const LETTERS = ['أ', 'ب', 'ج', 'د'];
@@ -57,7 +57,7 @@ function mixOptions(item) {
 }
 
 const mmss = (ms) => {
-  const total = Math.max(0, Math.round(ms / 1000));
+  const total = Math.max(0, Math.round((Number.isFinite(ms) ? ms : 0) / 1000));
   return `${toAr(Math.floor(total / 60))}:${toAr(String(total % 60).padStart(2, '0'))}`;
 };
 
@@ -79,16 +79,17 @@ function bigRing(pct) {
 /* ---------- run lifecycle ---------- */
 function startRun(state, save, catId) {
   const q = quizState(state);
-  const cats = DATA.categories;
+  const cats = asList(DATA && DATA.categories);
+  if (!cats.length) return false;
   let pool = [];
   let title = '';
   let cat = null;
   if (catId === 'daily' || !catId) {
-    for (const c of cats) pool = pool.concat(c.questions.map((x) => ({ ...x, cat: c.id })));
+    for (const c of cats) pool = pool.concat(asList(c && c.questions).map((x) => ({ ...x, cat: c.id })));
     title = 'تحدي اليوم';
   } else {
     cat = cats.find((c) => c.id === catId) || cats[0];
-    pool = cat.questions.map((x) => ({ ...x, cat: cat.id }));
+    pool = asList(cat && cat.questions).map((x) => ({ ...x, cat: cat.id }));
     title = cat.name;
   }
   const picked = shuffle(pool).slice(0, Math.min(PER_ROUND, pool.length)).map(mixOptions);
@@ -122,7 +123,8 @@ function finishRun(state, save) {
 
 /* ---------- screens ---------- */
 function renderPick(root, state, save) {
-  const cats = DATA.categories;
+  const cats = asList(DATA && DATA.categories);
+  if (!cats.length) return renderUnavailable(root, state, save);
   const q = quizState(state);
   const total = totalQuestions();
 
@@ -165,6 +167,12 @@ function renderQuestion(root, state, save) {
   const q = quizState(state);
   const run = q.run;
   const item = run.items[run.idx];
+  /* سؤال ناقص أو جولة قديمة بلا خيارات: نلغي الجولة ونرجع لشاشة الأبواب بدل ما تنكسر */
+  if (!item || !Array.isArray(item.opts) || !item.opts.length) {
+    q.run = null;
+    save();
+    return render(root, state, save);
+  }
   const n = run.idx + 1;
   const total = run.items.length;
   const pct = Math.round(((n - 1) / total) * 100);
@@ -252,7 +260,8 @@ function renderResult(root, state, save) {
   const q = quizState(state);
   const run = q.run;
   const s = run.score || { correct: 0, total: run.items.length, pct: 0, points: 0 };
-  const elapsed = (run.finishedAt || Date.now()) - run.startedAt;
+  const startedAt = Number.isFinite(run.startedAt) ? run.startedAt : Date.now();
+  const elapsed = (Number.isFinite(run.finishedAt) ? run.finishedAt : Date.now()) - startedAt;
   const acc = Math.round(s.pct * 100);
   const wrong = run.answers.filter((a) => !a.ok);
   const verdict = acc >= 90 ? 'ممتاز' : acc >= 70 ? 'أحسنت، نتيجة طيبة' : acc >= 50 ? 'جيد، وتقدر أحسن' : 'لا بأس، أعِد المحاولة';
@@ -310,10 +319,42 @@ function renderResult(root, state, save) {
   $('#qClose').addEventListener('click', () => { q.run = null; save(); render(root, state, save); });
 }
 
-export async function render(root, state, save) {
-  await ensure();
+/* جولة محفوظة من نسخة أقدم (٣.٣٧ كانت تحفظ السؤال {q, a, c} بلا opts) — نصلّحها أو نلغيها،
+   بدل ما تصير item.opts.map على شي مش موجود */
+function normalizeRun(state, save) {
   const q = quizState(state);
-  if (q.run && q.run.score) return renderResult(root, state, save);
-  if (q.run) return renderQuestion(root, state, save);
+  const run = q.run;
+  if (!run || typeof run !== 'object' || Array.isArray(run)) { if (q.run) { q.run = null; save(); } return null; }
+  const items = asList(run.items);
+  if (!items.length) { q.run = null; save(); return null; }
+  let changed = false;
+  run.items = items.map((it) => {
+    if (it && Array.isArray(it.opts) && it.opts.length) return it;
+    const a = asList(it && it.a);
+    const c = Number.isInteger(it && it.c) && it.c >= 0 && it.c < a.length ? it.c : 0;
+    const opts = a.length ? a.slice() : ['—'];
+    changed = true;
+    return { q: (it && it.q) || '', opts, c, correct: opts[c] || '', cat: (it && it.cat) || run.catId || 'daily' };
+  });
+  if (!Array.isArray(run.answers)) { run.answers = []; changed = true; }
+  if (!Number.isInteger(run.idx) || run.idx < 0 || run.idx > run.items.length) { run.idx = 0; run.picked = null; run.locked = false; changed = true; }
+  if (changed) save();
+  return run;
+}
+
+function renderUnavailable(root, state, save) {
+  return sectionUnavailable(root, 'المسابقات', 'ما قدرنا نحمّل أسئلة المسابقات',
+    () => { LOADING = null; render(root, state, save); });
+}
+
+export async function render(root, state, save) {
+  const run = normalizeRun(state, save);
+  if (run) {
+    const answered = asList(run.answers).length;
+    if (run.score || (answered >= run.items.length && run.idx >= run.items.length)) return renderResult(root, state, save);
+    return renderQuestion(root, state, save);
+  }
+  try { await ensure(); } catch (e) { return renderUnavailable(root, state, save); }
+  if (!asList(DATA && DATA.categories).length) return renderUnavailable(root, state, save);
   return renderPick(root, state, save);
 }

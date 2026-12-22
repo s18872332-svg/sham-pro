@@ -1,5 +1,5 @@
 /* SHAM PRO — adhkar */
-import { $, $$, toAr, icon, toast, vibrate, openSheet } from './util.js';
+import { $, $$, toAr, icon, toast, vibrate, openSheet, asList, sectionUnavailable } from './util.js';
 
 let DATA = null;
 let loading = null;
@@ -18,22 +18,26 @@ export function ensure() {
 export const sets = () => (DATA ? DATA.sets : []);
 
 export function setProgress(state, setId) {
-  const set = DATA.sets.find((s) => s.id === setId);
-  const done = state.adhkar.done[setId] || {};
-  const total = set.items.length;
-  const completed = set.items.reduce((n, it, i) => n + ((done[i] || 0) >= it.count ? 1 : 0), 0);
+  const set = asList(DATA && DATA.sets).find((s) => s.id === setId);
+  const done = (state.adhkar && state.adhkar.done) || {};
+  if (!set) return { total: 0, completed: 0, pct: 0 };
+  const items = asList(set.items);
+  const total = items.length;
+  const completed = items.reduce((n, it, i) => n + ((done[i] || 0) >= it.count ? 1 : 0), 0);
   return { total, completed, pct: total ? completed / total : 0 };
 }
 
 export function setsCompleted(state) {
-  if (!DATA) return 0;
-  return DATA.sets.reduce((n, s) => n + (setProgress(state, s.id).completed === s.items.length ? 1 : 0), 0);
+  return asList(DATA && DATA.sets).reduce((n, s) => n + (setProgress(state, s.id).completed === asList(s.items).length ? 1 : 0), 0);
 }
 
 export function render(root, state, save, activeId = 'morning') {
-  const set = DATA.sets.find((s) => s.id === activeId) || DATA.sets[0];
+  const sets = asList(DATA && DATA.sets);
+  if (!sets.length) return sectionUnavailable(root, 'الأذكار', 'ما قدرنا نحمّل الأذكار', () => { loading = null; render(root, state, save); });
+  const set = sets.find((s) => s.id === activeId) || sets[0];
+  const items = asList(set.items);
   const prog = setProgress(state, set.id);
-  const done = state.adhkar.done[set.id] || {};
+  const done = (state.adhkar && state.adhkar.done && state.adhkar.done[set.id]) || {};
 
   root.innerHTML = `
     <div class="page-head">
@@ -46,12 +50,12 @@ export function render(root, state, save, activeId = 'morning') {
     </div>
     <div class="page">
       <div class="seg" id="seg">
-        ${DATA.sets.map((s) => `<button data-id="${s.id}" class="${s.id === set.id ? 'on' : ''}">${s.title.replace('أذكار ', '')}</button>`).join('')}
+        ${sets.map((s) => `<button data-id="${s.id}" class="${s.id === set.id ? 'on' : ''}">${String(s.title || '').replace('أذكار ', '')}</button>`).join('')}
       </div>
       <div class="progress-line"><i style="width:${Math.round(prog.pct * 100)}%"></i></div>
       <div class="center small muted" style="margin-bottom:14px">${toAr(prog.completed)} من ${toAr(prog.total)} مكتمل</div>
       <div id="dhikrList">
-        ${set.items.map((it, i) => {
+        ${items.map((it, i) => {
           const c = done[i] || 0;
           const isDone = c >= it.count;
           return `

@@ -1182,7 +1182,8 @@ async function route() {
       renderHome();
     } else if (section === 'quran') {
       setTab('quran');
-      await Quran.ensure();
+      /* إذا فشل تحميل المصحف، الشاشة بتحط حالتها البديلة بدل ما توقع القسم كله */
+      try { await Quran.ensure(); } catch (e) { /* handled by the screen */ }
       if (param === 'wird') Wird.render(view(), state, save, { nameOf: Quran.nameOf });
       else if (param) Quran.renderReader(view(), +param, state, save);
       else Quran.renderList(view(), state, save);
@@ -1201,7 +1202,7 @@ async function route() {
       Qibla.render(view(), state);
     } else if (section === 'adhkar') {
       setTab('adhkar');
-      await Adhkar.ensure();
+      try { await Adhkar.ensure(); } catch (e) { /* handled by the screen */ }
       Adhkar.render(view(), state, save, param || 'morning');
     } else if (section === 'studio') {
       setTab('more');
@@ -1224,7 +1225,12 @@ async function route() {
       renderHome();
     }
   } catch (err) {
-    view().innerHTML = `<div class="empty">تعذّر تحميل هذا القسم<br><span class="small">${String(err.message || err)}</span></div>`;
+    const msg = String((err && err.message) || err || '');
+    view().innerHTML = `<div class="empty">تعذّر تحميل هذا القسم<br><span class="small">${msg}</span>
+      <div style="margin-top:16px"><button class="btn solid" id="routeRetry">حاول مرة ثانية</button></div>
+      <div class="small muted" style="margin-top:10px">${BUILD}</div></div>`;
+    const rb = document.getElementById('routeRetry');
+    if (rb) rb.addEventListener('click', () => route());
   }
   decorateFrames(view());
   window.scrollTo(0, 0);

@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.11';
+export const BUILD = 'shampro-v1.6.12';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -102,7 +102,21 @@ function deepMerge(base, extra) {
 export function loadState() {
   let raw = {};
   try { raw = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { raw = {}; }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) raw = {};
   const s = deepMerge(DEFAULTS, raw);
+  /* تصليح شكل الحالة: أي مصفوفة أو كائن محفوظ خربان (null أو نوع غلط) بيرجع لشكله الافتراضي،
+     حتى ما تصير .map على شي مش موجودة */
+  const fixShapes = (base, cur) => {
+    for (const [k, v] of Object.entries(base)) {
+      if (Array.isArray(v)) { if (!Array.isArray(cur[k])) cur[k] = v.slice(); }
+      else if (v && typeof v === 'object') {
+        if (!cur[k] || typeof cur[k] !== 'object' || Array.isArray(cur[k])) cur[k] = JSON.parse(JSON.stringify(v));
+        else fixShapes(v, cur[k]);
+      }
+    }
+    return cur;
+  };
+  fixShapes(DEFAULTS, s);
   const t = todayKey();
   if (s.adhkar.date !== t) { s.adhkar = { date: t, done: {} }; }
   if (s.goals.date !== t) { s.goals = { date: t, prayers: {}, tasbih: 0, quran: false }; }
@@ -396,4 +410,29 @@ export function loadCities() {
     })
     .catch(() => null);
   return cityLoading;
+}
+
+
+/* ---------- حراسة البيانات: أي قسم ما بيفشل بكسّ الشاشة ---------- */
+export const asList = (v) => (Array.isArray(v) ? v : []);
+export const asObj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+/* شاشة قسم بديلة: لما البيانات ما توصل، بتظهر حالة واضحة وزر إعادة محاولة */
+export function sectionUnavailable(root, title, note, onRetry, retryLabel = 'حاول مرة ثانية') {
+  root.innerHTML = `
+    <div class="page-head">
+      <a class="icon-btn" href="#/more" aria-label="رجوع">${icon('back', 20)}</a>
+      <div><h1>${title}</h1><div class="sub">تعذّر تحميل البيانات</div></div>
+    </div>
+    <div class="page">
+      <div class="frame" style="padding:26px 18px;text-align:center">
+        <div style="margin-bottom:10px;opacity:.85">${icon('info', 22)}</div>
+        <b style="display:block;margin-bottom:8px">${note}</b>
+        <div class="small muted" style="margin-bottom:16px">البيانات محفوظة داخل التطبيق — جرّب مرة ثانية.</div>
+        <button class="btn solid" id="secRetry" style="width:100%">${retryLabel}</button>
+      </div>
+    </div>`;
+  const b = root.querySelector('#secRetry');
+  if (b && onRetry) b.addEventListener('click', onRetry);
+  return root;
 }
