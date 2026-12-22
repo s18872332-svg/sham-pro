@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.29';
+export const BUILD = 'shampro-v1.6.30';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -147,6 +147,12 @@ export const ICONS = {
   asr: S('<circle cx="11.5" cy="9.5" r="3.4"/><path d="M11.5 3.4v1.7M5.9 4.8l1.2 1.2M17.1 4.8l-1.2 1.2M3.4 9.5h1.7M18 9.5h1.7"/><path d="M4 19.4l13.4-5.2" stroke-dasharray="1.6 2.2"/>'),
   isha: S('<path d="M15.4 4.4a7.6 7.6 0 1 0 3.6 11.9A6.2 6.2 0 0 1 15.4 4.4z"/><path d="M18.4 4.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" stroke-width=".9"/>'),
   thermo: S('<path d="M14 13.4V5.6a2 2 0 1 0-4 0v7.8a4 4 0 1 0 4 0z"/><path d="M12 10v5"/>'),
+  cloud: S('<path d="M7.4 18.4h9.1a3.3 3.3 0 0 0 .3-6.6 5 5 0 0 0-9.6-1.2 3.4 3.4 0 0 0 .2 7.8z"/>'),
+  partly: S('<circle cx="8.6" cy="8.4" r="2.9"/><path d="M8.6 3v1.5M3.2 8.4h1.5M4.8 4.6l1 1"/><path d="M10.8 19.2h7.3a2.8 2.8 0 0 0 .2-5.6 4.2 4.2 0 0 0-8.1-1 2.9 2.9 0 0 0 .6 6.6z"/>'),
+  rain: S('<path d="M7.4 15.4h9.1a3.3 3.3 0 0 0 .3-6.6 5 5 0 0 0-9.6-1.2 3.4 3.4 0 0 0 .2 7.8z"/><path d="M8.9 17.7l-.9 2.6M12.2 17.7l-.9 2.6M15.5 17.7l-.9 2.6"/>'),
+  snow: S('<path d="M7.4 15.4h9.1a3.3 3.3 0 0 0 .3-6.6 5 5 0 0 0-9.6-1.2 3.4 3.4 0 0 0 .2 7.8z"/><circle cx="9" cy="19.3" r=".85" fill="currentColor" stroke="none"/><circle cx="12.4" cy="21.1" r=".85" fill="currentColor" stroke="none"/><circle cx="15.6" cy="19.3" r=".85" fill="currentColor" stroke="none"/>'),
+  fog: S('<path d="M7.4 14.4h9.1a3.3 3.3 0 0 0 .3-6.6 5 5 0 0 0-9.6-1.2 3.4 3.4 0 0 0 .2 7.8z"/><path d="M5.4 17.7h13.2M7.6 20.5h8.8"/>'),
+  storm: S('<path d="M7.4 14.4h9.1a3.3 3.3 0 0 0 .3-6.6 5 5 0 0 0-9.6-1.2 3.4 3.4 0 0 0 .2 7.8z"/><path d="M12.9 16.4l-1.7 2.9h2.1l-1.4 2.7"/>'),
   back: S('<path d="M9 5l7 7-7 7"/>'),
   chevron: S('<path d="M14 6l-6 6 6 6"/>'),
   search: S('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'),

@@ -150,31 +150,45 @@ function currentPrayerKey(now = new Date()) {
 /* weather                                                             */
 /* ------------------------------------------------------------------ */
 const WMO = {
-  0: ['صافٍ', 'sun'], 1: ['صافٍ غالبًا', 'sun'], 2: ['غائم جزئيًا', 'sun'], 3: ['غائم', 'sun'],
-  45: ['ضباب', 'sun'], 48: ['ضباب', 'sun'], 51: ['رذاذ', 'sun'], 53: ['رذاذ', 'sun'], 55: ['رذاذ', 'sun'],
-  61: ['مطر خفيف', 'sun'], 63: ['مطر', 'sun'], 65: ['مطر غزير', 'sun'], 71: ['ثلج', 'sun'], 73: ['ثلج', 'sun'],
-  75: ['ثلج', 'sun'], 80: ['زخات مطر', 'sun'], 81: ['زخات مطر', 'sun'], 82: ['زخات غزيرة', 'sun'],
-  95: ['عاصفة رعدية', 'sun'], 96: ['عاصفة رعدية', 'sun'], 99: ['عاصفة رعدية', 'sun'],
+  0: ['صافٍ', 'sun'], 1: ['صافٍ غالبًا', 'sun'], 2: ['غائم جزئيًا', 'partly'], 3: ['غائم', 'cloud'],
+  45: ['ضباب', 'fog'], 48: ['ضباب متجمد', 'fog'],
+  51: ['رذاذ خفيف', 'rain'], 53: ['رذاذ', 'rain'], 55: ['رذاذ كثيف', 'rain'], 56: ['رذاذ متجمد', 'rain'], 57: ['رذاذ متجمد', 'rain'],
+  61: ['مطر خفيف', 'rain'], 63: ['مطر', 'rain'], 65: ['مطر غزير', 'rain'], 66: ['مطر متجمد', 'rain'], 67: ['مطر متجمد غزير', 'rain'],
+  71: ['ثلج خفيف', 'snow'], 73: ['ثلج', 'snow'], 75: ['ثلج غزير', 'snow'], 77: ['حبيبات ثلج', 'snow'],
+  80: ['زخات مطر', 'rain'], 81: ['زخات مطر', 'rain'], 82: ['زخات غزيرة', 'rain'], 85: ['زخات ثلج', 'snow'], 86: ['زخات ثلج غزيرة', 'snow'],
+  95: ['عاصفة رعدية', 'storm'], 96: ['عاصفة رعدية', 'storm'], 99: ['عاصفة رعدية', 'storm'],
 };
 
+/* درجة مع إشارة سالبة بمكانها الصح: بالعربي "-١" بتنقلب "١-" بلا dir=ltr */
+const deg = (n) => `<span dir="ltr">${n < 0 ? '\u2212' : ''}${toAr(Math.abs(Math.round(n)))}\u00b0</span>`;
+
 function weatherCacheKey() {
-  return `shampro.weather.${state.location.lat.toFixed(2)},${state.location.lng.toFixed(2)}`;
+  return `shampro.weather3.${state.location.lat.toFixed(2)},${state.location.lng.toFixed(2)}`;
 }
 
 function getWeather() {
   return new Promise((resolve) => {
     let cached = null;
     try { cached = JSON.parse(localStorage.getItem(weatherCacheKey()) || 'null'); } catch { cached = null; }
-    if (cached && Date.now() - cached.t < 30 * 60 * 1000) return resolve(cached.data);
+    if (cached && cached.data && cached.data.days && Date.now() - cached.t < 30 * 60 * 1000) return resolve(cached.data);
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${state.location.lat}&longitude=${state.location.lng}` +
-      `&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
+      `&current=temperature_2m,apparent_temperature,weather_code` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3`;
     fetch(url).then((r) => r.json()).then((j) => {
+      if (!j || !j.current || !j.daily || !j.daily.time) return resolve(null);
+      const days = j.daily.time.slice(0, 3).map((iso, i) => ({
+        iso,
+        code: j.daily.weather_code[i],
+        max: Math.round(j.daily.temperature_2m_max[i]),
+        min: Math.round(j.daily.temperature_2m_min[i]),
+      }));
       const data = {
         temp: Math.round(j.current.temperature_2m),
         feels: Math.round(j.current.apparent_temperature),
         code: j.current.weather_code,
-        max: Math.round(j.daily.temperature_2m_max[0]),
-        min: Math.round(j.daily.temperature_2m_min[0]),
+        max: days[0].max,
+        min: days[0].min,
+        days,
       };
       try { localStorage.setItem(weatherCacheKey(), JSON.stringify({ t: Date.now(), data })); } catch { /* ignore */ }
       resolve(data);
@@ -204,6 +218,7 @@ function renderHome() {
         <div class="title">شام برو</div>
         <div class="topbar-left" aria-hidden="true"></div>
       </div>
+      <div class="wstrip" id="wStrip" role="button" tabindex="0" aria-label="الطقس ٣ أيام" hidden></div>
       <div class="hero-center">
         <span class="hero-crescent">${icon('crescent', 24)}</span>
         <div class="hc-label">الوقت المتبقي للأذان</div>
@@ -231,10 +246,6 @@ function renderHome() {
         if (src.label || src.tr) return `<div class="small muted" style="padding:2px 18px 0">المواقيت محسوبة لهذه المدينة — ما في جدول ديانت مطابق</div>`;
         return '';
       })()}
-
-      <div class="chips">
-        <button class="chip" id="weatherChip">${icon('thermo', 16)}<span>الطقس</span><b id="wTemp">—</b></button>
-      </div>
 
       <div class="frame ayah" id="ayahCard">
         <div class="ayah-label">آية اليوم</div>
@@ -274,22 +285,33 @@ function renderHome() {
     if (el) el.textContent = 'تعذّر تحميل النص';
   });
 
-  // weather
+  // weather: 3-day strip, top-left of the hero
   getWeather().then((w) => {
-    const t = $('#wTemp');
-    if (!t) return;
-    if (!w) { t.textContent = '—'; return; }
-    t.textContent = `${toAr(w.temp)}°`;
-    $('#weatherChip').addEventListener('click', () => {
+    const strip = $('#wStrip');
+    if (!strip) return;
+    if (!w || !w.days || !w.days.length) { strip.hidden = true; return; }
+    strip.hidden = false;
+    strip.innerHTML = w.days.map((d, i) => {
+      const [, ic] = WMO[d.code] || WMO[0];
+      return `${i ? '<span class="wsep"></span>' : ''}<span class="wd">${icon(ic, 15)}<b>${deg(d.max)}</b></span>`;
+    }).join('');
+    const openW = () => {
       const [label] = WMO[w.code] || ['—'];
-      openSheet('الطقس الآن', `
-        <div class="center" style="padding:6px 0 14px">
-          <div style="font-family:Amiri,serif;font-size:52px;line-height:1">${toAr(w.temp)}°</div>
-          <div class="gold" style="margin-top:4px">${label}</div>
-          <div class="small muted" style="margin-top:6px">يشعر وكأنه ${toAr(w.feels)}° · العظمى ${toAr(w.max)}° · الصغرى ${toAr(w.min)}°</div>
-          <div class="small muted" style="margin-top:10px">${state.location.city} · بيانات Open-Meteo</div>
-        </div>`);
-    });
+      const dayName = (i) => (i === 0 ? 'اليوم' : i === 1 ? 'غدًا' : 'بعد غد');
+      openSheet('الطقس ٣ أيام', `
+        <div class="center" style="padding:2px 0 12px">
+          <div class="wnow">${toAr(w.temp)}<span>°</span></div>
+          <div class="gold" style="margin-top:2px">${label}</div>
+          <div class="small muted" style="margin-top:5px">يشعر وكأنه ${deg(w.feels)}</div>
+        </div>
+        <div class="wdays">${w.days.map((d, i) => {
+          const [lab, ic] = WMO[d.code] || ['—', 'sun'];
+          return `<div class="wday"><span class="wname">${dayName(i)}</span>${icon(ic, 18)}<span class="wlab">${lab}</span><span class="wtemps"><b>${deg(d.max)}</b><i>${deg(d.min)}</i></span></div>`;
+        }).join('')}</div>
+        <div class="small muted center" style="margin-top:14px">${state.location.city} · بيانات Open-Meteo</div>`);
+    };
+    strip.addEventListener('click', openW);
+    strip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openW(); } });
   });
 
   // ticking clock + countdown

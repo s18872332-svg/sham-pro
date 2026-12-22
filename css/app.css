@@ -408,6 +408,39 @@ svg { display: block; }
 .chip b { color: var(--gold); font-weight: 700; }
 .chip:active { background: rgba(217, 193, 139, .12); }
 
+/* 3-day weather strip — top-left over the hero, no background plate */
+.wstrip {
+  position: absolute; top: 50px; left: 11px; z-index: 3;
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 6px; border-radius: 10px;
+  filter: drop-shadow(0 2px 7px rgba(0, 0, 0, .65));
+  cursor: pointer;
+}
+.wstrip[hidden] { display: none; }
+.wstrip .wd { display: flex; align-items: center; gap: 3px; line-height: 1; }
+.wstrip .wd svg { width: 15px; height: 15px; color: var(--gold); opacity: .95; }
+.wstrip .wd b {
+  font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif;
+  font-size: 11px; font-weight: 600; color: #F3E4C0; letter-spacing: .2px;
+}
+.wstrip .wsep { width: 1px; height: 13px; border-radius: 1px; background: rgba(217, 193, 139, .32); }
+.wstrip:active { opacity: .72; }
+
+.wdays { display: flex; flex-direction: column; }
+.wday { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid rgba(217, 193, 139, .12); }
+.wday:last-child { border-bottom: 0; }
+.wday .wname { width: 54px; color: var(--gold); font-size: 12.5px; }
+.wday svg { color: var(--gold); opacity: .9; flex: none; }
+.wday .wlab { flex: 1; font-size: 13px; }
+.wday .wtemps { display: flex; align-items: baseline; gap: 7px; }
+.wday .wtemps b { font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 13px; font-weight: 600; color: #EBD9AE; }
+.wday .wtemps i { font-style: normal; font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 11.5px; color: rgba(235, 217, 174, .58); }
+.wnow {
+  font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif;
+  font-size: 54px; font-weight: 600; line-height: 1.05; color: #F5F2E9;
+}
+.wnow span { font-size: 34px; color: var(--gold); margin-inline-start: 2px; }
+
 /* ayah */
 .ayah { padding: 18px 18px 16px; text-align: center; }
 .ayah-label { font-size: 11px; color: var(--gold); opacity: .9; margin-bottom: 8px; }

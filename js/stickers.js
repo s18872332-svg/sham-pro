@@ -27,15 +27,26 @@ function star(x, cx, cy, r, n = 5) {
   x.closePath();
 }
 
-function crescent(x, cx, cy, R, off, color, k = 1) {
-  /* هلال ذهبي نضيف بحدود حادة: قوسين بيتقاطعوا بنقطتين — بلا أي قرص أو تظليل جوّاته */
-  x.save();
-  x.fillStyle = color;
-  x.beginPath();
-  x.arc(cx, cy, R, 0, TAU);
-  x.arc(cx + off, cy - R * 0.05, R * k, 0, TAU, true);
-  x.fill('evenodd');
-  x.restore();
+function crescent(x, cx, cy, R, off, color, k = 1, opt = {}) {
+  /* هلال حقيقي: قرص كامل، وبعدها محو القرص المزاح من جوّاته على كانفس مساعدة.
+     evenodd بيعطي فرق متماثل (XOR) — يعني بيرسم القوس والجزء اللي برّا كمان،
+     فبيطلع شكل حلقة/قصعة مسكّرة. المحو هو الطريقة الصح. */
+  const pad = Math.ceil(R * 1.05 + Math.abs(off) + 4);
+  const c = document.createElement('canvas');
+  c.width = c.height = pad * 2;
+  const g = c.getContext('2d');
+  const mx = pad, my = pad;
+  if (opt.grad) {
+    const gr = g.createLinearGradient(mx - R, my - R, mx + R * 0.55, my + R);
+    opt.grad.forEach(([at, col]) => gr.addColorStop(at, col));
+    g.fillStyle = gr;
+  } else {
+    g.fillStyle = color;
+  }
+  g.beginPath(); g.arc(mx, my, R, 0, TAU); g.fill();
+  g.globalCompositeOperation = 'destination-out';
+  g.beginPath(); g.arc(mx + off, my - R * 0.05, R * k, 0, TAU); g.fill();
+  x.drawImage(c, cx - pad, cy - pad);
 }
 
 function band(x, text, cy, opts = {}) {
@@ -60,9 +71,12 @@ function band(x, text, cy, opts = {}) {
 }
 
 function frameCrescent(x) {
+  /* الخيار ٥: هلال رفيع حاد الطرفين + نجوم صغيرة حوله */
   crescent(x, 240, 246, 152, 76, GOLD, 1.13);
   x.fillStyle = GOLD;
-  star(x, 348, 188, 19); x.fill();
+  star(x, 352, 186, 19); x.fill();
+  star(x, 384, 252, 12); x.fill();
+  star(x, 336, 316, 9); x.fill();
 }
 
 export const STICKERS = [
@@ -213,14 +227,12 @@ export const STICKERS = [
     id: 'mawloud', group: 'occasion', label: 'مولود',
     draw(x) {
       /* هلال ونجمة معلّقة */
-      x.strokeStyle = GOLD; x.lineWidth = 5;
-      x.beginPath(); x.moveTo(256, 60); x.lineTo(256, 118); x.stroke();
       crescent(x, 232, 212, 102, 51, GOLD, 1.13);
       x.fillStyle = CREAM;
       star(x, 336, 196, 17); x.fill();
       star(x, 372, 262, 14); x.fill();
-      /* قلب صغير */
-      x.save(); x.translate(196, 300); x.scale(1, 1);
+      /* قلب صغير جوّا فتحة الهلال */
+      x.save(); x.translate(300, 298); x.scale(1, 1);
       x.beginPath();
       x.moveTo(0, 18); x.bezierCurveTo(-34, -8, -18, -40, 0, -22); x.bezierCurveTo(18, -40, 34, -8, 0, 18);
       x.fillStyle = '#C4566E'; x.fill();

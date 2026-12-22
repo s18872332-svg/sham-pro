@@ -181,25 +181,52 @@ export async function render(root, state, save) {
   let paintToken = 0;
   let sel = -1;
 
+  /* المعاينة: البطاقة بلا ستكرات تُرسم مرة وتُخزَّن، وكل حركة سحب بترسم
+     نسخة مخزّنة + الستكر فوقها على نفس الفريم (rAF) — بلا إعادة بناء البطاقة
+     بكل حركة إصبع، وهاد اللي كان يخلي السحب يتلخبط. */
+  let base = null, baseKey = '', frameId = 0;
+
+  const cardKey = () => {
+    const src = source() || {};
+    return [s.tpl, s.bg, s.frame, s.font, s.title, s.sub, s.showName ? 1 : 0, s.name || '', src.ref || '', src.kind || '', src.text || ''].join('|');
+  };
+
+  const drawFrame = () => {
+    frameId = 0;
+    if (!base) return;
+    const ctx = pvC.getContext('2d');
+    const W = pvC.width, H = pvC.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(base, 0, 0, W, H);
+    s.stickers.forEach((it) => {
+      if (!it || !it.id) return;
+      const sz = Math.max(0.05, Math.min(1.2, it.sz || 0.3)) * W;
+      drawStickerOn(ctx, it.id, it.x * W, it.y * H, sz);
+    });
+    const cur = s.stickers[sel];
+    if (cur) {
+      const sz = Math.max(0.05, Math.min(1.2, cur.sz || 0.3)) * W;
+      const cx = cur.x * W, cy = cur.y * H;
+      ctx.save();
+      ctx.setLineDash([16, 11]);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(217,193,139,.95)';
+      ctx.strokeRect(cx - sz / 2, cy - sz / 2, sz, sz);
+      ctx.restore();
+    }
+  };
+
+  const schedule = () => { if (!frameId) frameId = requestAnimationFrame(drawFrame); };
+
   const paint = () => {
-    const src = source();
+    const key = cardKey();
+    if (base && key === baseKey) return schedule();
     const token = ++paintToken;
-    drawCard(src, s).then((c) => {
+    baseKey = key;
+    drawCard(source(), s, { skipStickers: true }).then((c) => {
       if (token !== paintToken) return;
-      const ctx = pvC.getContext('2d');
-      ctx.clearRect(0, 0, pvC.width, pvC.height);
-      ctx.drawImage(c, 0, 0, pvC.width, pvC.height);
-      const cur = s.stickers[sel];
-      if (cur) {
-        const sz = Math.max(0.05, Math.min(1.2, cur.sz || 0.3)) * pvC.width;
-        const cx = cur.x * pvC.width, cy = cur.y * pvC.height;
-        ctx.save();
-        ctx.setLineDash([16, 11]);
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = 'rgba(217,193,139,.95)';
-        ctx.strokeRect(cx - sz / 2, cy - sz / 2, sz, sz);
-        ctx.restore();
-      }
+      base = c;
+      schedule();
     }).catch(() => { });
   };
 
@@ -325,9 +352,13 @@ export async function render(root, state, save) {
     return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
   };
   const hitAt = (pt) => {
+    /* منطقة اللمس أوسع من شكل الستكر بـ٢٨ بكسل من كل جهة — الستكر الصغير
+       صعب يمسك بإيد، وهالهامة بتخلي مسكه سهل بلا ما يتحرك غلط */
+    const w = pvC.getBoundingClientRect().width || pvC.width;
+    const pad = 28 / w;
     for (let i = s.stickers.length - 1; i >= 0; i--) {
       const it = s.stickers[i];
-      const h = szOf(it) / 2;
+      const h = szOf(it) / 2 + pad;
       if (Math.abs(pt.x - it.x) <= h && Math.abs(pt.y - it.y) <= h * AR) return i;
     }
     return -1;
@@ -502,7 +533,7 @@ export async function render(root, state, save) {
 }
 
 /* ---------- الرسم على كانفس: ١٠٨٠×١٣٥٠ ---------- */
-async function drawCard(src, s) {
+async function drawCard(src, s, opt = {}) {
   const W = 1080, H = 1350;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -678,7 +709,7 @@ async function drawCard(src, s) {
   }
 
   /* الستكرات فوق النص — نفس مكانها وحجمها اللي شفتها بالمعاينة */
-  if (Array.isArray(s.stickers)) {
+  if (!opt.skipStickers && Array.isArray(s.stickers)) {
     s.stickers.forEach((it) => {
       if (!it || !it.id) return;
       const sz = Math.max(0.05, Math.min(1.2, it.sz || 0.3)) * W;
