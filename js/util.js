@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.1';
+export const BUILD = 'shampro-v1.6.2';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -75,6 +75,7 @@ export const DEFAULTS = {
   method: 'Diyanet',
   methodMode: 'auto',
   adhan: { voice: 'makkah', length: 'full' },
+  alerts: { preMinutes: 30, pre: {}, at: {}, preTone: {}, atTone: {} },
   theme: 'emerald',
   notifications: { enabled: false, prayers: true, adhkar: true, wird: true, organizer: true },
   quran: { last: null, bookmarks: [], font: 25 },

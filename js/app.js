@@ -462,6 +462,123 @@ const playPreview = (src) => {
 };
 
 
+/* ---------- تنبيهات الصلاة: قبل الوقت وعنده، لكل صلاة مفتاحها ونغمتها ---------- */
+const ALERT_PRAYERS = [['fajr', 'الفجر'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
+const PRE_PRESETS = [5, 10, 15, 20, 30];
+
+const alertsState = () => {
+  state.alerts = Object.assign({ preMinutes: 30, pre: {}, at: {}, preTone: {}, atTone: {} }, state.alerts || {});
+  return state.alerts;
+};
+const alertOn = (grp, key) => {
+  const a = alertsState();
+  const v = a[grp][key];
+  return v === undefined ? grp === 'at' : !!v;
+};
+const toneOf = (grp, key) => {
+  const a = alertsState();
+  return a[grp + 'Tone'][key] || `${state.adhan.voice || ADHAN_VOICES[0].id}:${state.adhan.length === 'short' ? 'short' : 'full'}`;
+};
+const toneLabel = (t) => { const id = String(t).split(':')[0]; return String(t).endsWith(':short') ? SHORT_LABEL + ' · ' + voiceOf(id).name : voiceOf(id).name; };
+/* بنقرأ حالة التنبيهات من التطبيق أول ما تفتح الشاشة، عشان الشاشتين ما يختلفوا */
+const pullAlerts = () => {
+  try {
+    if (window.ShamNative && typeof window.ShamNative.getPrayerAlerts === 'function') {
+      const n = JSON.parse(window.ShamNative.getPrayerAlerts() || '{}');
+      const a = alertsState();
+      if (n.preMinutes) a.preMinutes = n.preMinutes;
+      ['pre', 'at', 'preTone', 'atTone'].forEach((g) => { if (n[g]) a[g] = Object.assign(a[g] || {}, n[g]); });
+      save();
+    }
+  } catch (e) { /* bridge optional */ }
+};
+
+const pushAlerts = () => {
+  try {
+    if (window.ShamNative && typeof window.ShamNative.setPrayerAlerts === 'function') {
+      window.ShamNative.setPrayerAlerts(JSON.stringify(alertsState()));
+    }
+  } catch (e) { /* bridge optional */ }
+};
+
+function renderAlerts() {
+  const a = alertsState();
+  const row = (grp, key, name) => `
+    <div class="row alert-row" data-g="${grp}" data-k="${key}">
+      <span class="txt"><b>${name}</b>
+        <small class="${grp === 'at' ? 'gold' : ''}" data-tone="${grp}:${key}">${grp === 'pre' ? 'قبل ' + toAr(a.preMinutes) + ' دقيقة · ' : ''}${toneLabel(toneOf(grp, key))}${grp === 'at' ? ' · تغيير النغمة' : ''}</small>
+      </span>
+      <span class="alert-sw ${alertOn(grp, key) ? 'on' : ''}" data-sw="${grp}:${key}"><i></i></span>
+    </div>`;
+
+  view().innerHTML = `
+    <div class="page-head">
+      <a class="back" href="#/more">${icon('chevron', 18)}</a>
+      <div><h1>تنبيهات الصلاة</h1><div class="sub">تنبيه قبل كل وقت، وتنبيه عنده</div></div>
+    </div>
+    <div class="page stack">
+      <div class="frame">
+        <div class="alert-head">
+          <b>تنبيهات ما قبل الأوقات</b>
+          <button class="chip" id="preChip">قبل ${toAr(a.preMinutes)} دقيقة</button>
+        </div>
+        ${ALERT_PRAYERS.map(([k, n]) => row('pre', k, n)).join('')}
+      </div>
+      <div class="frame">
+        <div class="alert-head"><b>تنبيهات حين الأوقات</b><span class="chip">الأذان</span></div>
+        ${ALERT_PRAYERS.map(([k, n]) => row('at', k, n)).join('')}
+      </div>
+      <div class="small muted" style="text-align:center;padding:2px 0 6px">الشروق مش صلاة — ما إله تنبيه</div>
+    </div>`;
+
+  decorateFrames(view());
+
+  $$('.alert-sw', view()).forEach((el) => el.addEventListener('click', () => {
+    const [grp, key] = el.dataset.sw.split(':');
+    const a2 = alertsState();
+    const next = !alertOn(grp, key);
+    a2[grp][key] = next;
+    el.classList.toggle('on', next);
+    save();
+    pushAlerts();
+  }));
+
+  $$('[data-tone]', view()).forEach((el) => el.addEventListener('click', () => {
+    const [grp, key] = el.dataset.tone.split(':');
+    openTonePicker(grp, key);
+  }));
+
+  $('#preChip').addEventListener('click', () => {
+    const a2 = alertsState();
+    const i = PRE_PRESETS.indexOf(a2.preMinutes);
+    a2.preMinutes = PRE_PRESETS[(i + 1) % PRE_PRESETS.length];
+    save();
+    pushAlerts();
+    renderAlerts();
+  });
+}
+
+function openTonePicker(grp, key) {
+  const cur = toneOf(grp, key);
+  const items = ADHAN_VOICES.map((v) => ({ v: v.id + ':full', label: v.name }))
+    .concat(ADHAN_VOICES.map((v) => ({ v: v.id + ':short', label: SHORT_LABEL + ' · ' + v.name })));
+  openSheet(grp === 'at' ? 'نغمة وقت الصلاة' : 'نغمة ما قبل الصلاة', items.map((it) => `
+    <div class="opt ${it.v === cur ? 'on' : ''}" data-v="${it.v}" style="width:100%">
+      <span class="check">${icon('check', 16)}</span>
+      <span style="flex:1;text-align:right"><b>${it.label}</b></span>
+    </div>`).join(''), (sheet, close) => {
+    $$('.opt[data-v]', sheet).forEach((el) => el.addEventListener('click', () => {
+      const a2 = alertsState();
+      a2[grp + 'Tone'][key] = el.dataset.v;
+      save();
+      pushAlerts();
+      close();
+      renderAlerts();
+      toast(`النغمة: ${toneLabel(el.dataset.v)}`);
+    }));
+  });
+}
+
 function renderMore() {
   const loc = state.location;
   view().innerHTML = `
@@ -480,6 +597,7 @@ function renderMore() {
       <div class="section-title">الإعدادات</div>
       <button class="row" id="locRow"><span class="ico">${icon('pin', 20)}</span><span class="txt"><b>تحديد موقعك</b><small>${loc.city}${loc.country ? ' — ' + loc.country : ''}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="methodRow"><span class="ico">${icon('sun', 20)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${methodLabel()}${state.methodMode === 'manual' ? '' : ' · تلقائي حسب البلد'}</small></span><span class="val">${icon('chevron', 18)}</span></button>
+      <a class="row" href="#/alerts" id="alertsRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>تنبيهات الصلاة</b><small>قبل كل وقت، وعند كل وقت — لكل صلاة نغمتها</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/notifications" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>${state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       ${(typeof window !== 'undefined' && window.ShamNative && typeof window.ShamNative.openSettings === 'function') ? `<button class="row" id="adhanRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>إعدادات الأذان</b><small>الصوت والاختبار والتشغيل في الخلفية</small></span><span class="val">${icon('chevron', 18)}</span></button>` : ''}
       <button class="row" id="adhanSoundRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>صوت الأذان</b><small>${adhanLabel()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
@@ -1035,6 +1153,10 @@ async function route() {
     } else if (section === 'notifications') {
       setTab('more');
       renderNotifications();
+    } else if (section === 'alerts') {
+      setTab('more');
+      pullAlerts();
+      renderAlerts();
     } else if (section === 'qibla') {
       setTab('qibla');
       Qibla.render(view(), state);

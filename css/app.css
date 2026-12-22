@@ -1023,3 +1023,17 @@ svg { display: block; }
   display: grid; place-items: center;
   flex: 0 0 auto;
 }
+
+/* ---------- تنبيهات الصلاة ---------- */
+.alert-head { display:flex; align-items:center; justify-content:space-between; padding:12px 14px 6px; }
+.alert-head b { font-size:13.5px; color: var(--gold); }
+.alert-head .chip { font-size:11.5px; padding:5px 12px; }
+.alert-row { align-items:center; }
+.alert-row .txt small { display:block; margin-top:3px; font-size:11.5px; color: var(--muted); }
+.alert-row .txt small.gold { color: var(--gold); }
+.alert-sw { width:44px; height:25px; border-radius:999px; background: rgba(255,255,255,.12);
+  position:relative; flex:0 0 auto; transition: background .18s ease; }
+.alert-sw i { position:absolute; top:3px; right:3px; width:19px; height:19px; border-radius:50%;
+  background:#EDE6D6; transition: all .18s ease; }
+.alert-sw.on { background: rgba(217,193,139,.85); }
+.alert-sw.on i { right:auto; left:3px; background:#102D28; }
