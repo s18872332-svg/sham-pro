@@ -723,8 +723,6 @@ function renderMore() {
     </div>
     <div class="page">
       <div class="section-title">العبادة</div>
-      <a class="row" href="#/quran"><span class="ico badge">${icon('book', 17)}</span><span class="txt"><b>المصحف الشريف</b><small>١١٤ سورة · النص العثماني</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/adhkar"><span class="ico badge">${icon('beads', 17)}</span><span class="txt"><b>الأذكار</b><small>صباح · مساء · بعد الصلاة</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/quran/wird"><span class="ico badge">${icon('star', 17)}</span><span class="txt"><b>رحلتي مع القرآن</b><small>${toAr(Wird.valueFor(state))} من ${toAr(state.wird.goal.value)} ${state.wird.goal.type === 'minutes' ? 'دقيقة' : 'آية'} اليوم</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/quiz"><span class="ico badge">${icon('target', 17)}</span><span class="txt"><b>المسابقات</b><small>ستة أبواب · أسئلة وأجوبة</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/fasting"><span class="ico badge">${icon('crescent', 17)}</span><span class="txt"><b>تقويم الصيام</b><small>الاثنين والخميس · الأيام البيض · القضاء</small></span><span class="val">${icon('chevron', 18)}</span></a>
@@ -732,7 +730,6 @@ function renderMore() {
       <a class="row" href="#/studio"><span class="ico badge">${icon('card', 17)}</span><span class="txt"><b>استوديو البطاقات</b><small>آية أو دعاء — بخطّك ولونك</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/ramadan"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>وضع رمضان</b><small>${Ramadan.isRamadan() ? 'مفعّل — اليوم ' + toAr(Fasting.hijri().d) + ' من رمضان' : 'العدّاد والخطة والاستعداد'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/organizer"><span class="ico badge">${icon('bookmarks', 17)}</span><span class="txt"><b>المنظم</b><small>${state.organizer.items.length ? toAr(state.organizer.items.filter((i) => !i.done).length) + ' عنصر قادم' : 'ملاحظات ومواعيد وتذكيرات'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/qibla"><span class="ico badge">${icon('compass', 17)}</span><span class="txt"><b>القبلة</b><small>${toAr(Math.round(Prayer.qiblaBearing(loc.lat, loc.lng)))}° من الشمال</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="goalsRow"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
       <div class="section-title">الإعدادات</div>
