@@ -602,6 +602,121 @@ function openTonePicker(grp, key) {
   });
 }
 
+
+/* ------------------------------------------------------------------ */
+/* keep the adhan working — device permissions                          */
+/* ------------------------------------------------------------------ */
+function bridges() {
+  try { return [window.ShamPro, window.ShamNative].filter((x) => x && typeof x === 'object'); } catch (e) { return []; }
+}
+
+function nativeCall(name, ...args) {
+  for (const S of bridges()) {
+    if (typeof S[name] !== 'function') continue;
+    try { return S[name](...args); } catch (e) { return false; }
+  }
+  return undefined;
+}
+
+/* كل الحالات بنداء واحد: permissionState() بترجّع JSON */
+function permissionState() {
+  const raw = nativeCall('permissionState');
+  if (typeof raw === 'string') {
+    try { const o = JSON.parse(raw); if (o && typeof o === 'object') return o; } catch (e) { /* ignore */ }
+  }
+  if (raw && typeof raw === 'object') return raw;
+  return null;
+}
+
+const KEEP_TOUCHED = {};   // التشغيل التلقائي ما بينفع نتحقق منه — بنعلّمه إنه انفتح
+
+function keepRows() {
+  const ps = permissionState();
+  const flag = (key, getter) => (ps && typeof ps[key] === 'boolean' ? ps[key] : nativeCall(getter) === true);
+  return [
+    { id: 'notif', title: 'الإشعارات', sub: 'بدونها ما يطلع أي تنبيه',
+      done: flag('notif', 'notifGranted'), act: 'requestNotifPermission', actLabel: 'تفعيل' },
+    { id: 'exact', title: 'التنبيه الدقيق', sub: 'يخلّي الأذان يضرب بالوقت بالضبط',
+      done: flag('exact', 'exactAlarmGranted'), act: 'openExactAlarmSettings', actLabel: 'تفعيل' },
+    { id: 'battery', title: 'البطارية بلا قيود', sub: 'عشان النظام ما يوقف التطبيق بالخلفية',
+      done: flag('battery', 'batteryUnrestricted'), act: 'requestIgnoreBatteryOptimizations', actLabel: 'تفعيل' },
+    { id: 'autostart', title: 'التشغيل التلقائي', sub: 'شاشة الشركة — تختلف من جوال لجوال',
+      done: false, act: 'openAutostartSettings', actLabel: 'افتح الإعدادات', manual: true },
+    { id: 'overlay', title: 'الظهور فوق التطبيقات', sub: 'التطبيق ما بيستعمله — مش مطلوب',
+      done: flag('overlay', 'overlayGranted'), act: 'openOverlaySettings', actLabel: 'فتح', optional: true },
+  ];
+}
+
+function hasMethod(name) {
+  return bridges().some((S) => { try { return typeof S[name] === 'function'; } catch (e) { return false; } });
+}
+
+function renderKeepAdhan() {
+  syncNotifEnabled();
+  const app = inApp();
+  const supported = nativeCall('autostartSupported');
+  const autostartOk = supported !== false;
+
+  const rowHtml = (it, i) => {
+    let right;
+    if (it.optional && !it.done) {
+      right = `<span class="guide-state muted-state">غير ضروري</span>`;
+    } else if (it.done) {
+      right = `<span class="guide-state">${icon('check', 15)} مفعّل</span>`;
+    } else if (it.manual && KEEP_TOUCHED[it.id]) {
+      right = `<span class="guide-state">${icon('check', 15)} انفتحت</span>`;
+    } else if (it.id === 'autostart' && !autostartOk) {
+      right = `<span class="guide-state muted-state">جهازك ما فيه هالشاشة</span>`;
+    } else if (!app) {
+      right = `<span class="guide-state muted-state">داخل التطبيق</span>`;
+    } else if (hasMethod(it.act)) {
+      right = `<button class="guide-btn" data-act="${it.id}">${it.actLabel}</button>`;
+    } else {
+      right = `<span class="guide-state muted-state">مو متاح</span>`;
+    }
+    return `
+      <div class="row guide-row ${it.done ? 'done' : ''} ${it.optional ? 'opt' : ''}">
+        <span class="guide-num">${toAr(i + 1)}</span>
+        <span class="txt"><b>${it.title}</b><small>${it.sub}</small></span>
+        ${right}
+      </div>`;
+  };
+
+  view().innerHTML = `
+    <div class="page-head">
+      <a class="icon-btn" href="#/more" aria-label="رجوع">${icon('back', 20)}</a>
+      <div><h1>خلي الأذان يشتغل دايماً</h1><div class="sub">أربع خطوات على جهازك</div></div>
+    </div>
+    <div class="page">
+      <div class="frame" style="padding:14px 15px;margin-bottom:14px">
+        <div class="small" style="line-height:1.9">الأذان يطلع من جوالك نفسه، وبعض الجوالات توقف التطبيقات بالخلفية — فعّل الأربعة وخلّص.</div>
+      </div>
+      ${keepRows().map((it, i) => rowHtml(it, i)).join('')}
+      ${app ? '' : `<div class="center small muted" style="margin-top:16px">هالإعدادات تنفتح من تطبيق أندرويد على جوالك.</div>`}
+      <div class="center small muted" style="margin-top:14px">بعد ما ترجع من أي شاشة، الحالة بتتحدّث لحالها.</div>
+    </div>`;
+
+  decorateFrames(view());
+
+  $$('.guide-btn', view()).forEach((b) => b.addEventListener('click', () => {
+    const it = keepRows().find((x) => x.id === b.dataset.act);
+    if (!it) return;
+    const r = nativeCall(it.act);
+    if (it.manual) KEEP_TOUCHED[it.id] = true;
+    if (r === false && it.manual) toast('ما قدرنا نفتح الشاشة — افتحها يدويًا من إعدادات النظام');
+    setTimeout(() => renderKeepAdhan(), 500);
+  }));
+}
+
+function refreshKeepAdhan() {
+  if (location.hash.replace(/^#\/?/, '').split('/')[0] === 'keep-adhan') renderKeepAdhan();
+}
+window.ShamProNative = window.ShamProNative || {};
+window.ShamProNative.onResume = refreshKeepAdhan;
+window.shamproRefreshPermissions = refreshKeepAdhan;
+document.addEventListener('shampro:resume', refreshKeepAdhan);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshKeepAdhan(); });
+
 function renderMore() {
   const loc = state.location;
   view().innerHTML = `
@@ -626,6 +741,7 @@ function renderMore() {
       <button class="row" id="methodRow"><span class="ico">${icon('sun', 20)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${methodLabel()}${state.methodMode === 'manual' ? '' : ' · تلقائي حسب البلد'}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <a class="row" href="#/alerts" id="alertsRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>تنبيهات الصلاة</b><small>قبل كل وقت، وعند كل وقت — لكل صلاة نغمتها</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/notifications" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>${inApp() ? 'تنبيهات الجهاز · ' + adhanLabel() : state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/keep-adhan" id="keepRow"><span class="ico">${icon('battery', 20)}</span><span class="txt"><b>خلي الأذان يشتغل دايماً</b><small>الإشعارات · التنبيه الدقيق · البطارية</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="adhanSoundRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>صوت الأذان</b><small>${adhanLabel()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="themeRow"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>المظهر</b><small>${themeName()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
@@ -943,13 +1059,27 @@ const themeName = () => (THEMES.find((t) => t.id === (state.theme === 'emerald' 
 /* ------------------------------------------------------------------ */
 /* notifications screen                                                */
 /* ------------------------------------------------------------------ */
-const inApp = () => typeof window !== 'undefined' && !!window.ShamNative;
+const inApp = () => typeof window !== 'undefined' && bridges().length > 0;
+
+/* داخل التطبيق ما بقي مفتاح تاني للتنبيهات — إذن النظام هو المفتاح، فمنزامن العلم معه */
+function syncNotifEnabled() {
+  if (!inApp()) return;
+  const ps = permissionState();
+  const granted = ps && typeof ps.notif === 'boolean' ? ps.notif : nativeCall('notifGranted') === true;
+  if (granted && state.notifications.enabled !== true) {
+    state.notifications.enabled = true;
+    save();
+    document.dispatchEvent(new CustomEvent('shampro:settings', { detail: { name: 'enabled', on: true } }));
+  }
+}
 
 function notifState() {
   if (inApp()) {
-    return state.notifications.enabled
+    const ps = permissionState();
+    const granted = ps && typeof ps.notif === 'boolean' ? ps.notif : nativeCall('notifGranted') === true;
+    return granted && state.notifications.enabled
       ? { key: 'device', title: 'مفعّلة على جهازك', sub: 'تنبيهات محلية — تصل حتى والتطبيق مغلق' }
-      : { key: 'off', title: 'متوقفة', sub: 'فعّلها لتصلك تنبيهات الصلاة والأذكار' };
+      : { key: 'off', title: 'متوقفة', sub: 'فعّلها من «خلي الأذان يشتغل دايماً»' };
   }
   if (state.device && state.device.token) {
     return { key: 'device', title: 'مفعّلة عبر التطبيق', sub: 'تصل حتى والتطبيق مغلق' };
@@ -964,6 +1094,7 @@ function notifState() {
 }
 
 function renderNotifications() {
+  syncNotifEnabled();
   const st = notifState();
   const t = timesFor(new Date());
   const flags = [
@@ -987,8 +1118,6 @@ function renderNotifications() {
         </div>
       </div>
 
-      ${st.key === 'off' && inApp() ? `<button class="btn" id="enableLocal" style="width:100%;margin:12px 0 4px">${icon('bell', 18)} تفعيل التنبيهات</button>` : ''}
-      ${st.key === 'device' && inApp() ? `<button class="btn" id="disableLocal" style="width:100%;margin:12px 0 4px">إيقاف التنبيهات</button>` : ''}
       ${st.key === 'off' && !inApp() ? `<button class="btn" id="enableBrowser" style="width:100%;margin:12px 0 4px">${icon('bell', 18)} تفعيل في المتصفح</button>` : ''}
       ${st.key === 'browser' ? `<button class="btn" id="disableBrowser" style="width:100%;margin:12px 0 4px">إيقاف تنبيهات المتصفح</button>` : ''}
 
@@ -1006,15 +1135,6 @@ function renderNotifications() {
           <div class="t">${icon(PRAYER_ICON[k], 17)}<span>${Prayer.PRAYER_NAMES[k]}</span><b>${fmtClock(t[k])}</b></div>`).join('')}
       </div>
 
-      <div class="section-title">الجهاز</div>
-      <div class="row" style="cursor:default">
-        <span class="ico">${icon('bell', 20)}</span>
-        <span class="txt"><b>${inApp() ? 'تنبيهات الجهاز' : state.device.token ? 'متصل بتطبيق أندرويد' : 'لم يُربط تطبيق بعد'}</b>
-        <small>${inApp() ? 'تُجدول على جهازك — بلا إنترنت وبلا حساب' : state.device.token ? 'تسجيل الجهاز محفوظ — التنبيهات تصل عبر التطبيق' : 'ثبّت التطبيق لتصلك التنبيهات والتطبيق مغلق'}</small></span>
-      </div>
-      <div class="center small muted" style="margin-top:16px">
-        ${inApp() ? 'التنبيهات محلية على جهازك. لو منع النظام التطبيق من العمل في الخلفية، قد يتأخر التنبيه.' : 'بدون تطبيق، تعمل التنبيهات والتطبيق مفتوح فقط.<br>هذا حدّ المتصفح، وليس إعدادًا يمكن تغييره.'}
-      </div>
     </div>`;
 
   decorateFrames(view());
@@ -1024,23 +1144,6 @@ function renderNotifications() {
     const ok = await enableNotifications();
     if (ok) renderNotifications();
   });
-  const enableLocalBtn = $('#enableLocal');
-  if (enableLocalBtn) enableLocalBtn.addEventListener('click', () => {
-    state.notifications.enabled = true;
-    save();
-    renderNotifications();
-    document.dispatchEvent(new CustomEvent('shampro:settings', { detail: { name: 'enabled', on: true } }));
-    toast('تم تفعيل التنبيهات');
-  });
-  const disableLocalBtn = $('#disableLocal');
-  if (disableLocalBtn) disableLocalBtn.addEventListener('click', () => {
-    state.notifications.enabled = false;
-    save();
-    clearTimeout(window.__notifTimer);
-    renderNotifications();
-    document.dispatchEvent(new CustomEvent('shampro:settings', { detail: { name: 'enabled', on: false } }));
-  });
-
   const disableBtn = $('#disableBrowser');
   if (disableBtn) disableBtn.addEventListener('click', () => {
     state.notifications.enabled = false;
@@ -1223,6 +1326,9 @@ async function route() {
       setTab('more');
       Fasting.setPrayerSource(timesFor);
       Fasting.render(view(), state, save);
+    } else if (section === 'keep-adhan') {
+      setTab('more');
+      renderKeepAdhan();
     } else if (section === 'more') {
       setTab('more');
       renderMore();

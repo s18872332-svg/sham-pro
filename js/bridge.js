@@ -101,7 +101,12 @@ export function initBridge(state, save, timesFor) {
     },
   };
 
-  window.ShamPro = api;
+  /* الجسر الأصلي قد يكون مسجّلًا على window.ShamPro — نضيف واجهتنا فوقه بدل ما نمسحه */
+  if (window.ShamPro && typeof window.ShamPro === 'object') {
+    Object.keys(api).forEach((k) => { try { window.ShamPro[k] = api[k]; } catch (e) { /* native object */ } });
+  } else {
+    window.ShamPro = api;
+  }
   window.dispatchEvent(new CustomEvent('shampro:ready', { detail: { version: 1 } }));
   document.dispatchEvent(new CustomEvent('shampro:ready', { detail: { version: 1 } }));
   return api;

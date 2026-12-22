@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.17';
+export const BUILD = 'shampro-v1.6.18';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -160,6 +160,7 @@ export const ICONS = {
   target: S('<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="3.4"/><path d="M12 1.6v2.4M12 20v2.4M1.6 12h2.4M20 12h2.4"/>'),
   star: S('<path d="M12 3.6l2.2 4.9 5.3.5-4 3.6 1.1 5.3-4.6-2.7-4.6 2.7L8.5 12.6l-4-3.6 5.3-.5z"/>'),
   download: S('<path d="M12 4v10M8 11l4 4 4-4"/><path d="M5 19h14"/>'),
+  battery: S('<rect x="2.6" y="7.4" width="15.2" height="9.2" rx="2.6"/><path d="M21.2 10.4v3.2"/><path d="M10.6 9.4l-2.2 4.1h2.9l-1.1 3.4 3.3-4.6h-2.7l1-2.9z"/>'),
   info: S('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.4"/>'),
 };
 
