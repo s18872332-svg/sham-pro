@@ -47,7 +47,9 @@ export function initBridge(state, save, timesFor) {
       today: PRAYERS.map((k) => prayerRow(t, k)),
       /* غدًا كاملًا وبنفس الشكل، حتى تُبنى تنبيهات الغد من نفس المصدر (جدول ديانت للمدن التركية) */
       tomorrow: PRAYERS.map((k) => prayerRow(t2, k)),
-      adhkar: { morningAfterFajrMin: 45, eveningAfterAsrMin: 30 },
+      /* أذكار المساء: ساعة ثابتة (٢١:٠٠) — eveningAfterAsrMin بقي للتوافق فقط،
+         واللي بيقرأ الإعدادات لازم يستعمل eveningHour/eveningMinute. */
+      adhkar: { morningAfterFajrMin: 45, eveningHour: 21, eveningMinute: 0, eveningMode: 'fixed', eveningAfterAsrMin: 30 },
       wird: { hour: 21, minute: 0 },
     };
   };

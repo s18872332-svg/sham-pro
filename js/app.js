@@ -981,7 +981,7 @@ function renderNotifications() {
   const t = timesFor(new Date());
   const flags = [
     ['prayers', 'تنبيهات الصلاة', 'عند دخول وقت كل صلاة'],
-    ['adhkar', 'تذكير الأذكار', 'بعد الفجر بـ٤٥ د وبعد العصر بـ٣٠ د'],
+    ['adhkar', 'تذكير الأذكار', 'الصباح بعد الفجر بـ٤٥ د · المساء الساعة ٩'],
     ['wird', 'تذكير الورد', 'يوميًا الساعة ٩ مساءً'],
     ['organizer', 'تذكيرات المنظم', 'المواعيد والملاحظات التي تضع لها وقتًا'],
   ];
@@ -1068,6 +1068,9 @@ async function enableNotifications() {
   return true;
 }
 
+/* ساعة تذكير أذكار المساء — ثابتة كل يوم (٩ مساءً) */
+const EVENING_ADHKAR_HOUR = 21;
+
 function buildReminderEvents() {
   const out = [];
   const now = new Date();
@@ -1088,9 +1091,8 @@ function buildReminderEvents() {
     if (t.fajr != null) {
       out.push({ key: `adhkar-morning-${dk}`, at: dateAtHours(day, t.fajr + 0.75), title: 'أذكار الصباح', body: 'ابدأ يومك بذكر الله', kind: 'adhkar' });
     }
-    if (t.asr != null) {
-      out.push({ key: `adhkar-evening-${dk}`, at: dateAtHours(day, t.asr + 0.5), title: 'أذكار المساء', body: 'أذكار المساء بانتظارك', kind: 'adhkar' });
-    }
+    /* أذكار المساء: ساعة ٩ مساءً بالتوقيت المحلي، كل يوم — مو مرتبطة بالعصر ولا بالمغرب */
+    out.push({ key: `adhkar-evening-${dk}`, at: dateAtHours(day, EVENING_ADHKAR_HOUR), title: 'أذكار المساء', body: 'أذكار المساء بانتظارك', kind: 'adhkar' });
     out.push({ key: `wird-${dk}`, at: dateAtHours(day, 21), title: 'ورد القرآن', body: 'لم تقرأ وردك اليوم بعد', kind: 'wird' });
     /* السحور والإفطار: بترن على أيام الصيام — الاثنين والخميس، الأيام البيض، رمضان، وأي يوم معلّم بالسجل */
     const fs = state.fasting || {};
