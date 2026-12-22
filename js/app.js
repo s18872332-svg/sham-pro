@@ -7,6 +7,9 @@ import * as Qibla from './qibla.js';
 import * as Wird from './wird.js';
 import * as Diyanet from './diyanet.js';
 import * as Organizer from './organizer.js';
+import * as Fasting from './fasting.js';
+import * as Studio from './studio.js';
+import * as Ramadan from './ramadan.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring,
@@ -609,6 +612,9 @@ function renderMore() {
       <a class="row" href="#/quran"><span class="ico">${icon('book', 20)}</span><span class="txt"><b>المصحف الشريف</b><small>١١٤ سورة · النص العثماني</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/adhkar"><span class="ico">${icon('beads', 20)}</span><span class="txt"><b>الأذكار</b><small>صباح · مساء · بعد الصلاة</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/quran/wird"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>وردي</b><small>${toAr(Wird.valueFor(state))} من ${toAr(state.wird.goal.value)} ${state.wird.goal.type === 'minutes' ? 'دقيقة' : 'آية'} اليوم</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/fasting"><span class="ico">${icon('crescent', 20)}</span><span class="txt"><b>تقويم الصيام</b><small>الاثنين والخميس · الأيام البيض · القضاء</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/studio"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>استوديو البطاقات</b><small>آية أو دعاء — بخطّك ولونك</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/ramadan"><span class="ico">${icon('crescent', 20)}</span><span class="txt"><b>وضع رمضان</b><small>${Ramadan.isRamadan() ? 'مفعّل — اليوم ' + toAr(Fasting.hijri().d) + ' من رمضان' : 'العدّاد والخطة والاستعداد'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/organizer"><span class="ico">${icon('bookmarks', 20)}</span><span class="txt"><b>المنظم</b><small>${state.organizer.items.length ? toAr(state.organizer.items.filter((i) => !i.done).length) + ' عنصر قادم' : 'ملاحظات ومواعيد وتذكيرات'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/qibla"><span class="ico">${icon('compass', 20)}</span><span class="txt"><b>القبلة</b><small>${toAr(Math.round(Prayer.qiblaBearing(loc.lat, loc.lng)))}° من الشمال</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="goalsRow"><span class="ico">${icon('target', 20)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
@@ -1084,6 +1090,16 @@ function buildReminderEvents() {
       out.push({ key: `adhkar-evening-${dk}`, at: dateAtHours(day, t.asr + 0.5), title: 'أذكار المساء', body: 'أذكار المساء بانتظارك', kind: 'adhkar' });
     }
     out.push({ key: `wird-${dk}`, at: dateAtHours(day, 21), title: 'ورد القرآن', body: 'لم تقرأ وردك اليوم بعد', kind: 'wird' });
+    /* السحور والإفطار: بترن على أيام الصيام — الاثنين والخميس، الأيام البيض، رمضان، وأي يوم معلّم بالسجل */
+    const fs = state.fasting || {};
+    const fh = Fasting.hijri(day);
+    const fastDay = fh.m === 9 || day.getDay() === 1 || day.getDay() === 4 || (fh.d >= 13 && fh.d <= 15) || (fs.days && fs.days[dk]);
+    if (fastDay && fs.suhoor !== false && t.fajr != null) {
+      out.push({ key: `suhoor-${dk}`, at: dateAtHours(day, t.fajr - 45 / 60), title: 'السحور', body: `قبل الفجر ٤٥ دقيقة — الفجر ${fmtClock(t.fajr)}`, kind: 'fasting' });
+    }
+    if (fastDay && fs.iftar !== false && t.maghrib != null) {
+      out.push({ key: `iftar-${dk}`, at: dateAtHours(day, t.maghrib - 10 / 60), title: 'الإفطار', body: `قبل المغرب ١٠ دقائق — المغرب ${fmtClock(t.maghrib)}`, kind: 'fasting' });
+    }
   }
 
   for (const it of state.organizer.items) {
@@ -1183,6 +1199,16 @@ async function route() {
       setTab('adhkar');
       await Adhkar.ensure();
       Adhkar.render(view(), state, save, param || 'morning');
+    } else if (section === 'studio') {
+      setTab('more');
+      await Studio.render(view(), state, save);
+    } else if (section === 'ramadan') {
+      setTab('home');
+      Ramadan.render(view(), state, save, { timesFor });
+    } else if (section === 'fasting') {
+      setTab('more');
+      Fasting.setPrayerSource(timesFor);
+      Fasting.render(view(), state, save);
     } else if (section === 'more') {
       setTab('more');
       renderMore();

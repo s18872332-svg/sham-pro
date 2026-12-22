@@ -39,12 +39,18 @@ function dayOfYear(d = new Date()) {
   return Math.floor((d - start) / 86400000);
 }
 
-export function ayahOfDay() {
+export function poolAyah(i = 0) {
   if (!DATA) return null;
-  const [s, a] = AYAH_POOL[dayOfYear() % AYAH_POOL.length];
+  const n = AYAH_POOL.length;
+  const [s, a] = AYAH_POOL[((Math.round(i) % n) + n) % n];
   const surah = DATA.surahs[s - 1];
-  const text = surah.ayahs[a - 1];
-  return { surah: s, ayah: a, name: surah.name, text: stripBasmala(s, text) };
+  return { surah: s, ayah: a, name: surah.name, text: stripBasmala(s, surah.ayahs[a - 1]) };
+}
+
+export const poolSize = () => AYAH_POOL.length;
+
+export function ayahOfDay() {
+  return poolAyah(dayOfYear());
 }
 
 const norm = (t) => t.replace(/[\u064B-\u0652\u0670\u06D6-\u06ED\u0640]/g, '').replace(/\s+/g, ' ').trim();
