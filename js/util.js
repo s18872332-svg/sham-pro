@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.41';
+export const BUILD = 'shampro-v1.6.42';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -164,6 +164,7 @@ export const ICONS = {
   plus: S('<path d="M12 5v14M5 12h14"/>'),
   minus: S('<path d="M5 12h14"/>'),
   target: S('<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="3.4"/><path d="M12 1.6v2.4M12 20v2.4M1.6 12h2.4M20 12h2.4"/>'),
+  ayah: S('<path d="M5 4.6A1.6 1.6 0 0 1 6.6 3H19v18H6.6A1.6 1.6 0 0 1 5 19.4z"/><path d="M8.4 8.4h7.2M8.4 15.6h7.2"/><path d="M8.4 12h2.4M14 12h1.6"/>'),
   close: S('<path d="M6.6 6.6l10.8 10.8M17.4 6.6L6.6 17.4"/>'),
   lantern: S('<circle cx="12" cy="3.3" r="1.35"/><path d="M8.5 6.5h7l-1.1 2.1h-4.8z" fill="currentColor"/><path d="M9.4 8.6h5.2a1.1 1.1 0 0 1 1.1 1.1v5.4a1.1 1.1 0 0 1-1.1 1.1H9.4a1.1 1.1 0 0 1-1.1-1.1V9.7a1.1 1.1 0 0 1 1.1-1.1z"/><path d="M12 10.9c1 1 1.5 1.8 1.5 2.5a1.5 1.5 0 0 1-3 0c0-.7.5-1.5 1.5-2.5z"/><path d="M10.2 16.2h3.6l-.5 2.6h-2.6z" fill="currentColor"/><path d="M12 18.8v1.5"/>'),
   star: S('<path d="M12 3.6l2.2 4.9 5.3.5-4 3.6 1.1 5.3-4.6-2.7-4.6 2.7L8.5 12.6l-4-3.6 5.3-.5z"/>'),

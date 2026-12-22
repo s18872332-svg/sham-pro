@@ -1,0 +1,113 @@
+#shamAyah{--ink:#081814;--deep:#0C2420;--em:#123A32;--gold:#D9C18B;--gold2:#BFA469;--cream:#F5F2E9;--ok:#2E8B6F;--bad:#B4574A;
+position:fixed;inset:0;z-index:9000;background:radial-gradient(95% 55% at 50% 12%,#123A32 0%,#0C2420 46%,#081814 100%);
+font-family:Cairo,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;direction:rtl;color:var(--cream);
+-webkit-tap-highlight-color:transparent;overscroll-behavior:contain}
+#shamAyah *{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+#shamAyah.sa-hidden{display:none}
+#shamAyah .sa-scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:16px 18px calc(18px + env(safe-area-inset-bottom));animation:saIn .28s ease both}
+@keyframes saIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes saUp{from{transform:translateY(100%)}to{transform:none}}
+#shamAyah .sa-glow{position:absolute;left:50%;top:120px;width:340px;height:340px;transform:translateX(-50%);border-radius:50%;
+background:radial-gradient(circle,rgba(217,193,139,.16),rgba(217,193,139,0) 68%);pointer-events:none}
+#shamAyah .sa-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;position:relative}
+#shamAyah .sa-title{font-weight:800;font-size:16px;letter-spacing:.2px;color:var(--cream)}
+#shamAyah .sa-sub{font-size:11px;font-weight:500;color:rgba(245,242,233,.5);margin-top:3px}
+#shamAyah .sa-pts{display:flex;align-items:center;gap:6px;border:1px solid rgba(217,193,139,.4);background:rgba(217,193,139,.1);
+border-radius:999px;padding:7px 13px;color:var(--gold);font-weight:700;font-size:13px;flex:0 0 auto}
+#shamAyah .sa-pts i{font-style:normal;font-size:11px}
+#shamAyah .sa-prog{margin-top:14px}
+#shamAyah .sa-track{height:3px;border-radius:3px;background:rgba(245,242,233,.12);overflow:hidden}
+#shamAyah .sa-fill{height:100%;background:linear-gradient(90deg,var(--gold),#F5E7C4);border-radius:3px;transition:width .35s ease}
+#shamAyah .sa-plabel{display:flex;justify-content:space-between;font-size:10.5px;font-weight:600;color:rgba(245,242,233,.45);margin-top:6px}
+#shamAyah .sa-card{position:relative;margin:auto 0;border-radius:22px;padding:36px 20px;background:rgba(245,242,233,.055);
+border:1px solid rgba(217,193,139,.26);box-shadow:0 18px 44px rgba(0,0,0,.32);flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;min-height:0;max-height:none;margin-top:auto;margin-bottom:16px;flex:0 0 auto}
+#shamAyah .sa-card.sa-card-p{flex:0 0 auto;max-height:none;justify-content:flex-start;padding:14px 14px 16px;margin-top:14px;margin-bottom:0}
+#shamAyah .sa-scr.sa-p .sa-bank{margin-top:12px}
+#shamAyah .sa-scr.sa-p .sa-btn.sa-ghost{margin-top:14px;margin-bottom:auto}
+#shamAyah .sa-scr.sa-p .sa-card.sa-card-p{margin-top:auto}
+#shamAyah .sa-ref{text-align:center;font-size:10.5px;font-weight:700;letter-spacing:.8px;color:var(--gold);margin-bottom:10px}
+#shamAyah .sa-ayah{font-family:"Noto Naskh Arabic","Amiri Quran","Scheherazade New",serif;font-size:28px;line-height:1.95;text-align:center;color:#F7F4EC}
+#shamAyah .sa-slot{display:inline-block;min-width:62px;height:1.5em;line-height:1.5em;margin:0 4px;vertical-align:-.3em;border-radius:9px;
+border:1px dashed rgba(217,193,139,.55);background:rgba(217,193,139,.07);color:transparent}
+#shamAyah .sa-slot.sa-fillable{cursor:pointer}
+#shamAyah .sa-slot.sa-on{border-style:solid;background:rgba(217,193,139,.16);color:var(--cream);font-size:.85em;padding:0 6px;min-width:0}
+#shamAyah .sa-slot.sa-ok{border-color:rgba(46,139,111,.55);background:rgba(46,139,111,.16);color:#9BD8BC}
+#shamAyah .sa-slot.sa-bad{border-color:rgba(180,87,74,.9);background:rgba(180,87,74,.18);color:#E29A90}
+#shamAyah .sa-slot.sa-cor{border-color:rgba(217,193,139,.9);border-style:solid;background:rgba(217,193,139,.2);color:#F7E9C6;font-size:.85em;padding:0 6px;min-width:0;font-weight:700}
+#shamAyah .sa-wok{color:#9BD8BC;position:relative}
+#shamAyah .sa-wok:after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:2px;border-radius:2px;background:currentColor;opacity:.45}
+#shamAyah .sa-ros{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;
+border:1px solid rgba(217,193,139,.8);font-family:Cairo;font-weight:700;font-size:10.5px;color:var(--gold);vertical-align:-5px;margin-right:6px}
+#shamAyah .sa-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+#shamAyah .sa-opt{position:relative;height:72px;display:flex;align-items:center;justify-content:center;border-radius:16px;
+background:rgba(245,242,233,.07);border:1px solid rgba(217,193,139,.22);color:var(--cream);
+font-family:"Noto Naskh Arabic","Amiri Quran","Scheherazade New",serif;font-size:22px;cursor:pointer;transition:transform .12s ease,background .2s,border-color .2s}
+#shamAyah .sa-opt:active{transform:scale(.97)}
+#shamAyah .sa-opt.sa-used{opacity:.35;pointer-events:none}
+#shamAyah .sa-opt.sa-ok{border-color:rgba(46,139,111,.95);background:rgba(46,139,111,.24);color:#EAF6F0}
+#shamAyah .sa-opt.sa-bad{border-color:rgba(180,87,74,.95);background:rgba(180,87,74,.18);color:#F3C8C1;text-decoration:line-through}
+#shamAyah .sa-opt.sa-wide{grid-column:1/-1}
+#shamAyah .sa-helps{display:flex;gap:8px;margin-top:14px;margin-bottom:auto}
+#shamAyah .sa-help{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:14px;
+background:rgba(245,242,233,.05);border:1px solid rgba(217,193,139,.18);color:rgba(245,242,233,.8);font-size:10px;font-weight:700;cursor:pointer}
+#shamAyah .sa-help b{font-size:13px;color:var(--gold)}
+#shamAyah .sa-help.sa-off{opacity:.4;pointer-events:none}
+#shamAyah .sa-scr.sa-f{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+#shamAyah .sa-foot{position:absolute;left:18px;right:18px;bottom:calc(16px + env(safe-area-inset-bottom));margin:0;display:flex;align-items:center;justify-content:center;gap:14px;padding-top:14px;border-top:1px solid rgba(245,242,233,.09)}
+#shamAyah .sa-ico{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+background:rgba(245,242,233,.06);border:1px solid rgba(217,193,139,.22);color:var(--gold);cursor:pointer}
+#shamAyah .sa-ico svg{width:20px;height:20px}
+#shamAyah .sa-sheet{position:absolute;left:0;right:0;bottom:0;border-radius:26px 26px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));
+background:linear-gradient(180deg,#123A32,#0C2420);border-top:1px solid rgba(217,193,139,.35);box-shadow:0 -18px 50px rgba(0,0,0,.5);
+animation:saUp .32s cubic-bezier(.2,.8,.2,1) both}
+#shamAyah .sa-banner{display:flex;align-items:center;gap:11px}
+#shamAyah .sa-bic{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:16px}
+#shamAyah .sa-bt{font-weight:800;font-size:15px}
+#shamAyah .sa-bs{font-size:13px;color:rgba(245,242,233,.78);margin-top:4px;line-height:1.6}
+#shamAyah .sa-sheet.sa-bad .sa-bs{font-size:14px;color:#F7E9C6;font-weight:700}
+#shamAyah .sa-sheet.sa-bad .sa-bs b{color:#F5E7C4}
+#shamAyah .sa-ok .sa-bic{background:rgba(46,139,111,.25);color:#9BD8BC}
+#shamAyah .sa-bad .sa-bic{background:rgba(180,87,74,.25);color:#E29A90}
+#shamAyah .sa-taf{margin-top:10px;font-size:11.5px;line-height:1.8;color:rgba(245,242,233,.8);
+background:rgba(245,242,233,.05);border:1px solid rgba(217,193,139,.18);border-radius:14px;padding:9px 12px}
+#shamAyah .sa-taf b{display:block;font-size:9.5px;color:var(--gold);margin-bottom:3px;font-weight:700}
+#shamAyah .sa-btn{margin-top:12px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;
+font-weight:800;font-size:15px;background:linear-gradient(180deg,var(--gold),var(--gold2));color:#081814;cursor:pointer}
+#shamAyah .sa-btn.sa-ghost{background:rgba(245,242,233,.07);border:1px solid rgba(217,193,139,.3);color:var(--gold)}
+#shamAyah .sa-modes{display:flex;gap:7px;margin-top:14px}
+#shamAyah .sa-mode{flex:1;text-align:center;padding:9px 2px;border-radius:999px;font-size:10.5px;font-weight:700;
+border:1px solid rgba(217,193,139,.26);color:rgba(245,242,233,.6);cursor:pointer}
+#shamAyah .sa-mode.sa-on{background:var(--gold);border-color:var(--gold);color:#102D28}
+#shamAyah .sa-worlds{margin-top:12px;overflow:auto;flex:1;padding-bottom:6px}
+#shamAyah .sa-world{border-radius:18px;padding:11px 13px;margin-bottom:9px;background:rgba(245,242,233,.05);border:1px solid rgba(217,193,139,.18)}
+#shamAyah .sa-world.sa-lock{opacity:.55}
+#shamAyah .sa-wrow{display:flex;align-items:center;justify-content:space-between}
+#shamAyah .sa-wname{font-weight:700;font-size:12.5px}
+#shamAyah .sa-wsub{font-size:10px;color:rgba(245,242,233,.5);margin-top:2px}
+#shamAyah .sa-med{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+background:rgba(217,193,139,.12);border:1px solid rgba(217,193,139,.3);color:var(--gold);font-weight:800;font-size:14px}
+#shamAyah .sa-dots{display:flex;gap:4px;margin-top:8px}
+#shamAyah .sa-dot{flex:1;height:5px;border-radius:3px;background:rgba(245,242,233,.12)}
+#shamAyah .sa-dot.sa-done{background:var(--gold)}
+#shamAyah .sa-dot.sa-cur{background:#F5F2E9;box-shadow:0 0 8px rgba(245,242,233,.6)}
+#shamAyah .sa-bank{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#shamAyah .sa-chip{padding:9px 14px;border-radius:14px;background:rgba(245,242,233,.08);border:1px solid rgba(217,193,139,.24);
+font-family:"Noto Naskh Arabic","Amiri Quran","Scheherazade New",serif;font-size:19px;cursor:pointer}
+#shamAyah .sa-chip.sa-used{opacity:.3;pointer-events:none}
+#shamAyah .sa-passage{flex:0 1 auto;overflow:auto;max-height:calc(100vh - 420px);margin-top:10px;border-radius:0;padding:2px 2px 4px;
+background:none;border:0}
+#shamAyah .sa-passage .sa-ayah{text-align:right;font-size:24px;line-height:2.15}
+#shamAyah .sa-seg{display:block;margin-bottom:10px}
+#shamAyah .sa-segnum{font-size:10px;color:var(--gold);opacity:.8;margin-inline-start:6px;font-family:Cairo}
+#shamAyah .sa-result{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,24,20,.86)}
+#shamAyah .sa-rcard{width:100%;max-width:340px;border-radius:24px;padding:22px 20px;text-align:center;
+background:linear-gradient(180deg,#123A32,#0C2420);border:1px solid rgba(217,193,139,.35)}
+#shamAyah .sa-stars{font-size:26px;letter-spacing:6px;color:var(--gold);margin:6px 0 2px}
+#shamAyah .sa-big{font-weight:800;font-size:19px;margin-top:6px}
+#shamAyah .sa-mut{font-size:11.5px;color:rgba(245,242,233,.6);margin-top:6px;line-height:1.7}
+#shamAyah .sa-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;margin:4px 3px 0;
+background:rgba(217,193,139,.14);border:1px solid rgba(217,193,139,.4);color:var(--gold);font-size:10.5px;font-weight:700}
+#shamAyah .sa-credit{margin-top:10px;font-size:9.5px;line-height:1.6;color:rgba(245,242,233,.42);text-align:center}
+#shamAyah .sa-timer{font-weight:800;font-size:13px;color:var(--gold)}
+#shamAyah .sa-overlay{position:absolute;inset:0;background:rgba(8,24,20,.9);display:flex;align-items:center;justify-content:center;padding:24px}
+#shamAyah .sa-hint{font-size:10.5px;color:rgba(245,242,233,.5);text-align:center;margin-top:10px}

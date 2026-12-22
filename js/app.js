@@ -1352,6 +1352,7 @@ async function route() {
 /* boot                                                               */
 /* ------------------------------------------------------------------ */
 function boot() {
+  loadAyahModule();
   applyTheme();
   document.getElementById('app').appendChild(Object.assign(document.createElement('main'), { id: 'view' }));
   route();
@@ -1392,6 +1393,18 @@ function boot() {
   });
   setTimeout(() => { scheduleReminders(); }, 1200);
   Adhkar.ensure().then(() => updateCounters()).catch(() => {});
+}
+
+/* «الكلمة الناقصة» — موديول مستقل بجذر التطبيق، كل تنسيقاتو محصورة تحت #shamAyah.
+   بنحمّلو من هون بدل ما نلمس index.html. */
+function loadAyahModule() {
+  if (document.getElementById('saAyahCss')) return;
+  const link = document.createElement('link');
+  link.id = 'saAyahCss'; link.rel = 'stylesheet'; link.href = 'sham-ayah.css';
+  document.head.appendChild(link);
+  const sc = document.createElement('script');
+  sc.id = 'saAyahJs'; sc.src = 'sham-ayah.js'; sc.defer = true;
+  document.head.appendChild(sc);
 }
 
 document.addEventListener('DOMContentLoaded', boot);

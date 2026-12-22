@@ -95,6 +95,12 @@ export function renderSection(root, state, save) {
         <span class="sp-badge">العب الآن</span>
       </div>
 
+      <div class="sp-row" id="spAyah">
+        <span class="sp-ico">${icon('ayah', 24)}</span>
+        <span class="sp-rt"><b>الكلمة الناقصة</b><small>٥٠٠ سؤال · ١٠٠ مرحلة · آيات وتفسير</small></span>
+        <span class="sp-badge">العب الآن</span>
+      </div>
+
       <div class="sp-row" id="spQuiz">
         <span class="sp-ico">${icon('star', 20)}</span>
         <span class="sp-rt"><b>المسابقات</b><small>تحدي اليوم · ٦ أبواب · ٩٠ سؤالًا</small></span>
@@ -117,6 +123,10 @@ export function renderSection(root, state, save) {
     </div>`;
 
   $('#spStart', root).addEventListener('click', () => { location.hash = '#/games/play'; });
+  $('#spAyah', root).addEventListener('click', () => {
+    if (window.ShamAyah) window.ShamAyah.open();
+    else location.hash = '#/ayah';
+  });
   $('#spQuiz', root).addEventListener('click', () => { location.hash = '#/quiz'; });
 }
 
