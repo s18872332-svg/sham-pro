@@ -429,7 +429,9 @@ const voiceOf = (id) => ADHAN_VOICES.find((x) => x.id === id) || ADHAN_VOICES[0]
 const adhanSrc = (id, len) => `assets/audio/adhan-${voiceOf(id).file}-${len === 'short' ? 'short' : 'full'}.mp3`;
 
 /* التسمية اللي بتظهر تحت «صوت الأذان»: اسم المؤذن للكامل، و«أذان قصير» للقصير */
-const adhanLabel = () => (state.adhan.length === 'short' ? SHORT_LABEL : voiceOf(state.adhan.voice).name);
+/* القصّار مرقّمة: «أذان قصير ١» … «أذان قصير ٨» بترتيب الأصوات */
+const shortLabelFor = (id) => SHORT_LABEL + ' ' + toAr(ADHAN_VOICES.findIndex((v) => v.id === id) + 1);
+const adhanLabel = () => (state.adhan.length === 'short' ? shortLabelFor(state.adhan.voice) : voiceOf(state.adhan.voice).name);
 let adhanPreview = null;
 /* الوضع الصامت وعدم الإزعاج: نقرأ الحالة من التطبيق، ولا نشغّل صوت من داخل الصفحة إذا كان الجوال صامتًا */
 const quietState = () => {
@@ -479,7 +481,7 @@ const toneOf = (grp, key) => {
   const a = alertsState();
   return a[grp + 'Tone'][key] || `${state.adhan.voice || ADHAN_VOICES[0].id}:${state.adhan.length === 'short' ? 'short' : 'full'}`;
 };
-const toneLabel = (t) => (String(t).endsWith(':short') ? SHORT_LABEL : voiceOf(String(t).split(':')[0]).name);
+const toneLabel = (t) => (String(t).endsWith(':short') ? shortLabelFor(String(t).split(':')[0]) : voiceOf(String(t).split(':')[0]).name);
 /* بنقرأ حالة التنبيهات من التطبيق أول ما تفتح الشاشة، عشان الشاشتين ما يختلفوا */
 const pullAlerts = () => {
   try {
@@ -561,7 +563,7 @@ function renderAlerts() {
 function openTonePicker(grp, key) {
   const cur = toneOf(grp, key);
   const items = ADHAN_VOICES.map((v) => ({ v: v.id + ':full', label: v.name }))
-    .concat(ADHAN_VOICES.map((v) => ({ v: v.id + ':short', label: SHORT_LABEL })));
+    .concat(ADHAN_VOICES.map((v) => ({ v: v.id + ':short', label: shortLabelFor(v.id) })));
   openSheet(grp === 'at' ? 'نغمة وقت الصلاة' : 'نغمة ما قبل الصلاة', items.map((it) => `
     <div class="opt ${it.v === cur ? 'on' : ''}" data-v="${it.v}" style="width:100%">
       <span class="check">${icon('check', 16)}</span>
@@ -828,7 +830,7 @@ function renderMore() {
     const item = (v, len) => `
       <div class="opt ${voice === v.id && length === len ? 'on' : ''}" data-v="${v.id}" data-l="${len}" style="width:100%">
         <span class="check">${icon('check', 16)}</span>
-        <span style="flex:1;text-align:right"><b>${len === 'short' ? SHORT_LABEL : v.name}</b></span>
+        <span style="flex:1;text-align:right"><b>${len === 'short' ? shortLabelFor(v.id) : v.name}</b></span>
         <button class="play" data-play="${v.id}" data-len="${len}" aria-label="اسمع">${icon('play', 18)}</button>
       </div>`;
     const fulls = () => ADHAN_VOICES.map((v) => item(v, 'full')).join('');
