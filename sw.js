@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.6.32';
+const VERSION = 'shampro-v1.6.33';
 const CORE = [
   './',
   'index.html',
@@ -16,6 +16,7 @@ const CORE = [
   'js/wird.js',
   'js/organizer.js',
   'js/quiz.js',
+  'js/shamplay.js',
   'js/fasting.js',
   'js/occasions.js',
   'js/studio.js',

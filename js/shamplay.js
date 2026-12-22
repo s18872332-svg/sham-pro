@@ -1,0 +1,474 @@
+/* SHAM PRO — SHAM PLAY: برج الفوانيس
+   لعبة حقيقية بالكامل: فانوس بيتحرك فوق البرج، بتضغط فيسقط،
+   الجزء اللي برّا بيتقص وبيصير الفانوس الجاي بعرض الجزء الباقي.
+   بلا صور خارجية وبلا شبكة — كل شي مرسوم على الكانفس. */
+import { $, toAr, icon, toast } from './util.js';
+
+const TAU = Math.PI * 2;
+
+/* ---------- أنواع الفوانيس (٨) — تنفتح بالإنجازات ---------- */
+const KINDS = [
+  { id: 'gold',  name: 'فانوس ذهبي',   rim: '#D9C18B', glass: ['#FFE6AE', '#E9B75E', '#9C6A1E'], need: 0,   needTxt: 'من البداية' },
+  { id: 'amber', name: 'فانوس عنبري',  rim: '#E3B778', glass: ['#FFD79A', '#E09B3F', '#8E4E12'], need: 3,   needTxt: '٣ طوابق' },
+  { id: 'jade',  name: 'فانوس زمردي',  rim: '#9FCBB4', glass: ['#D7F3E2', '#5FA987', '#1C5A46'], need: 8,   needTxt: '٨ طوابق' },
+  { id: 'rose',  name: 'فانوس وردي',   rim: '#E4A8B4', glass: ['#FFDDE4', '#D27C90', '#7C2F45'], need: 15,  needTxt: '١٥ طابق' },
+  { id: 'ivory', name: 'فانوس عاجي',   rim: '#F0E7D2', glass: ['#FFFDF4', '#E4D6B4', '#9C8A5E'], need: 25,  needTxt: '٢٥ طابق' },
+  { id: 'night', name: 'فانوس ليلي',   rim: '#8FB2D9', glass: ['#DCEBFF', '#6E93C4', '#25395C'], need: 40,  needTxt: '٤٠ طابق' },
+  { id: 'copper',name: 'فانوس نحاسي',  rim: '#D9A184', glass: ['#FFD9C2', '#C0734A', '#6B3018'], need: 60,  needTxt: '٦٠ طابق' },
+  { id: 'royal', name: 'فانوس ملكي',   rim: '#CDB6E8', glass: ['#EEDCFF', '#9B7CC4', '#3E2A5C'], need: 85,  needTxt: '٨٥ طابق' },
+];
+
+const MODES = {
+  classic: { name: 'لا نهائي', spd: 1.00, over: true },
+  zen:     { name: 'هدوء',     spd: 0.62, over: false },
+  daily:   { name: 'تحدي اليوم', spd: 1.12, over: true },
+  pro:     { name: 'محترفين',  spd: 1.55, over: true, narrow: 0.82 },
+};
+
+const STORE = (state) => {
+  if (!state.shamplay || typeof state.shamplay !== 'object') state.shamplay = {};
+  const s = state.shamplay;
+  if (!Number.isFinite(s.best)) s.best = 0;
+  if (!Number.isFinite(s.bestLevel)) s.bestLevel = 1;
+  if (!Array.isArray(s.unlocked)) s.unlocked = ['gold'];
+  if (!s.daily || typeof s.daily !== 'object') s.daily = {};
+  return s;
+};
+
+/* مولد أرقام ثابت (تحدي اليوم لازم يكون نفسه لكل الناس بنفس اليوم) */
+const seeded = (seed) => () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+const daySeed = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+
+/* صعوبة المرحلة: ١–١٠ هادئة وعريضة، ١١–٢٥ أسرع، ٢٦–٥٠ أحجام مختلفة، ٥١–٧٥ أصعب، ٧٦–١٠٠ احترافي */
+function levelCfg(level, mode) {
+  const t = Math.min(1, (level - 1) / 99);
+  let spd = 0.55 + t * 1.5;
+  let accel = level >= 26 ? 1 + (level - 26) * 0.012 : 1;
+  if (level >= 51) spd *= 1.12;
+  if (level >= 76) spd *= 1.18;
+  const baseW = mode.narrow ? 0.30 : 0.34;
+  const width = Math.max(0.14, baseW - t * 0.10);
+  return { spd: spd * (mode.spd || 1) * accel, width };
+}
+
+
+const LANTERN_SYMBOL = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="spGold" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#F0DCAA"/><stop offset="50%" stop-color="#D9C18B"/><stop offset="100%" stop-color="#A9853F"/>
+  </linearGradient>
+  <radialGradient id="spGlass" cx="50%" cy="42%" r="60%">
+    <stop offset="0%" stop-color="#FFE6AE"/><stop offset="55%" stop-color="#E9B75E"/><stop offset="100%" stop-color="#9C6A1E"/>
+  </radialGradient>
+  <symbol id="spLantern" viewBox="0 0 100 150">
+    <circle cx="50" cy="8" r="5" fill="url(#spGold)"/>
+    <path d="M38 18h24l6 10H32z" fill="url(#spGold)"/>
+    <path d="M32 28h36l-3 6H35z" fill="#8A6B33"/>
+    <path d="M30 34h40l6 12v58l-6 12H30l-6-12V46z" fill="url(#spGold)"/>
+    <path d="M36 44h28v58H36z" fill="url(#spGlass)"/>
+    <path d="M50 44c8 8 12 18 12 29s-4 21-12 29c-8-8-12-18-12-29s4-21 12-29z" fill="#FFF3D2" opacity=".7"/>
+    <path d="M30 104h40l-4 10H34z" fill="#8A6B33"/>
+    <path d="M44 114h12l-2 8h-8z" fill="url(#spGold)"/>
+    <path d="M50 122v14" stroke="url(#spGold)" stroke-width="3"/>
+    <circle cx="50" cy="140" r="5" fill="url(#spGold)"/>
+  </symbol>
+</defs></svg>`;
+
+/* ---------- الشاشات ---------- */
+export function render(root, state, save, opt = {}) {
+  const view = opt.view || 'pick';
+  if (view === 'start') return renderStart(root, state, save, () => { location.hash = '#/games'; });
+  return renderSection(root, state, save);
+}
+
+/* قسم SHAM PLAY */
+export function renderSection(root, state, save) {
+  const s = STORE(state);
+  const dailyDone = s.daily.date === String(daySeed());
+  root.innerHTML = LANTERN_SYMBOL + `
+    <div class="page-head">
+      <div><h1>SHAM <span class="gold">PLAY</span></h1><div class="sub">ألعاب شام برو · بلا إنترنت</div></div>
+    </div>
+    <div class="page">
+      <button class="sp-hero" id="spStart">
+        <svg class="sp-art" viewBox="0 0 200 150" aria-hidden="true">
+          <g class="sp-lant"><use href="#spLantern"/></g>
+          <g opacity=".9">
+            <rect x="52" y="112" width="96" height="16" rx="6" fill="rgba(255,196,107,.10)" stroke="#D9C18B" stroke-opacity=".6"/>
+            <rect x="58" y="94" width="84" height="16" rx="6" fill="rgba(255,196,107,.10)" stroke="#D9C18B" stroke-opacity=".6"/>
+            <rect x="64" y="76" width="72" height="16" rx="6" fill="rgba(255,196,107,.10)" stroke="#D9C18B" stroke-opacity=".6"/>
+          </g>
+        </svg>
+        <span class="sp-txt">
+          <span class="k">اللعبة الأولى</span>
+          <b>برج الفوانيس</b>
+          <small>١٠٠ مرحلة · فوانيس متحركة · برج ما بيوقع</small>
+          <span class="sp-go">العب الآن</span>
+        </span>
+      </button>
+
+      <div class="sp-row" id="spQuiz">
+        <span class="sp-ico">${icon('star', 20)}</span>
+        <span class="sp-rt"><b>المسابقات</b><small>تحدي اليوم · ٦ أبواب · ٩٠ سؤالًا</small></span>
+        <span class="sp-badge">لعبة</span>
+      </div>
+
+      <div class="sp-row locked">
+        <span class="sp-ico">${icon('crescent', 20)}</span>
+        <span class="sp-rt"><b>لعبة جديدة قريبًا</b><small>نشتغل عليها</small></span>
+        <span class="sp-badge">🔒</span>
+      </div>
+
+      <div class="sp-stats">
+        <div><b>${toAr(s.best)}</b><small>أعلى نتيجة</small></div>
+        <div><b>${toAr(s.bestLevel)}</b><small>أعلى مرحلة</small></div>
+        <div><b>${toAr(s.unlocked.length)}/${toAr(KINDS.length)}</b><small>فوانيس</small></div>
+      </div>
+
+      <div class="sp-note">كل الألعاب تشتغل بلا إنترنت</div>
+    </div>`;
+
+  $('#spStart', root).addEventListener('click', () => { location.hash = '#/games/play'; });
+  $('#spQuiz', root).addEventListener('click', () => { location.hash = '#/quiz'; });
+}
+
+/* ---------- شاشة البداية ---------- */
+function renderStart(root, state, save, back) {
+  const s = STORE(state);
+  const dailyDone = s.daily.date === String(daySeed());
+  root.innerHTML = LANTERN_SYMBOL + `
+    <div class="sp-start">
+      <div class="sp-sky"><span class="sp-crescent">${icon('crescent', 26)}</span></div>
+      <div class="sp-head">
+        <div class="k">SHAM PLAY</div>
+        <h1>برج الفوانيس</h1>
+        <p>ركّب الفوانيس فوق بعضها… وما تخلّي البرج يوقع</p>
+      </div>
+      <div class="sp-modes">
+        <button class="sp-mode on" data-mode="classic"><b>لا نهائي</b><small>الوضع الأساسي</small></button>
+        <button class="sp-mode" data-mode="daily"><b>تحدي اليوم</b><small>${dailyDone ? 'لعبت اليوم · ' + toAr(s.daily.score || 0) : 'جولة وحدة باليوم'}</small></button>
+        <button class="sp-mode" data-mode="zen"><b>هدوء</b><small>بلا نهاية</small></button>
+        <button class="sp-mode" data-mode="pro"><b>محترفين</b><small>أسرع وأضيق</small></button>
+      </div>
+      <div class="sp-best">
+        <div><b>${toAr(s.best)}</b><small>أعلى نتيجة</small></div>
+        <div><b>${toAr(s.bestLevel)}</b><small>أعلى مرحلة</small></div>
+      </div>
+      <button class="btn solid sp-cta" id="spGo">ابدأ اللعب</button>
+      <button class="btn sp-back" id="spBack">رجوع</button>
+    </div>`;
+  let mode = 'classic';
+  root.querySelectorAll('.sp-mode').forEach((b) => b.addEventListener('click', () => {
+    root.querySelectorAll('.sp-mode').forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+    mode = b.dataset.mode;
+  }));
+  $('#spBack', root).addEventListener('click', back);
+  $('#spGo', root).addEventListener('click', () => mountGame(root, state, save, { mode }));
+}
+
+/* ---------- اللعبة ---------- */
+function mountGame(root, state, save, opt = {}) {
+  const s = STORE(state);
+  const modeKey = opt.mode || 'classic';
+  const mode = MODES[modeKey] || MODES.classic;
+  const rnd = modeKey === 'daily' ? seeded(daySeed()) : Math.random;
+
+  root.innerHTML = LANTERN_SYMBOL + `
+    <div class="sp-play">
+      <div class="sp-hud">
+        <div class="h"><small>النقاط</small><b id="spScore">٠</b></div>
+        <div class="h mid"><small>المرحلة</small><b id="spLevel">١ / ١٠٠</b><i class="bar"><span id="spBar"></span></i></div>
+        <div class="h left"><small>سلسلة</small><b id="spStreak">٠×</b></div>
+      </div>
+      <canvas id="spCanvas" aria-label="برج الفوانيس"></canvas>
+      <div class="sp-foot">
+        <div class="sp-hint" id="spHint">اضغط لتسقيط الفانوس</div>
+        <button class="sp-drop" id="spDrop" aria-label="سقّط الفانوس">
+          <svg viewBox="0 0 100 150" width="34" height="51"><use href="#spLantern"/></svg>
+        </button>
+        <button class="sp-exit" id="spExit">خروج</button>
+      </div>
+      <div class="sp-over" id="spOver" hidden>
+        <div class="sp-card">
+          <div class="k">انتهت الجولة</div>
+          <div class="big" id="spFinal">٠</div>
+          <div class="sp-line" id="spFinalLine"></div>
+          <div class="sp-unlock" id="spUnlock"></div>
+          <button class="btn solid" id="spAgain">أعد المحاولة</button>
+          <button class="btn" id="spHome">القسم</button>
+        </div>
+      </div>
+    </div>`;
+
+  const cv = $('#spCanvas', root);
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, DPR = Math.min(2, window.devicePixelRatio || 1);
+
+  const resize = () => {
+    const r = cv.getBoundingClientRect();
+    W = Math.max(200, r.width); H = Math.max(320, r.height);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  };
+
+  /* حالة اللعبة */
+  const G = {
+    level: 1, score: 0, streak: 0, best: s.best,
+    blocks: [],            // {x, w, y, kind}
+    moving: null,          // {x, w, dir, kind}
+    falling: [],           // قطع مقصوصة
+    camY: 0, camTarget: 0,
+    over: false, paused: false,
+    drops: 0, perfect: 0, t0: 0, last: 0, raf: 0,
+  };
+
+  const baseW = () => W * (mode.narrow ? 0.30 : 0.34);
+  const floorH = () => Math.max(34, Math.min(54, W * 0.135));
+
+  function reset() {
+    resize();
+    G.level = 1; G.score = 0; G.streak = 0; G.blocks = []; G.falling = [];
+    G.camY = 0; G.camTarget = 0; G.over = false; G.drops = 0; G.perfect = 0;
+    const w = baseW();
+    G.blocks.push({ x: W / 2 - w / 2, w, y: 0, kind: KINDS[0], base: true });
+    spawn();
+    syncHud();
+  }
+
+  function kindFor(i) {
+    const pool = KINDS.filter((k) => s.unlocked.includes(k.id));
+    return pool[i % pool.length];
+  }
+
+  function spawn() {
+    const cfg = levelCfg(G.level, mode);
+    const top = G.blocks[G.blocks.length - 1];
+    const w = Math.max(W * 0.06, Math.min(top.w, W * cfg.width));
+    G.moving = {
+      x: W * 0.5 - w / 2 + (rnd() - 0.5) * W * 0.4,
+      w,
+      dir: rnd() < 0.5 ? -1 : 1,
+      spd: (W * 0.30) * cfg.spd,
+      kind: kindFor(G.blocks.length),
+    };
+    G.moving.x = Math.max(6, Math.min(W - w - 6, G.moving.x));
+  }
+
+  function drop() {
+    if (G.over || !G.moving) return;
+    const top = G.blocks[G.blocks.length - 1];
+    const m = G.moving;
+    const left = Math.max(m.x, top.x);
+    const right = Math.min(m.x + m.w, top.x + top.w);
+    const overlap = right - left;
+    const minW = Math.max(8, W * 0.035);
+
+    if (overlap <= 1) { endRun(); return; }
+
+    const perfect = Math.abs(m.x - top.x) < Math.max(3, W * 0.012) && Math.abs(m.w - top.w) < 3;
+    if (perfect) { G.streak += 1; G.perfect += 1; } else { G.streak = 0; }
+
+    const gain = perfect ? 50 + G.streak * 15 : 10;
+    G.score += gain;
+    G.drops += 1;
+
+    const y = -(G.blocks.length) * floorH();
+    G.blocks.push({ x: left, w: overlap, y, kind: m.kind, perfect });
+
+    /* القطعة المقصوصة تطيح */
+    if (!perfect) {
+      const cutL = Math.max(0, Math.min(m.x, top.x) - m.x);
+      const cutR = Math.max(0, (m.x + m.w) - (top.x + top.w));
+      if (cutL > 1) G.falling.push({ x: m.x, y, w: cutL, vy: 0, rot: 0, kind: m.kind });
+      if (cutR > 1) G.falling.push({ x: right, y, w: cutR, vy: 0, rot: 0, kind: m.kind });
+    }
+
+    if (overlap < minW && mode.over) { endRun(); return; }
+
+    G.level = Math.min(100, 1 + Math.floor(G.drops / 4));
+    G.camTarget = Math.max(0, (G.blocks.length - 4) * floorH());
+    spawn();
+    syncHud();
+
+    /* إنجاز: فانوس جديد */
+    const next = KINDS.find((k) => !s.unlocked.includes(k.id) && G.blocks.length >= k.need);
+    if (next) {
+      s.unlocked.push(next.id);
+      save();
+      toast(`انفتح ${next.name}`);
+    }
+    if (G.score > s.best) { s.best = G.score; save(); }
+    if (G.level > s.bestLevel) { s.bestLevel = G.level; save(); }
+  }
+
+  function syncHud() {
+    const el = (id) => $('#' + id, root);
+    if (el('spScore')) el('spScore').textContent = toAr(G.score);
+    if (el('spLevel')) el('spLevel').textContent = `${toAr(G.level)} / ${toAr(100)}`;
+    if (el('spStreak')) el('spStreak').textContent = `${toAr(G.streak)}×`;
+    if (el('spBar')) el('spBar').style.width = `${Math.min(100, (G.level / 100) * 100)}%`;
+  }
+
+  function endRun() {
+    if (G.over) return;
+    G.over = true;
+    cancelAnimationFrame(G.raf);
+    const isBest = G.score > s.best;
+    if (isBest) { s.best = G.score; }
+    if (G.level > s.bestLevel) s.bestLevel = G.level;
+    if (modeKey === 'daily') s.daily = { date: String(daySeed()), score: G.score };
+    save();
+    const over = $('#spOver', root);
+    $('#spFinal', root).textContent = toAr(G.score);
+    $('#spFinalLine', root).innerHTML = `${toAr(G.blocks.length)} طابق · المرحلة ${toAr(G.level)} · ${toAr(G.perfect)} تطابق مثالي${isBest ? ' · <b class="gold">أفضل نتيجة</b>' : ''}`;
+    const nextKind = KINDS.find((k) => !s.unlocked.includes(k.id));
+    $('#spUnlock', root).innerHTML = nextKind
+      ? `الفانوس الجاي: <b>${nextKind.name}</b> — بعد ${toAr(Math.max(0, nextKind.need - G.blocks.length))} طابق`
+      : 'كل الفوانيس مفتوحة ✦';
+    over.hidden = false;
+  }
+
+  /* ---------- الرسم ---------- */
+  function drawLantern(c, x, y, w, h, kind, glow = 1) {
+    const r = kind.rim;
+    c.save();
+    c.translate(x, y);
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, kind.glass[0]); g.addColorStop(0.55, kind.glass[1]); g.addColorStop(1, kind.glass[2]);
+    /* توهّج */
+    if (glow > 0) {
+      const rg = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, Math.max(w, h) * 0.95);
+      rg.addColorStop(0, 'rgba(255,196,107,.35)'); rg.addColorStop(1, 'rgba(255,196,107,0)');
+      c.fillStyle = rg;
+      c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.95, h * 0.95, 0, 0, TAU); c.fill();
+    }
+    /* الجسم */
+    const pad = Math.max(1.5, w * 0.06);
+    c.beginPath();
+    const rr = Math.min(10, w * 0.28);
+    const bx = pad, by = pad, bw = w - pad * 2, bh = h - pad * 2;
+    c.moveTo(bx + rr, by);
+    c.arcTo(bx + bw, by, bx + bw, by + bh, rr);
+    c.arcTo(bx + bw, by + bh, bx, by + bh, rr);
+    c.arcTo(bx, by + bh, bx, by, rr);
+    c.arcTo(bx, by, bx + bw, by, rr);
+    c.closePath();
+    c.fillStyle = g; c.fill();
+    c.lineWidth = Math.max(1.6, Math.min(3.4, w * 0.05));
+    c.strokeStyle = r; c.stroke();
+    /* قضبان */
+    c.globalAlpha = 0.55;
+    c.lineWidth = 1.2; c.strokeStyle = r;
+    c.beginPath(); c.moveTo(w / 2, by + 2); c.lineTo(w / 2, by + bh - 2); c.stroke();
+    c.globalAlpha = 1;
+    /* غطاء وقاعدة */
+    c.fillStyle = r;
+    c.fillRect(bx - 1, by - 2.5, bw + 2, 2.5);
+    c.fillRect(bx - 1, by + bh, bw + 2, 2.5);
+    c.restore();
+  }
+
+  function draw() {
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - (G.last || now)) / 1000);
+    G.last = now;
+
+    ctx.clearRect(0, 0, W, H);
+    /* سماء */
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#123A31'); sky.addColorStop(0.45, '#102D28'); sky.addColorStop(1, '#071512');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    /* نجوم */
+    ctx.fillStyle = 'rgba(245,242,233,.55)';
+    for (let i = 0; i < 46; i++) {
+      const sx = ((i * 97.13) % W), sy = ((i * 53.7) % H);
+      ctx.globalAlpha = 0.15 + ((i * 37) % 50) / 100;
+      ctx.beginPath(); ctx.arc(sx, sy, (i % 3) * 0.5 + 0.7, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    /* هلال */
+    ctx.save();
+    ctx.translate(W - 46, 44);
+    ctx.fillStyle = 'rgba(217,193,139,.9)';
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(6, -3, 11.5, 0, TAU); ctx.fill();
+    ctx.restore();
+
+    const fh = floorH();
+    const camY = G.camY;
+    const groundY = H - 74;
+
+    /* القطع الطايحة */
+    for (const f of G.falling) {
+      f.vy += 1400 * dt; f.y += f.vy * dt; f.rot += dt * 2.2;
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      drawLantern(ctx, f.x, groundY + f.y + camY, f.w, fh - 6, f.kind, 0);
+      ctx.restore();
+    }
+    G.falling = G.falling.filter((f) => f.y < H + 200);
+
+    /* البرج */
+    G.blocks.forEach((b, i) => {
+      const y = groundY - (i + 1) * fh + camY;
+      if (y > H + 60 || y < -fh * 2) return;
+      drawLantern(ctx, b.x, y, b.w, fh - 6, b.kind, b.perfect ? 1.15 : 0.75);
+    });
+
+    /* الفانوس المتحرك */
+    if (G.moving && !G.over) {
+      const m = G.moving;
+      m.x += m.dir * m.spd * dt;
+      if (m.x <= 4) { m.x = 4; m.dir = 1; }
+      if (m.x + m.w >= W - 4) { m.x = W - 4 - m.w; m.dir = -1; }
+      const topIdx = G.blocks.length;
+      const y = groundY - (topIdx + 1) * fh + camY;
+      /* خيط + تمايل */
+      const sway = Math.sin(now / 420) * 0.035;
+      ctx.save();
+      ctx.translate(m.x + m.w / 2, y);
+      ctx.rotate(sway);
+      ctx.strokeStyle = 'rgba(217,193,139,.45)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(0, -fh * 0.9); ctx.lineTo(0, -fh * 0.06); ctx.stroke();
+      drawLantern(ctx, -m.w / 2, 0, m.w, fh - 6, m.kind, 1.25);
+      ctx.restore();
+      /* خط النزول */
+      ctx.strokeStyle = 'rgba(217,193,139,.22)';
+      ctx.setLineDash([6, 8]);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(m.x + m.w / 2, y + fh - 6); ctx.lineTo(m.x + m.w / 2, groundY + camY); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    /* كاميرا ناعمة */
+    G.camY += (G.camTarget - G.camY) * Math.min(1, dt * 8);
+
+    if (!G.over) G.raf = requestAnimationFrame(draw);
+  }
+
+  /* ---------- الأحداث ---------- */
+  const onDrop = (e) => { if (e) e.preventDefault(); drop(); };
+  cv.addEventListener('pointerdown', onDrop, { passive: false });
+  $('#spDrop', root).addEventListener('click', onDrop);
+  const onKey = (e) => { if (e.code === 'Space' || e.code === 'ArrowDown') { e.preventDefault(); drop(); } };
+  window.addEventListener('keydown', onKey);
+
+  const cleanup = () => {
+    cancelAnimationFrame(G.raf);
+    window.removeEventListener('keydown', onKey);
+    window.removeEventListener('resize', onResize);
+    window.__screenCleanup = null;
+  };
+  const onResize = () => { const oldW = W; resize(); if (oldW) { const k = W / oldW; G.blocks.forEach((b) => { b.x *= k; b.w *= k; }); if (G.moving) { G.moving.x *= k; G.moving.w *= k; } } };
+  window.addEventListener('resize', onResize);
+  window.__screenCleanup = cleanup;
+
+  $('#spExit', root).addEventListener('click', () => { cleanup(); renderStart(root, state, save, () => { location.hash = '#/games'; }); });
+  $('#spAgain', root).addEventListener('click', () => { cleanup(); mountGame(root, state, save, { mode: modeKey }); });
+  $('#spHome', root).addEventListener('click', () => { cleanup(); location.hash = '#/games'; });
+
+  window.__sp = G;   /* مقبض للاختبار الآلي فقط */
+  requestAnimationFrame(() => { resize(); reset(); G.last = 0; draw(); });
+}

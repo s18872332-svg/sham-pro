@@ -677,3 +677,95 @@ button.back {
   padding: 6px 11px; border-radius: 9px; border: 1px solid rgba(217, 100, 100, .45);
   background: rgba(217, 100, 100, .1); color: #E8A0A0; font-family: inherit; font-size: 11.5px; cursor: pointer;
 }
+
+/* ================= SHAM PLAY — برج الفوانيس ================= */
+.sp-hero {
+  position: relative; display: block; width: 100%; text-align: right; cursor: pointer;
+  border: 1px solid rgba(217,193,139,.42); border-radius: 24px; overflow: hidden;
+  background: linear-gradient(150deg, #1E5B49, #0C2A24 72%); padding: 16px; margin-bottom: 12px;
+  font-family: inherit; color: inherit;
+}
+.sp-hero:active { transform: scale(.995); }
+.sp-art { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .95; }
+.sp-lant { animation: spSwing 3.4s ease-in-out infinite; transform-origin: 100px 0; }
+@keyframes spSwing { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.sp-txt { position: relative; display: block; width: 62%; }
+.sp-txt .k { font-size: 11px; letter-spacing: 4px; color: var(--gold); }
+.sp-txt b { display: block; font-family: Amiri, serif; font-size: 27px; margin-top: 2px; color: var(--ivory); }
+.sp-txt small { display: block; font-size: 12px; opacity: .7; margin-top: 5px; line-height: 1.5; }
+.sp-go { display: inline-block; margin-top: 12px; padding: 7px 20px; border-radius: 999px;
+  background: linear-gradient(180deg, #EAD3A0, #C9A465); color: #22150A; font-size: 14px; font-weight: 700; }
+.sp-row {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 10px;
+  border-radius: 22px; background: rgba(217,193,139,.09); border: 1px solid rgba(217,193,139,.3);
+  cursor: pointer;
+}
+.sp-row.locked { opacity: .55; cursor: default; border-style: dashed; }
+.sp-ico { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 40% 30%, #FFE6AE, #0C241F); color: #20160B; flex: none; }
+.sp-ico svg { color: #2A1B0B; }
+.sp-rt { flex: 1; min-width: 0; }
+.sp-rt b { display: block; font-size: 15.5px; color: var(--ivory); }
+.sp-rt small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.sp-badge { font-size: 11px; color: var(--gold); border: 1px solid rgba(217,193,139,.45); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.sp-stats { display: flex; gap: 10px; margin-top: 14px; }
+.sp-stats > div { flex: 1; text-align: center; padding: 11px 6px; border-radius: 15px;
+  background: rgba(217,193,139,.10); border: 1px solid rgba(217,193,139,.3); }
+.sp-stats b { display: block; font-size: 19px; color: var(--gold); }
+.sp-stats small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.sp-note { text-align: center; font-size: 11.5px; color: var(--muted); opacity: .7; margin-top: 16px; }
+
+/* شاشة البداية */
+.sp-start { position: relative; min-height: calc(100vh - 120px); padding: 8px 16px 28px; display: flex; flex-direction: column; }
+.sp-sky { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 60% at 60% 0%, rgba(217,193,139,.14), transparent 60%); }
+.sp-crescent { position: absolute; top: 14px; left: 18px; color: var(--gold); opacity: .9; }
+.sp-head { position: relative; text-align: center; padding-top: 34px; }
+.sp-head .k { font-size: 12px; letter-spacing: 7px; color: var(--gold); opacity: .85; }
+.sp-head h1 { font-family: Amiri, serif; font-size: 40px; margin: 8px 0 0; color: var(--ivory); }
+.sp-head p { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; line-height: 1.6; }
+.sp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.sp-mode { padding: 12px; border-radius: 18px; text-align: center; font-family: inherit; cursor: pointer;
+  background: rgba(217,193,139,.07); border: 1px solid rgba(217,193,139,.28); color: var(--ivory); }
+.sp-mode b { display: block; font-size: 14.5px; }
+.sp-mode small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+.sp-mode.on { background: rgba(217,193,139,.16); border-color: rgba(217,193,139,.7); }
+.sp-best { display: flex; gap: 10px; margin: 18px 0 0; }
+.sp-best > div { flex: 1; text-align: center; padding: 12px 6px; border-radius: 16px;
+  background: rgba(217,193,139,.10); border: 1px solid rgba(217,193,139,.3); }
+.sp-best b { display: block; font-size: 22px; color: var(--gold); }
+.sp-best small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.sp-cta { margin-top: auto; }
+.sp-back { margin-top: 10px; }
+
+/* شاشة اللعب */
+.sp-play { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #102D28; padding-bottom: env(safe-area-inset-bottom); }
+.sp-play canvas { flex: 1; width: 100%; display: block; touch-action: none; }
+.sp-hud { display: flex; align-items: flex-start; justify-content: space-between; padding: 10px 18px 6px; }
+.sp-hud .h { text-align: right; }
+.sp-hud .h.mid { text-align: center; }
+.sp-hud .h.left { text-align: left; }
+.sp-hud small { display: block; font-size: 10.5px; color: var(--muted); }
+.sp-hud b { display: block; font-size: 22px; color: var(--ivory); font-weight: 700; }
+.sp-hud .mid b { color: var(--gold); font-size: 16px; }
+.sp-hud .bar { display: block; width: 96px; height: 4px; border-radius: 2px; background: rgba(217,193,139,.2); margin: 6px auto 0; }
+.sp-hud .bar span { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #EAD3A0, #B08F52); transition: width .3s; }
+.sp-foot { position: relative; padding: 6px 18px 26px; text-align: center; }
+.sp-hint { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; }
+.sp-drop { width: 74px; height: 74px; border-radius: 50%; border: 2px solid rgba(217,193,139,.55);
+  background: radial-gradient(circle, rgba(217,193,139,.18), transparent 70%); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; }
+.sp-drop:active { transform: scale(.94); }
+.sp-exit { position: absolute; top: 14px; left: 18px; background: none; border: 0; color: var(--muted);
+  font-family: inherit; font-size: 12px; cursor: pointer; }
+.sp-over { position: absolute; inset: 0; background: rgba(6,17,15,.82); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; padding: 22px; z-index: 5; }
+.sp-over[hidden] { display: none; }
+.sp-card { width: 100%; max-width: 340px; text-align: center; padding: 24px 20px; border-radius: 26px;
+  background: linear-gradient(180deg, #143A31, #0B211B); border: 1px solid rgba(217,193,139,.4); }
+.sp-card .k { font-size: 11px; letter-spacing: 4px; color: var(--gold); }
+.sp-card .big { font-family: Amiri, serif; font-size: 56px; color: var(--ivory); margin: 6px 0 2px; }
+.sp-line { font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+.sp-unlock { font-size: 12px; color: var(--muted); margin: 12px 0 16px; }
+.sp-unlock b { color: var(--gold); }
+.sp-card .btn { width: 100%; margin-top: 8px; }

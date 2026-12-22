@@ -12,6 +12,7 @@ import * as Studio from './studio.js';
 import * as Stickers from './stickers.js';
 import * as Ramadan from './ramadan.js';
 import * as Quiz from './quiz.js';
+import * as ShamPlay from './shamplay.js';
 import * as Occasions from './occasions.js';
 import { initBridge } from './bridge.js';
 import {
@@ -745,6 +746,7 @@ function renderMore() {
     </div>
     <div class="page">
       <div class="section-title">العبادة</div>
+      <a class="row" href="#/games"><span class="ico badge">${icon('crescent', 17)}</span><span class="txt"><b>SHAM PLAY · الألعاب</b><small>برج الفوانيس · المسابقات</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/quiz"><span class="ico badge">${icon('target', 17)}</span><span class="txt"><b>المسابقات</b><small>ستة أبواب · أسئلة وأجوبة</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/fasting"><span class="ico badge">${icon('crescent', 17)}</span><span class="txt"><b>تقويم الصيام</b><small>الاثنين والخميس · الأيام البيض · القضاء</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/occasions" id="occRow"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>المناسبات الإسلامية</b><small>${Occasions.nextLine(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
@@ -1308,6 +1310,9 @@ async function route() {
     } else if (section === 'ramadan') {
       setTab('home');
       Ramadan.render(view(), state, save, { timesFor });
+    } else if (section === 'games') {
+      setTab('more');
+      ShamPlay.render(view(), state, save, { view: param === 'play' ? 'start' : 'pick' });
     } else if (section === 'quiz') {
       setTab('more');
       await Quiz.render(view(), state, save);
