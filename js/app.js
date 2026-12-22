@@ -856,11 +856,11 @@ function renderMore() {
           $('#voiceList', sheet).innerHTML = fulls();
           $('#shortList', sheet).innerHTML = shorts();
           bind(sheet);
-          playPreview(adhanSrc(voice, length));
+          playPreview(adhanSrc(voice, length), true);
         }));
         $$('.play[data-play]', scope).forEach((btn) => btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          playPreview(adhanSrc(btn.dataset.play, btn.dataset.len));
+          playPreview(adhanSrc(btn.dataset.play, btn.dataset.len), true);
         }));
       };
       bind(sheet);
