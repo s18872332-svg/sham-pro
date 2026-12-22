@@ -26,7 +26,7 @@ border:1px solid rgba(217,193,139,.26);box-shadow:0 18px 44px rgba(0,0,0,.32);fl
 #shamAyah .sa-scr.sa-p .sa-btn.sa-ghost{margin-top:14px;margin-bottom:auto}
 #shamAyah .sa-scr.sa-p .sa-card.sa-card-p{margin-top:auto}
 #shamAyah .sa-ref{text-align:center;font-size:10.5px;font-weight:700;letter-spacing:.8px;color:var(--gold);margin-bottom:10px}
-#shamAyah .sa-ayah{font-family:"Noto Naskh Arabic","Amiri Quran","Scheherazade New",serif;font-size:28px;line-height:1.95;text-align:center;color:#F7F4EC}
+#shamAyah .sa-ayah{font-family:"Noto Naskh Arabic","Amiri Quran","Amiri","Scheherazade New",serif;font-size:28px;line-height:1.95;text-align:center;color:#F7F4EC}
 #shamAyah .sa-slot{display:inline-block;min-width:62px;height:1.5em;line-height:1.5em;margin:0 4px;vertical-align:-.3em;border-radius:9px;
 border:1px dashed rgba(217,193,139,.55);background:rgba(217,193,139,.07);color:transparent}
 #shamAyah .sa-slot.sa-fillable{cursor:pointer}
@@ -41,7 +41,7 @@ border:1px solid rgba(217,193,139,.8);font-family:Cairo;font-weight:700;font-siz
 #shamAyah .sa-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 #shamAyah .sa-opt{position:relative;height:72px;display:flex;align-items:center;justify-content:center;border-radius:16px;
 background:rgba(245,242,233,.07);border:1px solid rgba(217,193,139,.22);color:var(--cream);
-font-family:"Noto Naskh Arabic","Amiri Quran","Scheherazade New",serif;font-size:22px;cursor:pointer;transition:transform .12s ease,background .2s,border-color .2s}
+font-family:"Noto Naskh Arabic","Amiri Quran","Amiri","Scheherazade New",serif;font-size:22px;cursor:pointer;transition:transform .12s ease,background .2s,border-color .2s}
 #shamAyah .sa-opt:active{transform:scale(.97)}
 #shamAyah .sa-opt.sa-used{opacity:.35;pointer-events:none}
 #shamAyah .sa-opt.sa-ok{border-color:rgba(46,139,111,.95);background:rgba(46,139,111,.24);color:#EAF6F0}
@@ -64,6 +64,7 @@ animation:saUp .32s cubic-bezier(.2,.8,.2,1) both}
 #shamAyah .sa-bic{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:16px}
 #shamAyah .sa-bt{font-weight:800;font-size:15px}
 #shamAyah .sa-bs{font-size:13px;color:rgba(245,242,233,.78);margin-top:4px;line-height:1.6}
+#shamAyah .sa-qw{font-family:"Noto Naskh Arabic","Amiri Quran","Amiri","Scheherazade New",serif;font-size:1.18em;line-height:1.5}
 #shamAyah .sa-sheet.sa-bad .sa-bs{font-size:14px;color:#F7E9C6;font-weight:700}
 #shamAyah .sa-sheet.sa-bad .sa-bs b{color:#F5E7C4}
 #shamAyah .sa-ok .sa-bic{background:rgba(46,139,111,.25);color:#9BD8BC}
@@ -92,7 +93,7 @@ background:rgba(217,193,139,.12);border:1px solid rgba(217,193,139,.3);color:var
 #shamAyah .sa-dot.sa-cur{background:#F5F2E9;box-shadow:0 0 8px rgba(245,242,233,.6)}
 #shamAyah .sa-bank{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #shamAyah .sa-chip{padding:9px 14px;border-radius:14px;background:rgba(245,242,233,.08);border:1px solid rgba(217,193,139,.24);
-font-family:"Noto Naskh Arabic","Amiri Quran","Scheherazade New",serif;font-size:19px;cursor:pointer}
+font-family:"Noto Naskh Arabic","Amiri Quran","Amiri","Scheherazade New",serif;font-size:19px;cursor:pointer}
 #shamAyah .sa-chip.sa-used{opacity:.3;pointer-events:none}
 #shamAyah .sa-passage{flex:0 1 auto;overflow:auto;max-height:calc(100vh - 420px);margin-top:10px;border-radius:0;padding:2px 2px 4px;
 background:none;border:0}

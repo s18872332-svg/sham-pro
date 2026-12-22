@@ -310,7 +310,7 @@
   }
   function resultSheet(ok, pts) {
     var q = current();
-    var words = q.co.join(' · ');
+    var words = '<span class="sa-qw">' + q.co.join(' · ') + '</span>';
     var h = '<div class="sa-sheet ' + (ok ? 'sa-ok' : 'sa-bad') + '"><div class="sa-banner"><div class="sa-bic">' + (ok ? '✦' : '!') + '</div><div>' +
       '<div class="sa-bt">' + (ok ? 'أحسنت! إجابة صحيحة' : 'حاول مرة أخرى') + '</div>' +
       '<div class="sa-bs">' + (ok ? 'حصلت على ' + ar(pts) + ' نقاط · سلسلة ' + ar(P.stats.streak) : 'الصحيح: ' + words) + '</div></div></div>';
