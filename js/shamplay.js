@@ -164,6 +164,7 @@ function mountGame(root, state, save, opt = {}) {
 
   root.innerHTML = LANTERN_SYMBOL + `
     <div class="sp-play">
+      <button class="sp-x" id="spExit" aria-label="رجوع">${icon('close', 16)}</button>
       <div class="sp-hud">
         <div class="h"><small>النقاط</small><b id="spScore">٠</b></div>
         <div class="h mid"><small>المرحلة</small><b id="spLevel">١ / ١٠٠</b><i class="bar"><span id="spBar"></span></i></div>
@@ -180,7 +181,6 @@ function mountGame(root, state, save, opt = {}) {
         <button class="sp-drop" id="spDrop" aria-label="سقّط الفانوس">
           <svg viewBox="0 0 100 150" width="34" height="51"><use href="#spLantern"/></svg>
         </button>
-        <button class="sp-exit" id="spExit">خروج</button>
       </div>
       <div class="sp-over" id="spOver" hidden>
         <div class="sp-card">
