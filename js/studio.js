@@ -1,4 +1,4 @@
-/* SHAM PRO — استوديو البطاقات: آية أو دعاء بخطّك ولونك، وتنزيل صورة ١٠٨٠×١٣٥٠ */
+/* SHAM PRO — استوديو البطاقات: آية أو دعاء أو قوالب جاهزة بخطّك ولونك، وتنزيل صورة ١٠٨٠×١٣٥٠ */
 import { $, $$, toAr, icon, toast } from './util.js';
 import * as Quran from './quran.js';
 
@@ -8,7 +8,22 @@ const BGS = [
   { id: 'night', css: 'radial-gradient(120% 90% at 50% 0%, #1B2A4A, #0A1220)', kind: 'plain', top: '#1B2A4A', mid: '#111C33', bot: '#0A1220' },
   { id: 'dots', css: '#14392F', kind: 'dots', top: '#17443A', mid: '#14392F', bot: '#0F2C25' },
   { id: 'lines', css: '#0F2A25', kind: 'lines', top: '#123129', mid: '#0F2A25', bot: '#0B211D' },
+  { id: 'wine', css: 'linear-gradient(160deg,#5A1B2D,#3A0F1C)', kind: 'plain', top: '#5A1B2D', mid: '#4A1424', bot: '#3A0F1C' },
+  { id: 'cream', css: 'linear-gradient(160deg,#FFFDF8,#F1E8D4)', kind: 'plain', top: '#FFFDF8', mid: '#FAF3E4', bot: '#F1E8D4' },
 ];
+
+/* قوالب جاهزة: النص بيتعدل، والخلفية والخط واللون بيتغيّروا متل قبل */
+const TEMPLATES = [
+  { id: 'ayah', label: 'آية', kind: 'ayah' },
+  { id: 'dua', label: 'دعاء', kind: 'dua' },
+  { id: 'congrats', label: 'تهنئة', kind: 'text', title: 'تهانينا', sub: 'بارك الله لك وبارك عليك', bg: 5, font: 'amiri', ink: '#F0E0B8' },
+  { id: 'tasbih', label: 'تسبيح', kind: 'text', title: 'سبحان الله وبحمده', sub: 'سبحان الله العظيم', bg: 0, font: 'amiri', ink: '#F0E0B8' },
+  { id: 'ramadan', label: 'رمضان', kind: 'text', title: 'رمضان كريم', sub: 'تقبّل الله صيامكم وقيامكم', bg: 2, font: 'amiri', ink: '#F0E0B8' },
+  { id: 'eid', label: 'عيد', kind: 'text', title: 'عيد مبارك', sub: 'كل عام وأنتم بخير', bg: 5, font: 'amiri', ink: '#F0E0B8' },
+  { id: 'cream', label: 'كريمي', kind: 'text', title: 'الحمد لله', sub: 'على كل حال', bg: 6, font: 'amiri', ink: '#102D28' },
+];
+
+const tplOf = (s) => TEMPLATES.find((t) => t.id === s.tpl) || TEMPLATES[0];
 
 const FONTS = [
   { id: 'amiri', label: 'أميري', css: "Amiri, serif", cls: 'am' },
@@ -29,6 +44,9 @@ function studioState(state) {
   if (typeof s.mode !== 'string') s.mode = 'ayah';
   if (typeof s.pool !== 'number') s.pool = 0;
   if (typeof s.dua !== 'string') s.dua = '';
+  if (!TEMPLATES.some((t) => t.id === s.tpl)) s.tpl = s.mode === 'dua' ? 'dua' : 'ayah';
+  if (typeof s.title !== 'string') s.title = '';
+  if (typeof s.sub !== 'string') s.sub = '';
   return s;
 }
 
@@ -40,6 +58,10 @@ export async function render(root, state, save) {
   const s = studioState(state);
 
   const source = () => {
+    const tpl = tplOf(s);
+    if (tpl.kind === 'text') {
+      return { text: s.title || tpl.title, ref: s.sub || tpl.sub };
+    }
     if (s.mode === 'dua') {
       return { text: s.dua || 'اكتب دعاءك…', ref: 'دعاء', name: '' };
     }
@@ -51,24 +73,19 @@ export async function render(root, state, save) {
     <div class="m-head">
       <button class="back" id="stBack" aria-label="رجوع">›</button>
       <div><div class="m-title">استوديو البطاقات</div>
-      <div class="m-sub">آية أو دعاء — بخطّك ولونك</div></div>
+      <div class="m-sub">قوالب جاهزة — بخطّك ولونك</div></div>
     </div>
     <div class="m-body">
       <div class="preview" id="stPreview">
-        <div class="pat" id="stPat"></div>
-        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
-        <div class="ay" id="stAy"></div>
-        <div class="ref" id="stRef"></div>
-        <div class="name" id="stName"></div>
+        <canvas id="stCanvas" width="1080" height="1350" aria-label="معاينة البطاقة"></canvas>
       </div>
 
       <div class="frame ctl" style="margin-top:9px">
-        <div class="seg" id="stSeg">
-          <button data-mode="ayah" class="${s.mode === 'ayah' ? 'on' : ''}">آية</button>
-          <button data-mode="dua" class="${s.mode === 'dua' ? 'on' : ''}">دعاء</button>
+        <div class="tplrow" id="stTpl">
+          ${TEMPLATES.map((t) => `<button class="tpl ${t.id === tplOf(s).id ? 'on' : ''}" data-tpl="${t.id}">${t.label}</button>`).join('')}
         </div>
 
-        <div id="stAyahRow" style="margin-top:10px;display:${s.mode === 'ayah' ? 'flex' : 'none'};align-items:center;justify-content:space-between">
+        <div id="stAyahRow" style="margin-top:10px;display:${tplOf(s).kind === 'ayah' ? 'flex' : 'none'};align-items:center;justify-content:space-between">
           <span class="lb" style="margin:0">آية أخرى</span>
           <div style="display:flex;gap:6px">
             <button class="step-btn" id="stPrevAyah" aria-label="السابقة">${icon('chevron', 16)}</button>
@@ -76,9 +93,16 @@ export async function render(root, state, save) {
           </div>
         </div>
 
-        <div id="stDuaRow" style="margin-top:10px;display:${s.mode === 'dua' ? 'block' : 'none'}">
+        <div id="stDuaRow" style="margin-top:10px;display:${tplOf(s).kind === 'dua' ? 'block' : 'none'}">
           <span class="lb">الدعاء</span>
           <textarea class="inp" id="stDua" rows="3" placeholder="اكتب دعاءك هون…" style="width:100%;resize:none">${s.dua}</textarea>
+        </div>
+
+        <div id="stTextRow" style="margin-top:10px;display:${tplOf(s).kind === 'text' ? 'block' : 'none'}">
+          <span class="lb">العنوان</span>
+          <input class="inp" id="stTitle" value="${(s.title || tplOf(s).title || '').replace(/"/g, '&quot;')}" style="width:100%">
+          <span class="lb" style="margin-top:8px;display:block">سطر تحت</span>
+          <input class="inp" id="stSub" value="${(s.sub || tplOf(s).sub || '').replace(/"/g, '&quot;')}" style="width:100%">
         </div>
 
         <div style="margin-top:11px">
@@ -117,51 +141,62 @@ export async function render(root, state, save) {
       </div>
     </div>`;
 
-  const pv = $('#stPreview', root);
-  const ayEl = $('#stAy', root);
-  const refEl = $('#stRef', root);
-  const nameEl = $('#stName', root);
-  const patEl = $('#stPat', root);
+  const pvC = $('#stCanvas', root);
+  let paintToken = 0;
 
   const paint = () => {
     const src = source();
-    const f = fontOf(s.font);
-    const bg = bgOf(s.bg);
-    pv.style.background = bg.css;
-    pv.style.setProperty('--corner-ink', bg.id === 'gold' ? 'rgba(16,45,40,.38)' : 'rgba(217,193,139,.55)');
-    patEl.style.display = bg.kind === 'dots' || bg.kind === 'lines' ? 'block' : 'none';
-    if (bg.kind === 'dots') {
-      patEl.style.backgroundImage = 'radial-gradient(circle at 12px 12px, rgba(217,193,139,.9) 1.4px, transparent 1.5px)';
-      patEl.style.backgroundSize = '24px 24px';
-      patEl.style.opacity = '.16';
-    } else if (bg.kind === 'lines') {
-      patEl.style.backgroundImage = 'repeating-linear-gradient(45deg, rgba(217,193,139,.5) 0 1.5px, transparent 1.5px 9px)';
-      patEl.style.backgroundSize = 'auto';
-      patEl.style.opacity = '.28';
-    }
-    ayEl.style.fontFamily = f.css;
-    ayEl.style.color = s.color;
-    ayEl.textContent = src.text;
-    refEl.textContent = src.ref;
-    refEl.style.color = s.color === '#102D28' ? 'rgba(16,45,40,.62)' : 'rgba(245,242,233,.62)';
-    nameEl.textContent = s.showName ? (s.name || 'اسمك') : '';
-    nameEl.style.color = s.color === '#102D28' ? '#0B6B52' : 'var(--gold)';
+    const token = ++paintToken;
+    drawCard(src, s).then((c) => {
+      if (token !== paintToken) return;
+      const ctx = pvC.getContext('2d');
+      ctx.clearRect(0, 0, pvC.width, pvC.height);
+      ctx.drawImage(c, 0, 0, pvC.width, pvC.height);
+    }).catch(() => { });
   };
 
   paint();
 
   $('#stBack', root).addEventListener('click', () => history.back());
 
-  $$('#stSeg button', root).forEach((b) => {
+  $$('#stTpl .tpl', root).forEach((b) => {
     b.addEventListener('click', () => {
-      s.mode = b.dataset.mode;
-      $$('#stSeg button', root).forEach((x) => x.classList.toggle('on', x === b));
-      $('#stAyahRow', root).style.display = s.mode === 'ayah' ? 'flex' : 'none';
-      $('#stDuaRow', root).style.display = s.mode === 'dua' ? 'block' : 'none';
+      const tpl = TEMPLATES.find((t) => t.id === b.dataset.tpl) || TEMPLATES[0];
+      s.tpl = tpl.id;
+      if (tpl.kind === 'text') {
+        s.title = tpl.title;
+        s.sub = tpl.sub;
+        s.bg = tpl.bg;
+        s.font = tpl.font;
+        s.color = tpl.ink;
+        const ti = $('#stTitle', root); if (ti) ti.value = tpl.title;
+        const si = $('#stSub', root); if (si) si.value = tpl.sub;
+        $$('#stBgs .sw2', root).forEach((x) => x.classList.toggle('on', +x.dataset.bg === tpl.bg));
+        $$('#stFonts .f', root).forEach((x) => x.classList.toggle('on', x.dataset.font === tpl.font));
+        $$('#stInks .c', root).forEach((x) => x.classList.toggle('on', x.dataset.ink === tpl.ink));
+      } else {
+        s.mode = tpl.kind;
+      }
+      $$('#stTpl .tpl', root).forEach((x) => x.classList.toggle('on', x === b));
+      const k = (TEMPLATES.find((t) => t.id === s.tpl) || TEMPLATES[0]).kind;
+      $('#stAyahRow', root).style.display = k === 'ayah' ? 'flex' : 'none';
+      $('#stDuaRow', root).style.display = k === 'dua' ? 'block' : 'none';
+      $('#stTextRow', root).style.display = k === 'text' ? 'block' : 'none';
       save();
       paint();
     });
   });
+
+  const titleInp = $('#stTitle', root);
+  if (titleInp) {
+    titleInp.addEventListener('input', (e) => { s.title = e.target.value; paint(); });
+    titleInp.addEventListener('change', () => save());
+  }
+  const subInp = $('#stSub', root);
+  if (subInp) {
+    subInp.addEventListener('input', (e) => { s.sub = e.target.value; paint(); });
+    subInp.addEventListener('change', () => save());
+  }
 
   const step = (d) => {
     s.pool += d;
@@ -300,6 +335,9 @@ async function drawCard(src, s) {
   const x = c.getContext('2d');
   const bg = bgOf(s.bg);
   const f = fontOf(s.font);
+  const lightBg = bg.id === 'gold' || bg.id === 'cream';
+  const tpl = TEMPLATES.find((t) => t.id === s.tpl) || TEMPLATES[0];
+  const isText = tpl.kind === 'text';
 
   const grad = x.createLinearGradient(0, 0, W * 0.35, H);
   grad.addColorStop(0, bg.top);
@@ -323,7 +361,7 @@ async function drawCard(src, s) {
 
   /* الأركان */
   const m = 34, L = 64;
-  x.strokeStyle = bg.id === 'gold' ? 'rgba(16,45,40,.38)' : 'rgba(217,193,139,.55)';
+  x.strokeStyle = lightBg ? 'rgba(16,45,40,.38)' : 'rgba(217,193,139,.55)';
   x.lineWidth = 4;
   const corner = (cx, cy, sx, sy) => {
     x.beginPath();
@@ -346,7 +384,7 @@ async function drawCard(src, s) {
 
   /* نص الآية أو الدعاء، ملفوف على عرض الكرت */
   const maxW = W - 220;
-  let size = 64;
+  let size = isText ? 120 : 64;
   const lines = [];
   const wrap = (sz) => {
     x.font = `400 ${sz}px ${fontName}, serif`;
@@ -362,8 +400,19 @@ async function drawCard(src, s) {
     return out;
   };
   let wrapped = wrap(size);
-  while (wrapped.length * size * 1.85 > H * 0.62 && size > 26) {
+  while (wrapped.length * size * 1.85 > H * (isText ? 0.5 : 0.62) && size > 26) {
     size -= 2;
+    wrapped = wrap(size);
+  }
+  if (isText) {
+    /* نكبّر عنوان الكرت قد ما بياخد سطر واحد بعرض الإطار */
+    const measure = (sz) => { x.font = `400 ${sz}px ${fontName}, serif`; return x.measureText(String(src.text)).width; };
+    let lo = 60, hi = 210;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (measure(mid) <= maxW * 0.9) lo = mid; else hi = mid - 1;
+    }
+    size = Math.max(60, Math.min(lo, 210));
     wrapped = wrap(size);
   }
   wrapped.forEach((l) => lines.push(l));
@@ -372,15 +421,17 @@ async function drawCard(src, s) {
   x.textAlign = 'center';
   x.fillStyle = ink;
   x.font = `400 ${size}px ${fontName}, serif`;
-  const lh = size * 1.85;
+  const lh = size * (isText ? 1.3 : 1.85);
   const blockH = lines.length * lh;
-  let y = H / 2 - blockH / 2 + lh * 0.78;
+  const centerY = isText ? H * 0.47 : H / 2;
+  let y = centerY - blockH / 2 + lh * (isText ? 0.72 : 0.78);
   lines.forEach((l) => { x.fillText(l, W / 2, y); y += lh; });
+  const lastY = y - lh;
 
   if (src.ref) {
-    x.font = `400 30px ${fontName}, sans-serif`;
+    x.font = `400 ${isText ? 52 : 30}px ${fontName}, sans-serif`;
     x.fillStyle = ink === '#102D28' ? 'rgba(16,45,40,.62)' : 'rgba(245,242,233,.62)';
-    x.fillText(src.ref, W / 2, y + 24);
+    x.fillText(src.ref, W / 2, isText ? lastY + Math.max(size * 1.32, 118) : lastY + lh + 24);
   }
 
   if (s.showName) {

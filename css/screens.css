@@ -227,10 +227,11 @@ button.back {
 
 /* ---------- استوديو البطاقات ---------- */
 .preview {
-  position: relative; padding: 34px 20px 26px; text-align: center; border-radius: 20px;
+  position: relative; padding: 0; text-align: center; border-radius: 20px;
   border: 1px solid var(--line); overflow: hidden;
   background: radial-gradient(120% 90% at 50% 0%, #1E5A4A 0%, #16463A 45%, #0E2C26 100%);
 }
+.preview canvas { display: block; width: 100%; height: auto; border-radius: inherit; }
 .preview .pat {
   position: absolute; inset: 0; opacity: .16; pointer-events: none;
   background-image: radial-gradient(circle at 12px 12px, rgba(217, 193, 139, .9) 1.4px, transparent 1.5px);
@@ -569,4 +570,32 @@ button.back {
   color: var(--ivory);
   font-family: inherit;
   font-size: 13px;
+}
+
+/* قوالب استوديو البطاقات */
+.tplrow {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+.tplrow::-webkit-scrollbar { display: none; }
+.tpl {
+  flex: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  background: var(--pill-bg);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.tpl.on {
+  color: var(--gold-3);
+  border-color: var(--line);
+  background: var(--chip-bg);
 }
