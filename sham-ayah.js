@@ -20,7 +20,7 @@
   var P = {
     progress: LS('progress', { levels: {}, last: 1 }),
     stats: LS('stats', { points: 0, correct: 0, wrong: 0, streak: 0, best: 0, badges: {} }),
-    helps: LS('helps', { remove: 2, letter: 2, surah: 1, skip: 1 }),
+    helps: LS('helps', { remove: 2, letter: 2, skip: 1 }),
     settings: LS('settings', { mute: false }),
     challenge: LS('challenge', {})
   };
@@ -50,6 +50,22 @@
   }
   function stopSfx() {
     for (var k in sfxEls) { try { sfxEls[k].pause(); sfxEls[k].currentTime = 0; } catch (e) {} }
+  }
+
+  /* ---------- points ---------- */
+  function refreshPoints() {
+    var el = document.querySelector('#shamAyah .sa-pts');
+    if (el) el.innerHTML = '<i>◆</i>' + ar(P.stats.points);
+    if (mode === 'speed') {
+      var lab = document.querySelector('#shamAyah .sa-plabel span:last-child');
+      if (lab) lab.textContent = 'النقاط ' + ar(speedScore);
+    }
+  }
+  function spendPoints() {
+    P.stats.points = Math.max(0, (P.stats.points || 0) - 50);
+    if (mode === 'speed') speedScore = Math.max(0, speedScore - 50);
+    save();
+    refreshPoints();
   }
 
   /* ---------- data ---------- */
@@ -247,7 +263,6 @@
     return '<div class="sa-helps">' +
       '<div class="sa-help' + (h.remove ? '' : ' sa-off') + '" data-act="help" data-h="remove">حذف خيارين<b>' + ar(h.remove) + '</b></div>' +
       '<div class="sa-help' + (h.letter ? '' : ' sa-off') + '" data-act="help" data-h="letter">أول حرف<b>' + ar(h.letter) + '</b></div>' +
-      '<div class="sa-help' + (h.surah ? '' : ' sa-off') + '" data-act="help" data-h="surah">تلميح السورة<b>' + ar(h.surah) + '</b></div>' +
       '<div class="sa-help' + (h.skip ? '' : ' sa-off') + '" data-act="help" data-h="skip">تخطي<b>' + ar(h.skip) + '</b></div></div>';
   }
   var ICON = {
@@ -260,7 +275,7 @@
   function poolOf(q) { return q.ty === 'p' ? q.bn : q.op; }
   function pick(i) {
     var q = current(); if (!q || sess.checked) return;
-    if (sess.used[i]) return;
+    if (i in sess.used) return;
     var b = nextEmpty(q);
     if (b < 0) return;
     sess.assigned[b] = i; sess.used[i] = b;
@@ -285,7 +300,7 @@
     });
     document.querySelectorAll('#shamAyah .sa-opt, #shamAyah .sa-chip').forEach(function (el) {
       var i = +el.getAttribute('data-i');
-      el.classList.toggle('sa-used', !!sess.used[i] || !!sess.hidden[i]);
+      el.classList.toggle('sa-used', (i in sess.used) || !!sess.hidden[i]);
     });
   }
   function enableCheck() {
@@ -323,7 +338,7 @@
       P.stats.correct++; P.stats.streak++; if (P.stats.streak > P.stats.best) P.stats.best = P.stats.streak;
       var pts = 10 + (sess.helpUsed ? 0 : 5) + (P.stats.streak % 3 === 0 ? 5 : 0);
       P.stats.points += pts;
-      if (P.stats.correct % 5 === 0) { var ks = Object.keys(P.helps); P.helps[ks[Math.floor(Math.random() * ks.length)]]++; }
+      if (P.stats.correct % 5 === 0) { var ks = ['remove', 'letter', 'skip']; P.helps[ks[Math.floor(Math.random() * ks.length)]]++; }
       if (P.stats.correct >= 50) P.stats.badges.hafiz = 1;
       var tot = P.stats.correct + P.stats.wrong;
       if (tot >= 30 && P.stats.correct / tot >= 0.9) P.stats.badges.daqqa = 1;
@@ -337,6 +352,13 @@
   function resultSheet(ok, pts) {
     playSfx(ok ? 'correct' : 'wrong');
     var q = current();
+    if (q && q.ty === 'p') {
+      var scr = root.querySelector('.sa-scr');
+      if (scr) {
+        scr.classList.add('sa-sheeted');
+        scr.scrollTop = scr.scrollHeight;
+      }
+    }
     var words = '<span class="sa-qw">' + q.co.join(' · ') + '</span>';
     var h = '<div class="sa-sheet ' + (ok ? 'sa-ok' : 'sa-bad') + '"><div class="sa-banner"><div class="sa-bic">' + (ok ? '✦' : '!') + '</div><div>' +
       '<div class="sa-bt">' + (ok ? 'أحسنت! إجابة صحيحة' : 'حاول مرة أخرى') + '</div>' +
@@ -387,6 +409,7 @@
   function useHelp(kind) {
     var q = current(); if (!q || sess.checked) return;
     if (!P.helps[kind]) return;
+    spendPoints();
     if (kind === 'skip') {
       P.helps.skip--; sess.helpUsed = true; save();
       sess.checked = true;
@@ -413,10 +436,6 @@
       var b = nextEmpty(q) >= 0 ? nextEmpty(q) : 0;
       sess.hints['letter' + b] = q.co[b].replace(/[\u064B-\u0652]/g, '').charAt(0) + '…';
       paint();
-    } else if (kind === 'surah') {
-      var hint = document.querySelector('#shamAyah .sa-hint');
-      if (!hint) root.querySelector('.sa-scr').insertAdjacentHTML('beforeend',
-        '<div class="sa-hint">سورة ' + q.sn + ' — الآية ' + ar(q.a) + (q.ty === 'p' ? ' وما بعدها' : '') + '</div>');
     }
     var box = document.querySelector('#shamAyah .sa-helps');
     if (box) box.outerHTML = helpsHTML();
@@ -474,7 +493,7 @@
     joinChallenge: function (c) { open({ challenge: c }); },
     state: function () { return { mode: mode, level: levelNo, q: qIdx, question: current(), assigned: sess ? sess.assigned : null }; },
     stats: function () { return { points: P.stats.points, correct: P.stats.correct, wrong: P.stats.wrong, last: P.progress.last, badges: P.stats.badges }; },
-    resetProgress: function () { P.progress = { levels: {}, last: 1 }; P.stats = { points: 0, correct: 0, wrong: 0, streak: 0, best: 0, badges: {} }; P.helps = { remove: 2, letter: 2, surah: 1, skip: 1 }; save(); }
+    resetProgress: function () { P.progress = { levels: {}, last: 1 }; P.stats = { points: 0, correct: 0, wrong: 0, streak: 0, best: 0, badges: {} }; P.helps = { remove: 2, letter: 2, skip: 1 }; save(); }
   };
   function route() {
     if (location.hash === '#/ayah' || location.hash === '#/games/ayah') open();
