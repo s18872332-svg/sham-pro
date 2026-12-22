@@ -626,27 +626,17 @@ function renderMore() {
       <button class="row" id="methodRow"><span class="ico">${icon('sun', 20)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${methodLabel()}${state.methodMode === 'manual' ? '' : ' · تلقائي حسب البلد'}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <a class="row" href="#/alerts" id="alertsRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>تنبيهات الصلاة</b><small>قبل كل وقت، وعند كل وقت — لكل صلاة نغمتها</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/notifications" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>${state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      ${(typeof window !== 'undefined' && window.ShamNative && typeof window.ShamNative.openSettings === 'function') ? `<button class="row" id="adhanRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>إعدادات الأذان</b><small>الصوت والاختبار والتشغيل في الخلفية</small></span><span class="val">${icon('chevron', 18)}</span></button>` : ''}
       <button class="row" id="adhanSoundRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>صوت الأذان</b><small>${adhanLabel()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="themeRow"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>المظهر</b><small>${themeName()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
       <div class="section-title">عن التطبيق</div>
       <button class="row" id="sourcesRow"><span class="ico">${icon('info', 20)}</span><span class="txt"><b>المصادر</b><small>القرآن · الأذكار · المواقيت</small></span><span class="val">${icon('chevron', 18)}</span></button>
-      <button class="row" id="installRow"><span class="ico">${icon('download', 20)}</span><span class="txt"><b>تثبيت التطبيق</b><small>أضِفه إلى الشاشة الرئيسية</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <div class="center small muted" style="margin-top:22px">شام برو · <span dir="ltr" style="unicode-bidi:isolate">${BUILD}</span><br><span id="buildNote">النسخة التي يعملها جهازك</span></div>
     </div>`;
 
   decorateFrames(view());
   $('#goalsRow').addEventListener('click', openGoals);
   checkBuildNote();
-
-  const adhanRow = $('#adhanRow');
-  if (adhanRow) {
-    adhanRow.addEventListener('click', () => {
-      try { window.ShamNative.openSettings(); }
-      catch (e) { toast('إعدادات الأذان متاحة داخل التطبيق'); }
-    });
-  }
 
   const applyCity = (c, source) => {
     state.location = { lat: c.lat, lng: c.lng, city: c.city, country: c.country, cc: c.cc || '', tz: c.tz || '', source };
@@ -928,16 +918,6 @@ function renderMore() {
       </div>`);
   });
 
-  $('#installRow').addEventListener('click', async () => {
-    if (window.__installPrompt) {
-      window.__installPrompt.prompt();
-      const res = await window.__installPrompt.userChoice;
-      if (res.outcome === 'accepted') toast('تم تثبيت شام برو');
-      window.__installPrompt = null;
-    } else {
-      toast('من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»');
-    }
-  });
 }
 
 function applyTheme() {
