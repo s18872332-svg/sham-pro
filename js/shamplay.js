@@ -20,9 +20,9 @@ const KINDS = [
 
 const MODES = {
   classic: { name: 'لا نهائي', spd: 1.00, over: true },
-  zen:     { name: 'هدوء',     spd: 0.62, over: false },
-  daily:   { name: 'تحدي اليوم', spd: 1.12, over: true },
-  pro:     { name: 'محترفين',  spd: 1.55, over: true, narrow: 0.82 },
+  zen:     { name: 'هدوء',     spd: 0.44, over: false },
+  daily:   { name: 'تحدي اليوم', spd: 1.18, over: true },
+  pro:     { name: 'محترفين',  spd: 1.72, over: true, narrow: 0.87, perfectWin: 0.0085, leanCap: 0.82 },
 };
 
 const STORE = (state) => {
@@ -42,12 +42,12 @@ const daySeed = () => { const d = new Date(); return d.getFullYear() * 10000 + (
 /* صعوبة المرحلة: ١–١٠ هادئة وعريضة، ١١–٢٥ أسرع، ٢٦–٥٠ أحجام مختلفة، ٥١–٧٥ أصعب، ٧٦–١٠٠ احترافي */
 function levelCfg(level, mode) {
   const t = Math.min(1, (level - 1) / 99);
-  let spd = 0.55 + t * 1.5;
-  let accel = level >= 26 ? 1 + (level - 26) * 0.012 : 1;
-  if (level >= 51) spd *= 1.12;
-  if (level >= 76) spd *= 1.18;
-  const baseW = mode.narrow ? 0.30 : 0.34;
-  const width = Math.max(0.14, baseW - t * 0.10);
+  let spd = 0.80 + t * 1.55;                       /* أسرع من أول مرحلة، وبزيد أسرع */
+  let accel = level >= 21 ? 1 + (level - 21) * 0.008 : 1;
+  if (level >= 51) spd *= 1.10;
+  if (level >= 76) spd *= 1.14;
+  const baseW = mode.narrow ? 0.29 : 0.33;
+  const width = Math.max(0.14, baseW - t * 0.09);
   return { spd: spd * (mode.spd || 1) * accel, width };
 }
 
@@ -89,22 +89,11 @@ export function renderSection(root, state, save) {
       <div><h1>SHAM <span class="gold">PLAY</span></h1><div class="sub">ألعاب شام برو · بلا إنترنت</div></div>
     </div>
     <div class="page">
-      <button class="sp-hero" id="spStart">
-        <svg class="sp-art" viewBox="0 0 200 150" aria-hidden="true">
-          <g class="sp-lant"><use href="#spLantern"/></g>
-          <g opacity=".9">
-            <rect x="52" y="112" width="96" height="16" rx="6" fill="rgba(255,196,107,.10)" stroke="#D9C18B" stroke-opacity=".6"/>
-            <rect x="58" y="94" width="84" height="16" rx="6" fill="rgba(255,196,107,.10)" stroke="#D9C18B" stroke-opacity=".6"/>
-            <rect x="64" y="76" width="72" height="16" rx="6" fill="rgba(255,196,107,.10)" stroke="#D9C18B" stroke-opacity=".6"/>
-          </g>
-        </svg>
-        <span class="sp-txt">
-          <span class="k">اللعبة الأولى</span>
-          <b>برج الفوانيس</b>
-          <small>١٠٠ مرحلة · توازن البرج · تطابق مثالي</small>
-          <span class="sp-go">العب الآن</span>
-        </span>
-      </button>
+      <div class="sp-row" id="spStart">
+        <span class="sp-ico">${icon('lantern', 24)}</span>
+        <span class="sp-rt"><b>برج الفوانيس</b><small>١٠٠ مرحلة · توازن البرج · تطابق مثالي</small></span>
+        <span class="sp-badge">العب الآن</span>
+      </div>
 
       <div class="sp-row" id="spQuiz">
         <span class="sp-ico">${icon('star', 20)}</span>
@@ -289,7 +278,7 @@ function mountGame(root, state, save, opt = {}) {
     const off = (m.x + m.w / 2) - (top.x + top.w / 2);
     const u = Math.max(-1.6, Math.min(1.6, off / Math.max(18, top.w * 0.5)));
     const centerOff = Math.abs(off);
-    const perfect = centerOff < Math.max(3, W * 0.012);
+    const perfect = centerOff < Math.max(2.5, W * (mode.perfectWin || 0.010));
 
     const nx = perfect ? top.x + (top.w - m.w) / 2 : m.x;
     G.blocks.push({ x: nx, w: m.w, y, kind: m.kind, perfect });
@@ -302,7 +291,7 @@ function mountGame(root, state, save, opt = {}) {
       G.score += 50 + G.streak * 15;
     } else {
       G.streak = 0;
-      G.bal += u * 0.46;                   /* كل ما زاد الانزياح زاد الميل */
+      G.bal += u * 0.54;                   /* كل ما زاد الانزياح زاد الميل */
       G.score += Math.max(4, Math.round(11 - Math.abs(u) * 5));
     }
     if (mode.zen) G.bal = Math.max(-0.8, Math.min(0.8, G.bal));
@@ -319,7 +308,7 @@ function mountGame(root, state, save, opt = {}) {
     }
 
     if (overlap <= 1) { collapse('miss'); return; }        /* نزل برّا البرج */
-    if (!mode.zen && Math.abs(G.bal) >= 0.95) { collapse('lean'); return; }  /* مال زيادة وطاح */
+    if (!mode.zen && Math.abs(G.bal) >= (mode.leanCap || 0.88)) { collapse('lean'); return; }  /* مال زيادة وطاح */
 
     G.level = Math.min(100, 1 + Math.floor(G.drops / 4));
     G.camTarget = Math.max(0, (G.blocks.length - 4) * floorH());
@@ -374,10 +363,10 @@ function mountGame(root, state, save, opt = {}) {
     const box = el('spBal'), nd = el('spBalNeedle'), tx = el('spBalTxt');
     if (nd) nd.style.left = `${50 + bal * 50}%`;
     if (box) {
-      box.classList.toggle('warn', Math.abs(bal) >= 0.55 && Math.abs(bal) < 0.8);
-      box.classList.toggle('danger', Math.abs(bal) >= 0.8);
+      box.classList.toggle('warn', Math.abs(bal) >= 0.52 && Math.abs(bal) < 0.74);
+      box.classList.toggle('danger', Math.abs(bal) >= 0.74);
     }
-    if (tx) tx.textContent = Math.abs(bal) < 0.2 ? 'متوازن' : (Math.abs(bal) < 0.55 ? 'ميل خفيف' : (Math.abs(bal) < 0.8 ? 'بيميل' : 'بده يوقع!'));
+    if (tx) tx.textContent = Math.abs(bal) < 0.2 ? 'متوازن' : (Math.abs(bal) < 0.52 ? 'ميل خفيف' : (Math.abs(bal) < 0.74 ? 'بيميل' : 'بده يوقع!'));
   }
 
   function endRun() {
