@@ -1235,18 +1235,27 @@ function boot() {
   syncDiyanet(false);
 
   if ('serviceWorker' in navigator) {
-    /* التحديث: sw.js ما بينقرأ من كاش المتصفح، وإذا صار عامل جديد بياخد الصفحة منعيد تحميل مرة وحدة */
-    const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController) return;
-      try {
-        if (sessionStorage.getItem('swReloaded')) return;
-        sessionStorage.setItem('swReloaded', '1');
-      } catch (e) { /* no storage */ }
-      location.reload();
-    });
+    /* التحديث بالخلفية بلا أي إعادة تحميل:
+       العامل الجديد بينتظر دوره، وما بينشط إلا لمّا ينفتح التطبيق من جديد (فتحة باردة).
+       يعني ما في رفّة ولا قفزة أثناء الاستخدام. */
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
-      .then((reg) => { try { reg.update(); } catch (e) { /* ignore */ } })
+      .then((reg) => {
+        const checkForUpdate = () => { try { reg.update(); } catch (e) { /* ignore */ } };
+
+        /* الفحص بعد ما تهدأ الصفحة، مو أثناء الإقلاع */
+        const afterSettle = () => setTimeout(checkForUpdate, 5000);
+        if (document.readyState === 'complete') afterSettle();
+        else window.addEventListener('load', afterSettle, { once: true });
+
+        /* وفحصة كمان عند الرجوع للتطبيق، بس ما أكتر من مرة كل نص ساعة */
+        let lastCheck = Date.now();
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) return;
+          if (Date.now() - lastCheck < 30 * 60 * 1000) return;
+          lastCheck = Date.now();
+          setTimeout(checkForUpdate, 3000);
+        });
+      })
       .catch(() => {});
   }
   window.addEventListener('beforeinstallprompt', (e) => {

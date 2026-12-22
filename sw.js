@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.6.6';
+const VERSION = 'shampro-v1.6.7';
 const CORE = [
   './',
   'index.html',
@@ -38,8 +38,10 @@ const CORE = [
 ];
 
 self.addEventListener('install', (event) => {
+  /* بلا skipWaiting: العامل الجديد بيجهّز كاشه وبيضل ناطر،
+     وما بياخد السيطرة إلا لمّا تنفتح الصفحة من جديد — فما في إعادة تحميل وسط الاستخدام. */
   event.waitUntil(
-    caches.open(VERSION).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting())
+    caches.open(VERSION).then((cache) => cache.addAll(CORE))
   );
 });
 
