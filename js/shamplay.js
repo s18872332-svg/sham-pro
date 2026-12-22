@@ -390,9 +390,9 @@ function mountGame(root, state, save, opt = {}) {
   }
 
   /* ---------- الرسم ---------- */
-  /* فانوس عربي حقيقي: قبة + طوق + جسم بزجاج ملوّن ونوافذ مقوّسة + قاعدة.
-     بلا حلقة تعليق — قاعدة الفانوس بتنزل على قبة اللي تحته مباشرة،
-     والخلية بتنملأ من أولها لآخرها فما في فراغ بين الطوابق. */
+  /* فانوس عربي حقيقي: طاقية معدنية + قبة + طوق + جسم بزجاج ملوّن ونوافذ مقوّسة + قاعدة.
+     القطعة بتملأ خليتها من أول بكسل لآخر بكسل: الطاقية فوق بعرض القاعدة بالظبط،
+     فقاعدة الفانوس العلوي بتنزل على طاقية اللي تحته بتماس كامل — صفر فراغ. */
   function drawLantern(c, x, y, w, h, kind, glow = 1) {
     const rim = kind.rim;
     const dark = (f) => {
@@ -405,36 +405,37 @@ function mountGame(root, state, save, opt = {}) {
     metal.addColorStop(0, kind.glass[0]); metal.addColorStop(0.45, rim); metal.addColorStop(1, dark(0.5));
     const glass = c.createLinearGradient(0, h * 0.28, 0, h * 0.86);
     glass.addColorStop(0, kind.glass[0]); glass.addColorStop(0.5, kind.glass[1]); glass.addColorStop(1, kind.glass[2]);
-    if (glow > 0) {
-      const rg = c.createRadialGradient(w / 2, h * 0.58, 2, w / 2, h * 0.58, Math.max(w, h) * 0.9);
-      rg.addColorStop(0, 'rgba(255,196,107,' + (0.26 * glow) + ')');
-      rg.addColorStop(1, 'rgba(255,196,107,0)');
-      c.fillStyle = rg;
-      c.beginPath(); c.ellipse(w / 2, h * 0.58, w * 0.72, h * 0.66, 0, 0, TAU); c.fill();
-    }
     const lw = Math.max(1.1, Math.min(2.4, w * 0.032));
     const X = (u) => u * w, Y = (v) => v * h;
+    const capW = 0.80;          /* عرض الطاقية = عرض صحن القاعدة بالظبط */
 
-    /* القبة — قمّتها على حدّ الخلية بالظبط (بلا حلقة) */
-    const cw = 0.64;
+    /* الطاقية — أول بكسل بالخلية */
+    c.fillStyle = metal;
+    c.fillRect(X(0.5 - capW / 2), 0, w * capW, h * 0.058);
+    c.fillStyle = dark(0.62);
+    c.fillRect(X(0.5 - capW / 2), h * 0.05, w * capW, Math.max(1, h * 0.008));
+
+    /* القبة (كتفين مقوّسين) */
     c.beginPath();
-    c.moveTo(X(0.5 - cw / 2), Y(0.235));
-    c.bezierCurveTo(X(0.5 - cw / 2), Y(-0.078), X(0.5 + cw / 2), Y(-0.078), X(0.5 + cw / 2), Y(0.235));
+    c.moveTo(X(0.5 - capW / 2), Y(0.058));
+    c.bezierCurveTo(X(0.5 - capW / 2), Y(0.150), X(0.5 - 0.32), Y(0.185), X(0.5 - 0.32), Y(0.238));
+    c.lineTo(X(0.5 + 0.32), Y(0.238));
+    c.bezierCurveTo(X(0.5 + 0.32), Y(0.185), X(0.5 + capW / 2), Y(0.150), X(0.5 + capW / 2), Y(0.058));
     c.closePath();
     c.fillStyle = metal; c.fill();
-    c.strokeStyle = dark(0.62); c.lineWidth = lw; c.stroke();
+    c.strokeStyle = dark(0.62); c.lineWidth = lw * 0.9; c.stroke();
     c.save(); c.clip();
-    const hg = c.createLinearGradient(0, 0, 0, Y(0.235));
-    hg.addColorStop(0, 'rgba(255,255,255,.42)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = hg; c.fillRect(0, 0, w, h * 0.24);
+    const hg = c.createLinearGradient(0, Y(0.058), 0, Y(0.238));
+    hg.addColorStop(0, 'rgba(255,255,255,.40)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = hg; c.fillRect(0, Y(0.058), w, h * 0.19);
     c.restore();
 
     /* الطوق */
     c.fillStyle = metal;
-    c.fillRect(X(0.5 - 0.29), Y(0.232), w * 0.58, h * 0.042);
+    c.fillRect(X(0.5 - 0.29), Y(0.234), w * 0.58, h * 0.042);
 
     /* الجسم */
-    const yTop = 0.272, yBot = 0.845, bwT = 0.60, bwB = 0.72;
+    const yTop = 0.274, yBot = 0.845, bwT = 0.60, bwB = 0.72;
     const body = new Path2D();
     body.moveTo(X(0.5 - bwT / 2), Y(yTop));
     body.lineTo(X(0.5 - bwB / 2), Y(yBot));
@@ -443,8 +444,15 @@ function mountGame(root, state, save, opt = {}) {
     body.closePath();
     c.fillStyle = glass; c.fill(body);
     c.save(); c.clip(body);
+    /* ضوء جوّا الزجاج (بدل الهالة اللي كانت حوالين الفانوس) */
+    if (glow > 0) {
+      const lg = c.createRadialGradient(X(0.5), Y(0.60), 2, X(0.5), Y(0.60), w * 0.55);
+      lg.addColorStop(0, 'rgba(255,214,140,' + (0.55 * glow) + ')');
+      lg.addColorStop(1, 'rgba(255,214,140,0)');
+      c.fillStyle = lg; c.fillRect(0, Y(yTop), w, h * 0.58);
+    }
     const hi = c.createLinearGradient(X(0.18), Y(0.3), X(0.34), Y(0.85));
-    hi.addColorStop(0, 'rgba(255,255,255,.28)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
+    hi.addColorStop(0, 'rgba(255,255,255,.26)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = hi; c.fillRect(0, Y(yTop), w, h * 0.58);
     c.strokeStyle = rim; c.lineWidth = lw;
     for (let i = 0; i < 3; i++) {
@@ -461,20 +469,19 @@ function mountGame(root, state, save, opt = {}) {
     c.strokeStyle = rim; c.lineWidth = lw * 1.2; c.stroke(body);
 
     /* القاعدة */
-    const baseW = 0.82;
     c.beginPath();
     c.moveTo(X(0.5 - bwB / 2), Y(0.838));
-    c.lineTo(X(0.5 - baseW / 2), Y(0.918));
-    c.lineTo(X(0.5 + baseW / 2), Y(0.918));
+    c.lineTo(X(0.5 - capW / 2), Y(0.918));
+    c.lineTo(X(0.5 + capW / 2), Y(0.918));
     c.lineTo(X(0.5 + bwB / 2), Y(0.838));
     c.closePath();
     c.fillStyle = metal; c.fill();
     c.strokeStyle = dark(0.62); c.lineWidth = lw * 0.8; c.stroke();
-    /* صحن القاعدة — لآخر الخلية عشان يلزق بالقبة اللي تحته */
-    c.fillStyle = dark(0.72);
-    c.fillRect(X(0.5 - baseW / 2), Y(0.916), w * baseW, h * 0.084);
+    /* صحن القاعدة — لآخر بكسل بالخلية، بنفس عرض الطاقية */
+    c.fillStyle = dark(0.70);
+    c.fillRect(X(0.5 - capW / 2), Y(0.916), w * capW, h * 0.084);
     c.fillStyle = metal;
-    c.fillRect(X(0.5 - baseW / 2), Y(0.916), w * baseW, h * 0.026);
+    c.fillRect(X(0.5 - capW / 2), Y(0.916), w * capW, h * 0.028);
     c.restore();
   }
 
