@@ -625,7 +625,7 @@ function renderMore() {
       <button class="row" id="locRow"><span class="ico">${icon('pin', 20)}</span><span class="txt"><b>تحديد موقعك</b><small>${loc.city}${loc.country ? ' — ' + loc.country : ''}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="methodRow"><span class="ico">${icon('sun', 20)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${methodLabel()}${state.methodMode === 'manual' ? '' : ' · تلقائي حسب البلد'}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <a class="row" href="#/alerts" id="alertsRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>تنبيهات الصلاة</b><small>قبل كل وقت، وعند كل وقت — لكل صلاة نغمتها</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/notifications" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>${state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/notifications" id="notifRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>التنبيهات</b><small>${inApp() ? 'تنبيهات الجهاز · ' + adhanLabel() : state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="adhanSoundRow"><span class="ico">${icon('bell', 20)}</span><span class="txt"><b>صوت الأذان</b><small>${adhanLabel()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <button class="row" id="themeRow"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>المظهر</b><small>${themeName()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
@@ -943,7 +943,14 @@ const themeName = () => (THEMES.find((t) => t.id === (state.theme === 'emerald' 
 /* ------------------------------------------------------------------ */
 /* notifications screen                                                */
 /* ------------------------------------------------------------------ */
+const inApp = () => typeof window !== 'undefined' && !!window.ShamNative;
+
 function notifState() {
+  if (inApp()) {
+    return state.notifications.enabled
+      ? { key: 'device', title: 'مفعّلة على جهازك', sub: 'تنبيهات محلية — تصل حتى والتطبيق مغلق' }
+      : { key: 'off', title: 'متوقفة', sub: 'فعّلها لتصلك تنبيهات الصلاة والأذكار' };
+  }
   if (state.device && state.device.token) {
     return { key: 'device', title: 'مفعّلة عبر التطبيق', sub: 'تصل حتى والتطبيق مغلق' };
   }
@@ -980,7 +987,9 @@ function renderNotifications() {
         </div>
       </div>
 
-      ${st.key === 'off' ? `<button class="btn" id="enableBrowser" style="width:100%;margin:12px 0 4px">${icon('bell', 18)} تفعيل في المتصفح</button>` : ''}
+      ${st.key === 'off' && inApp() ? `<button class="btn" id="enableLocal" style="width:100%;margin:12px 0 4px">${icon('bell', 18)} تفعيل التنبيهات</button>` : ''}
+      ${st.key === 'device' && inApp() ? `<button class="btn" id="disableLocal" style="width:100%;margin:12px 0 4px">إيقاف التنبيهات</button>` : ''}
+      ${st.key === 'off' && !inApp() ? `<button class="btn" id="enableBrowser" style="width:100%;margin:12px 0 4px">${icon('bell', 18)} تفعيل في المتصفح</button>` : ''}
       ${st.key === 'browser' ? `<button class="btn" id="disableBrowser" style="width:100%;margin:12px 0 4px">إيقاف تنبيهات المتصفح</button>` : ''}
 
       <div class="section-title">ماذا يصلك</div>
@@ -999,12 +1008,12 @@ function renderNotifications() {
 
       <div class="section-title">الجهاز</div>
       <div class="row" style="cursor:default">
-        <span class="ico">${icon('download', 20)}</span>
-        <span class="txt"><b>${state.device.token ? 'متصل بتطبيق أندرويد' : 'لم يُربط تطبيق بعد'}</b>
-        <small>${state.device.token ? 'تسجيل الجهاز محفوظ — التنبيهات تصل عبر التطبيق' : 'ثبّت التطبيق لتصلك التنبيهات والتطبيق مغلق'}</small></span>
+        <span class="ico">${icon('bell', 20)}</span>
+        <span class="txt"><b>${inApp() ? 'تنبيهات الجهاز' : state.device.token ? 'متصل بتطبيق أندرويد' : 'لم يُربط تطبيق بعد'}</b>
+        <small>${inApp() ? 'تُجدول على جهازك — بلا إنترنت وبلا حساب' : state.device.token ? 'تسجيل الجهاز محفوظ — التنبيهات تصل عبر التطبيق' : 'ثبّت التطبيق لتصلك التنبيهات والتطبيق مغلق'}</small></span>
       </div>
       <div class="center small muted" style="margin-top:16px">
-        بدون تطبيق، تعمل التنبيهات والتطبيق مفتوح فقط.<br>هذا حدّ المتصفح، وليس إعدادًا يمكن تغييره.
+        ${inApp() ? 'التنبيهات محلية على جهازك. لو منع النظام التطبيق من العمل في الخلفية، قد يتأخر التنبيه.' : 'بدون تطبيق، تعمل التنبيهات والتطبيق مفتوح فقط.<br>هذا حدّ المتصفح، وليس إعدادًا يمكن تغييره.'}
       </div>
     </div>`;
 
@@ -1015,6 +1024,23 @@ function renderNotifications() {
     const ok = await enableNotifications();
     if (ok) renderNotifications();
   });
+  const enableLocalBtn = $('#enableLocal');
+  if (enableLocalBtn) enableLocalBtn.addEventListener('click', () => {
+    state.notifications.enabled = true;
+    save();
+    renderNotifications();
+    document.dispatchEvent(new CustomEvent('shampro:settings', { detail: { name: 'enabled', on: true } }));
+    toast('تم تفعيل التنبيهات');
+  });
+  const disableLocalBtn = $('#disableLocal');
+  if (disableLocalBtn) disableLocalBtn.addEventListener('click', () => {
+    state.notifications.enabled = false;
+    save();
+    clearTimeout(window.__notifTimer);
+    renderNotifications();
+    document.dispatchEvent(new CustomEvent('shampro:settings', { detail: { name: 'enabled', on: false } }));
+  });
+
   const disableBtn = $('#disableBrowser');
   if (disableBtn) disableBtn.addEventListener('click', () => {
     state.notifications.enabled = false;
