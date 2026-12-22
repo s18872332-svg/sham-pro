@@ -64,6 +64,7 @@
 html, body {
   margin: 0;
   padding: 0;
+  overscroll-behavior: none;
   background: var(--ground-2);
   color: var(--ivory);
   font-family: 'Cairo', 'IBM Plex Sans Arabic', system-ui, sans-serif;
@@ -820,6 +821,8 @@ svg { display: block; }
   max-width: 480px;
   max-height: 82dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: var(--sheet-grad);
   border-radius: 26px 26px 0 0;
   border: 1px solid var(--line);
@@ -1038,3 +1041,9 @@ svg { display: block; }
 .alert-sw.on { background: rgba(217,193,139,.85); }
 .alert-sw.on i { right:auto; left:3px; background:#102D28; }
 .sheet .opt .play.playing { background: var(--gold); color: var(--ground); border-color: var(--gold); }
+
+/* الشيت المفتوح بيقفل الصفحة اللي وراه — ما في سكرول متسلسل ولا سحب للخلف */
+body.sheet-open { overflow: hidden; overscroll-behavior: none; }
+body.sheet-open .screen.home,
+body.sheet-open #app { overflow: hidden; }
+body.sheet-open .sheet { overscroll-behavior: contain; touch-action: pan-y; }

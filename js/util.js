@@ -243,8 +243,12 @@ export function openSheet(title, bodyHtml, onMount) {
     document.body.appendChild(sheet);
   }
   sheet.innerHTML = `<div class="handle"></div><h3>${title}</h3>${bodyHtml}`;
+  document.body.classList.add('sheet-open');
   requestAnimationFrame(() => { bg.classList.add('on'); sheet.classList.add('on'); });
-  const close = () => { bg.classList.remove('on'); sheet.classList.remove('on'); };
+  const close = () => {
+    bg.classList.remove('on'); sheet.classList.remove('on');
+    document.body.classList.remove('sheet-open');
+  };
   bg.onclick = close;
   sheet._close = close;
   if (onMount) onMount(sheet, close);
@@ -256,6 +260,7 @@ export function closeSheet() {
   const sheet = $('.sheet');
   if (bg) bg.classList.remove('on');
   if (sheet) sheet.classList.remove('on');
+  try { document.body.classList.remove('sheet-open'); } catch (e) { }
 }
 
 /* ---------- cities ---------- */

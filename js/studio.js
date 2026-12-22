@@ -218,6 +218,24 @@ export async function render(root, state, save) {
     paint();
   });
 
+  /* الجسر الأصلي: حفظ بالمعرض + شيت مشاركة حقيقي. إذا ما في جسر (متصفح) منرجع للطريقة القديمة */
+  const blobToB64 = (blob) => new Promise((res, rej) => {
+    try {
+      const fr = new FileReader();
+      fr.onload = () => { const s = String(fr.result || ''); const i = s.indexOf(','); res(i < 0 ? '' : s.slice(i + 1)); };
+      fr.onerror = () => rej(new Error('read'));
+      fr.readAsDataURL(blob);
+    } catch (e) { rej(e); }
+  });
+  const nativeSave = (b64, name) => {
+    try { if (window.ShamNative && window.ShamNative.saveCard) { window.ShamNative.saveCard(b64, name); return true; } } catch (e) { }
+    return false;
+  };
+  const nativeShare = (b64, name) => {
+    try { if (window.ShamNative && window.ShamNative.shareCard) { window.ShamNative.shareCard(b64, name); return true; } } catch (e) { }
+    return false;
+  };
+
   const makeBlob = async () => {
     const src = source();
     const canvas = await drawCard(src, s);
@@ -228,15 +246,18 @@ export async function render(root, state, save) {
     try {
       const blob = await makeBlob();
       if (!blob) throw new Error('blob');
+      const name = `sham-card-${Date.now()}.png`;
+      const b64 = await blobToB64(blob);
+      if (b64 && nativeSave(b64, name)) { toast('انحفظت الصورة في المعرض'); return; }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `sham-card-${Date.now()}.png`;
+      a.download = name;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      toast('انحفظت الصورة');
+      toast('انحفظت الصورة في المعرض');
     } catch (e) {
       toast('ما قدرت أحفظ الصورة');
     }
@@ -249,17 +270,21 @@ export async function render(root, state, save) {
       const file = new File([blob], 'sham-card.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: 'شام برو' });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `sham-card-${Date.now()}.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-        toast('المشاركة مش مدعومة — انحفظت الصورة');
+        return;
       }
+      const name = `sham-card-${Date.now()}.png`;
+      const b64 = await blobToB64(blob);
+      if (b64 && nativeShare(b64, name)) return;            /* الجسر بيفتح شيت المشاركة */
+      if (b64 && nativeSave(b64, name)) { toast('انحفظت الصورة في المعرض'); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast('انحفظت الصورة في المعرض');
     } catch (e) {
       if (e && e.name === 'AbortError') return;
       toast('ما قدرت أشارك الصورة');
