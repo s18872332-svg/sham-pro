@@ -11,9 +11,10 @@ import * as Fasting from './fasting.js';
 import * as Studio from './studio.js';
 import * as Ramadan from './ramadan.js';
 import * as Quiz from './quiz.js';
+import * as Occasions from './occasions.js';
 import { initBridge } from './bridge.js';
 import {
-  $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring,
+  $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
   loadState, saveState, BUILD, fmtClock, fmtCountdown, hijriLine, hijriShort, gregorianLine, todayKey, CITIES, pad2,
 } from './util.js';
 
@@ -727,6 +728,7 @@ function renderMore() {
       <a class="row" href="#/quran/wird"><span class="ico badge">${icon('star', 17)}</span><span class="txt"><b>رحلتي مع القرآن</b><small>${toAr(Wird.valueFor(state))} من ${toAr(state.wird.goal.value)} ${state.wird.goal.type === 'minutes' ? 'دقيقة' : 'آية'} اليوم</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/quiz"><span class="ico badge">${icon('target', 17)}</span><span class="txt"><b>المسابقات</b><small>ستة أبواب · أسئلة وأجوبة</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/fasting"><span class="ico badge">${icon('crescent', 17)}</span><span class="txt"><b>تقويم الصيام</b><small>الاثنين والخميس · الأيام البيض · القضاء</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/occasions" id="occRow"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>المناسبات الإسلامية</b><small>${Occasions.nextLine(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/studio"><span class="ico badge">${icon('card', 17)}</span><span class="txt"><b>استوديو البطاقات</b><small>آية أو دعاء — بخطّك ولونك</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/ramadan"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>وضع رمضان</b><small>${Ramadan.isRamadan() ? 'مفعّل — اليوم ' + toAr(Fasting.hijri().d) + ' من رمضان' : 'العدّاد والخطة والاستعداد'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/organizer"><span class="ico badge">${icon('bookmarks', 17)}</span><span class="txt"><b>المنظم</b><small>${state.organizer.items.length ? toAr(state.organizer.items.filter((i) => !i.done).length) + ' عنصر قادم' : 'ملاحظات ومواعيد وتذكيرات'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
@@ -1099,12 +1101,13 @@ function renderNotifications() {
     ['adhkar', 'تذكير الأذكار', 'الصباح بعد الفجر بـ٤٥ د · المساء الساعة ٩'],
     ['wird', 'تذكير الورد', 'يوميًا الساعة ٩ مساءً'],
     ['organizer', 'تذكيرات المنظم', 'المواعيد والملاحظات التي تضع لها وقتًا'],
+    ['events', 'تذكيرات المناسبات', 'قبل المناسبة بيوم، ويومها'],
   ];
 
   view().innerHTML = `
     <div class="page-head">
       <a class="icon-btn" href="#/more" aria-label="رجوع">${icon('back', 20)}</a>
-      <div><h1>التنبيهات</h1><div class="sub">الصلاة · الأذكار · الورد · المنظم</div></div>
+      <div><h1>التنبيهات</h1><div class="sub">الصلاة · الأذكار · الورد · المنظم · المناسبات</div></div>
     </div>
     <div class="page">
       <div class="frame notif-state ${st.key}">
@@ -1223,6 +1226,7 @@ function buildReminderEvents() {
       kind: 'organizer',
     });
   }
+  for (const ev of Occasions.events(state, now)) out.push(ev);
   return out.sort((a, b) => a.at - b.at);
 }
 
@@ -1233,12 +1237,15 @@ async function fireNotification(ev) {
   if (ev.kind === 'adhkar' && !n.adhkar) return;
   if (ev.kind === 'wird' && !n.wird) return;
   if (ev.kind === 'organizer' && !n.organizer) return;
+  if (ev.kind === 'event' && n.events === false) return;
   if (state.fired[ev.key]) return;
   state.fired[ev.key] = Date.now();
   // prune
   const keys = Object.keys(state.fired);
   if (keys.length > 60) keys.slice(0, keys.length - 60).forEach((k) => delete state.fired[k]);
   save();
+  /* كمان إشعار داخل التطبيق — يبيّن فورًا إذا كان التطبيق مفتوح */
+  try { if (document.visibilityState === 'visible') headsUp(ev.title, ev.body); } catch (e) { /* ignore */ }
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) {
@@ -1254,6 +1261,23 @@ async function fireNotification(ev) {
       new Notification(ev.title, { body: ev.body, icon: 'icons/icon-192.png', dir: 'rtl' });
     }
   } catch (e) { /* notification failed silently */ }
+}
+
+/* إشعار تجريبي من بطاقة المناسبة: نفس محرّك التنبيهات، بلا انتظار الموعد */
+async function testOccasionNotify(it) {
+  if (!state.notifications.enabled) {
+    const ok = await enableNotifications();
+    if (!ok) { toast('فعّل الإشعارات أولًا'); return; }
+  }
+  const now = new Date();
+  fireNotification({
+    key: `occ-test-${now.getTime()}`,
+    at: now,
+    title: `اليوم ${it.name}`,
+    body: `${it.hijri} · ${it.greg}`,
+    kind: 'event',
+  });
+  toast('جرّبنا الإشعار — إذا ما وصلك، راجع إذن الإشعارات');
 }
 
 function scheduleReminders() {
@@ -1326,6 +1350,13 @@ async function route() {
     } else if (section === 'keep-adhan') {
       setTab('more');
       renderKeepAdhan();
+    } else if (section === 'occasions') {
+      setTab('more');
+      Occasions.render(view(), state, save, {
+        openSheet,
+        reschedule: scheduleReminders,
+        testNotify: (it) => testOccasionNotify(it),
+      });
     } else if (section === 'more') {
       setTab('more');
       renderMore();

@@ -473,3 +473,100 @@ button.back {
 .qm-q { font-size: 13.5px; color: var(--ivory); }
 .qm-a { font-size: 12px; color: var(--muted); margin-top: 5px; }
 .qm-a b { color: var(--gold); }
+
+/* ================= مركز المناسبات ================= */
+.occ-hero {
+  padding: 18px 16px 16px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.occ-hero::after {
+  content: '';
+  position: absolute;
+  inset: -40% -20% auto -20%;
+  height: 160%;
+  background: radial-gradient(60% 50% at 50% 0%, rgba(217, 193, 139, .14), transparent 70%);
+  pointer-events: none;
+}
+.occ-hero .oh-label { font-size: 11px; color: var(--muted); letter-spacing: .02em; }
+.occ-hero .oh-name {
+  font-family: 'Amiri', serif;
+  font-size: 27px;
+  color: var(--gold-3);
+  margin-top: 6px;
+}
+.occ-hero .oh-dates { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.occ-hero .oh-cd {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+  border: 1px solid var(--line);
+  background: var(--pill-bg);
+}
+.occ-row .txt small { display: block; margin-top: 2px; }
+.occ-cd {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  white-space: nowrap;
+}
+.occ-cd.hot { color: var(--gold-3); border-color: var(--line); background: var(--pill-bg); }
+
+.occ-sheet { padding: 2px 2px 0; }
+
+.occ-sheet .os-dates { font-size: 12px; color: var(--muted); text-align: center; margin-top: 4px; }
+.occ-sheet .os-cd {
+  display: block;
+  width: fit-content;
+  margin: 10px auto 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--gold);
+  border: 1px solid var(--line);
+  background: var(--pill-bg);
+}
+.occ-sheet .os-what {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text-soft, var(--ivory));
+  margin: 12px 2px 0;
+}
+.occ-sheet .os-rec {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line-soft);
+  background: var(--row-grad);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ivory);
+}
+.occ-sheet .os-rec svg { flex: none; color: var(--gold); margin-top: 2px; }
+.occ-sheet .row { background: var(--row-grad); margin-top: 12px; }
+.occ-sheet .field { margin-top: 8px; }
+.occ-sheet .occ-times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.occ-sheet .occ-times .field { margin-top: 10px; }
+.occ-sheet select {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-soft);
+  background: var(--input-bg);
+  color: var(--ivory);
+  font-family: inherit;
+  font-size: 13px;
+}

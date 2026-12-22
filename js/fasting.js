@@ -147,6 +147,8 @@ function paint(root, state, save, f) {
         </div>
       </div>
 
+      <a class="row" href="#/occasions" style="margin-top:9px"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>المناسبات الإسلامية</b><small>نفس التقويم — التواريخ والتذكيرات</small></span><span class="val">${icon('chevron', 18)}</span></a>
+
       <div class="frame log" style="margin-top:9px">
         <div class="hd"><b>سجل الصيام</b><span class="chip">${toAr(fastedThisMonth)} ${fastedThisMonth === 1 ? 'يوم' : 'أيام'} هذا الشهر</span></div>
         ${logDays.length

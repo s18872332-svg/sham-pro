@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.20';
+export const BUILD = 'shampro-v1.6.21';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -169,6 +169,25 @@ export const ICONS = {
   speaker: S('<path d="M4.6 9.4h3.1L12 6v12l-4.3-3.4H4.6z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.8a7.6 7.6 0 0 1 0 10.4"/>'),
   palette: S('<circle cx="12" cy="12" r="8.6"/><path d="M12 3.4a8.6 8.6 0 0 1 0 17.2z" fill="currentColor" stroke="none"/>'),
 };
+
+/* ---------- إشعار داخل التطبيق (بيطلع من نفس محرّك التذكير لما يكون التطبيق مفتوح) ---------- */
+export function headsUp(title, body) {
+  const old = document.querySelector('.notif-pop');
+  if (old) old.remove();
+  const el = document.createElement('div');
+  el.className = 'notif-pop';
+  el.innerHTML = '<span class="np-ico">' + icon('crescent', 16) + '</span><span class="np-txt"><b></b><small></small></span>';
+  el.querySelector('b').textContent = title;
+  el.querySelector('small').textContent = body || '';
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('on'));
+  const kill = () => {
+    el.classList.remove('on');
+    setTimeout(() => el.remove(), 340);
+  };
+  el.addEventListener('click', kill);
+  setTimeout(kill, 6000);
+}
 
 export const icon = (name, size = 22) => {
   const svg = ICONS[name] || '';
