@@ -1,6 +1,7 @@
 /* SHAM PRO — استوديو البطاقات: آية أو دعاء أو قوالب جاهزة بخطّك ولونك، وتنزيل صورة ١٠٨٠×١٣٥٠ */
 import { $, $$, toAr, icon, toast } from './util.js';
 import * as Quran from './quran.js';
+import { STICKERS, drawStickerOn } from './stickers.js';
 
 const BGS = [
   { id: 'emerald', css: 'radial-gradient(120% 90% at 50% 0%, #1E5A4A 0%, #16463A 45%, #0E2C26 100%)', kind: 'plain', top: '#1E5A4A', mid: '#16463A', bot: '#0E2C26' },
@@ -56,6 +57,8 @@ function studioState(state) {
   if (typeof s.title !== 'string') s.title = '';
   if (typeof s.sub !== 'string') s.sub = '';
   if (!FRAMES.some((f) => f.id === s.frame)) s.frame = 'corners';
+  if (!Array.isArray(s.stickers)) s.stickers = [];
+  s.stickers = s.stickers.filter((it) => it && STICKERS.some((t) => t.id === it.id)).slice(0, 6);
   return s;
 }
 
@@ -64,6 +67,7 @@ const bgOf = (i) => BGS[((i % BGS.length) + BGS.length) % BGS.length];
 
 export async function render(root, state, save) {
   await Quran.ensure().catch(() => null);
+  try { await document.fonts.load('700 40px Cairo'); await document.fonts.load('400 40px Amiri'); } catch (e) { /* الخط مش محمّل */ }
   const s = studioState(state);
 
   const source = () => {
@@ -89,6 +93,14 @@ export async function render(root, state, save) {
         <canvas id="stCanvas" width="1080" height="1350" aria-label="معاينة البطاقة"></canvas>
       </div>
 
+      <div class="skctl" id="stSkCtl" style="display:none">
+        <span class="lb" style="margin:0">الستكر</span>
+        <button class="step-btn" id="stSkMinus" aria-label="تصغير">${icon('minus', 16)}</button>
+        <span class="skpct" id="stSkSize">١٠٠٪</span>
+        <button class="step-btn" id="stSkPlus" aria-label="تكبير">${icon('plus', 16)}</button>
+        <button class="skdel" id="stSkDel">حذف</button>
+      </div>
+
       <div class="frame ctl" style="margin-top:9px">
         <div class="tplrow" id="stTpl">
           ${TEMPLATES.map((t) => `<button class="tpl ${t.id === tplOf(s).id ? 'on' : ''}" data-tpl="${t.id}">${t.label}</button>`).join('')}
@@ -112,6 +124,13 @@ export async function render(root, state, save) {
           <input class="inp" id="stTitle" value="${(s.title || tplOf(s).title || '').replace(/"/g, '&quot;')}" style="width:100%">
           <span class="lb" style="margin-top:8px;display:block">سطر تحت</span>
           <input class="inp" id="stSub" value="${(s.sub || tplOf(s).sub || '').replace(/"/g, '&quot;')}" style="width:100%">
+        </div>
+
+        <div style="margin-top:11px">
+          <span class="lb">الستكرات — اضغط لتحطّه فوق النص</span>
+          <div class="skrow" id="stSkRow">
+            ${STICKERS.map((t) => `<button class="skadd" data-addsk="${t.id}" aria-label="${t.label}"><canvas width="512" height="512"></canvas><span>${t.label}</span></button>`).join('')}
+          </div>
         </div>
 
         <div style="margin-top:11px">
@@ -153,13 +172,14 @@ export async function render(root, state, save) {
 
         <button class="save" id="stSave">حفظ الصورة</button>
         <button class="share" id="stShare">مشاركة مباشرة</button>
-        <a class="sklink" href="#/stickers">ستكرات رمضان والمناسبات <span>›</span></a>
+        <a class="sklink" href="#/stickers">تحميل ستكر لحاله (PNG شفاف) <span>›</span></a>
         <div style="text-align:center;font-size:10.5px;color:var(--muted);margin-top:10px">تُحفظ بمقاس ١٠٨٠ × ١٣٥٠ — جاهزة للستوري</div>
       </div>
     </div>`;
 
   const pvC = $('#stCanvas', root);
   let paintToken = 0;
+  let sel = -1;
 
   const paint = () => {
     const src = source();
@@ -169,6 +189,17 @@ export async function render(root, state, save) {
       const ctx = pvC.getContext('2d');
       ctx.clearRect(0, 0, pvC.width, pvC.height);
       ctx.drawImage(c, 0, 0, pvC.width, pvC.height);
+      const cur = s.stickers[sel];
+      if (cur) {
+        const sz = Math.max(0.05, Math.min(1.2, cur.sz || 0.3)) * pvC.width;
+        const cx = cur.x * pvC.width, cy = cur.y * pvC.height;
+        ctx.save();
+        ctx.setLineDash([16, 11]);
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(217,193,139,.95)';
+        ctx.strokeRect(cx - sz / 2, cy - sz / 2, sz, sz);
+        ctx.restore();
+      }
     }).catch(() => { });
   };
 
@@ -278,6 +309,123 @@ export async function render(root, state, save) {
     save();
     paint();
   });
+
+  /* ---------- الستكرات: تحطيط، سحب بإيد، تكبير/تصغير ---------- */
+  const AR = 1080 / 1350;
+  const szOf = (it) => Math.max(0.05, Math.min(1.2, it.sz || 0.3));
+  const skCtl = $('#stSkCtl', root);
+  const skLbl = $('#stSkSize', root);
+  const syncSk = () => {
+    const cur = s.stickers[sel];
+    if (skCtl) skCtl.style.display = cur ? 'flex' : 'none';
+    if (cur && skLbl) skLbl.textContent = `${toAr(Math.round((szOf(cur) / 0.3) * 100))}٪`;
+  };
+  const ptOf = (ev) => {
+    const r = pvC.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
+  };
+  const hitAt = (pt) => {
+    for (let i = s.stickers.length - 1; i >= 0; i--) {
+      const it = s.stickers[i];
+      const h = szOf(it) / 2;
+      if (Math.abs(pt.x - it.x) <= h && Math.abs(pt.y - it.y) <= h * AR) return i;
+    }
+    return -1;
+  };
+  let drag = -1, grab = { x: 0, y: 0 };
+  const pointers = new Map();
+  let pinch = 0;
+  pvC.addEventListener('pointerdown', (ev) => {
+    pointers.set(ev.pointerId, ev);
+    const pt = ptOf(ev);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+      return;
+    }
+    const i = hitAt(pt);
+    sel = i;
+    syncSk();
+    if (i >= 0) {
+      drag = i;
+      grab = { x: s.stickers[i].x - pt.x, y: s.stickers[i].y - pt.y };
+      try { pvC.setPointerCapture(ev.pointerId); } catch (e) { }
+    }
+    paint();
+  });
+  pvC.addEventListener('pointermove', (ev) => {
+    if (pointers.has(ev.pointerId)) pointers.set(ev.pointerId, ev);
+    if (pointers.size === 2 && sel >= 0 && s.stickers[sel]) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+      if (pinch > 0) {
+        const it = s.stickers[sel];
+        it.sz = Math.max(0.12, Math.min(0.9, szOf(it) * (d / pinch)));
+        pinch = d;
+        syncSk();
+        paint();
+      }
+      return;
+    }
+    if (drag < 0) return;
+    const pt = ptOf(ev);
+    const it = s.stickers[drag];
+    if (!it) return;
+    it.x = Math.max(0.06, Math.min(0.94, pt.x + grab.x));
+    it.y = Math.max(0.05, Math.min(0.95, pt.y + grab.y));
+    paint();
+  });
+  const endPointer = (ev) => {
+    pointers.delete(ev.pointerId);
+    if (pointers.size < 2) pinch = 0;
+    if (drag >= 0 && pointers.size === 0) { drag = -1; save(); }
+  };
+  pvC.addEventListener('pointerup', endPointer);
+  pvC.addEventListener('pointercancel', endPointer);
+  pvC.addEventListener('wheel', (ev) => {
+    const cur = s.stickers[sel];
+    if (!cur) return;
+    ev.preventDefault();
+    cur.sz = Math.max(0.12, Math.min(0.9, szOf(cur) * (ev.deltaY < 0 ? 1.08 : 0.93)));
+    syncSk();
+    paint();
+  }, { passive: false });
+
+  const zoom = (k) => {
+    const cur = s.stickers[sel];
+    if (!cur) return;
+    cur.sz = Math.max(0.12, Math.min(0.9, szOf(cur) * k));
+    syncSk();
+    save();
+    paint();
+  };
+  $('#stSkPlus', root).addEventListener('click', () => zoom(1.18));
+  $('#stSkMinus', root).addEventListener('click', () => zoom(0.85));
+  $('#stSkDel', root).addEventListener('click', () => {
+    if (sel < 0) return;
+    s.stickers.splice(sel, 1);
+    sel = s.stickers.length - 1;
+    syncSk();
+    save();
+    paint();
+  });
+
+  $$('#stSkRow .skadd', root).forEach((b) => {
+    const id = b.dataset.addsk;
+    const st = STICKERS.find((t) => t.id === id);
+    const cv = $('canvas', b);
+    if (st && cv) { try { st.draw(cv.getContext('2d')); } catch (e) { } }
+    b.addEventListener('click', () => {
+      if (s.stickers.length >= 6) { toast('٦ ستكرات كحد أقصى على البطاقة'); return; }
+      s.stickers.push({ id, x: 0.5, y: 0.4, sz: 0.3 });
+      sel = s.stickers.length - 1;
+      syncSk();
+      save();
+      paint();
+      toast('اسحب الستكر بإيدك وكبّره من تحت');
+    });
+  });
+  syncSk();
 
   /* الجسر الأصلي: حفظ بالمعرض + شيت مشاركة حقيقي. إذا ما في جسر (متصفح) منرجع للطريقة القديمة */
   const blobToB64 = (blob) => new Promise((res, rej) => {
@@ -467,6 +615,8 @@ async function drawCard(src, s) {
   try {
     await document.fonts.load(`400 64px ${fontName}`);
     await document.fonts.load(`700 64px ${fontName}`);
+    await document.fonts.load('700 40px Cairo');
+    await document.fonts.load('400 40px Amiri');
   } catch (e) { /* الخط مش محمّل — منكمّل بخط النظام */ }
 
   /* نص الآية أو الدعاء، ملفوف على عرض الكرت */
@@ -525,6 +675,15 @@ async function drawCard(src, s) {
     x.font = `700 34px ${fontName}, sans-serif`;
     x.fillStyle = ink === '#102D28' ? '#0B6B52' : '#D9C18B';
     x.fillText(s.name || 'اسمك', W / 2, H - 96);
+  }
+
+  /* الستكرات فوق النص — نفس مكانها وحجمها اللي شفتها بالمعاينة */
+  if (Array.isArray(s.stickers)) {
+    s.stickers.forEach((it) => {
+      if (!it || !it.id) return;
+      const sz = Math.max(0.05, Math.min(1.2, it.sz || 0.3)) * W;
+      drawStickerOn(x, it.id, it.x * W, it.y * H, sz);
+    });
   }
   return c;
 }

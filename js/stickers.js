@@ -68,7 +68,7 @@ function band(x, text, cy, opts = {}) {
 }
 
 function frameCrescent(x) {
-  glow(x, 256, 230, 210);
+  glow(x, 256, 230, 210, '217,193,139', 0.15);
   crescent(x, 236, 240, 150, 54, GOLD);
   x.fillStyle = GOLD;
   star(x, 336, 300, 26); x.fill();
@@ -89,7 +89,7 @@ export const STICKERS = [
   {
     id: 'fanous', group: 'ramadan', label: 'فانوس',
     draw(x) {
-      glow(x, 256, 270, 200, '255,214,140', 0.32);
+      glow(x, 256, 270, 200, '255,214,140', 0.16);
       x.strokeStyle = GOLD; x.lineWidth = 10; x.lineCap = 'round';
       x.beginPath(); x.arc(256, 96, 26, Math.PI * 0.15, Math.PI * 0.85, true); x.stroke();
       x.fillStyle = WINE;
@@ -168,7 +168,7 @@ export const STICKERS = [
   {
     id: 'tamr', group: 'ramadan', label: 'تمر',
     draw(x) {
-      glow(x, 256, 300, 190, '217,193,139', 0.22);
+      glow(x, 256, 300, 190, '217,193,139', 0.11);
       /* plate */
       x.beginPath(); x.ellipse(256, 366, 150, 34, 0, 0, TAU);
       x.fillStyle = 'rgba(217,193,139,.9)'; x.fill();
@@ -197,7 +197,7 @@ export const STICKERS = [
   {
     id: 'siyam', group: 'ramadan', label: 'آية صيام',
     draw(x) {
-      glow(x, 256, 250, 200, '217,193,139', 0.18);
+      glow(x, 256, 250, 200, '217,193,139', 0.1);
       x.beginPath(); x.arc(256, 250, 176, 0, TAU);
       x.fillStyle = CREAM; x.fill();
       x.lineWidth = 9; x.strokeStyle = GOLD; x.stroke();
@@ -219,7 +219,7 @@ export const STICKERS = [
   {
     id: 'eid', group: 'occasion', label: 'عيد',
     draw(x) {
-      glow(x, 256, 210, 200);
+      glow(x, 256, 210, 200, '217,193,139', 0.15);
       crescent(x, 228, 192, 104, 37, GOLD);
       x.fillStyle = CREAM;
       star(x, 336, 168, 20); x.fill();
@@ -231,7 +231,7 @@ export const STICKERS = [
   {
     id: 'mawloud', group: 'occasion', label: 'مولود',
     draw(x) {
-      glow(x, 256, 210, 200, '245,242,233', 0.2);
+      glow(x, 256, 210, 200, '245,242,233', 0.11);
       /* هلال ونجمة معلّقة */
       x.strokeStyle = GOLD; x.lineWidth = 5;
       x.beginPath(); x.moveTo(256, 60); x.lineTo(256, 118); x.stroke();
@@ -251,7 +251,7 @@ export const STICKERS = [
   {
     id: 'takharroj', group: 'occasion', label: 'تخرج',
     draw(x) {
-      glow(x, 256, 200, 190, '217,193,139', 0.22);
+      glow(x, 256, 200, 190, '217,193,139', 0.11);
       /* قبعة */
       x.save();
       x.translate(256, 196);
@@ -273,7 +273,7 @@ export const STICKERS = [
   {
     id: 'tahnia', group: 'occasion', label: 'تهنئة',
     draw(x) {
-      glow(x, 256, 220, 200, '217,193,139', 0.22);
+      glow(x, 256, 220, 200, '217,193,139', 0.11);
       /* وردة أرابيسك */
       x.save(); x.translate(256, 208);
       for (let i = 0; i < 8; i++) {
@@ -295,7 +295,7 @@ export const STICKERS = [
   {
     id: 'shukr', group: 'occasion', label: 'شكر',
     draw(x) {
-      glow(x, 256, 210, 200, '196,86,110', 0.24);
+      glow(x, 256, 210, 200, '196,86,110', 0.13);
       x.save(); x.translate(256, 206); x.scale(3.1, 3.1);
       x.beginPath();
       x.moveTo(0, 34); x.bezierCurveTo(-62, -12, -34, -74, 0, -40); x.bezierCurveTo(34, -74, 62, -12, 0, 34);
@@ -319,6 +319,24 @@ export function stickerCanvas(st) {
 }
 
 const GROUP_TITLES = { ramadan: 'رمضان', occasion: 'مناسبات' };
+
+/* نسخة مخزّنة من كل ستكر لرسمه فوق البطاقة بسرعة */
+const spriteCache = new Map();
+export function stickerSprite(id) {
+  if (spriteCache.has(id)) return spriteCache.get(id);
+  const st = STICKERS.find((t) => t.id === id);
+  if (!st) return null;
+  const c = stickerCanvas(st);
+  spriteCache.set(id, c);
+  return c;
+}
+
+/* يرسم الستكر وسط (cx,cy) وبعرض size بكسل على أي كانفس */
+export function drawStickerOn(x, id, cx, cy, size) {
+  const spr = stickerSprite(id);
+  if (!spr) return;
+  x.drawImage(spr, cx - size / 2, cy - size / 2, size, size);
+}
 
 export async function render(root, state, save) {
   try {
