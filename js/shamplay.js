@@ -98,7 +98,7 @@ export function renderSection(root, state, save) {
       <div class="sp-row" id="spQuiz">
         <span class="sp-ico">${icon('star', 20)}</span>
         <span class="sp-rt"><b>المسابقات</b><small>تحدي اليوم · ٦ أبواب · ٩٠ سؤالًا</small></span>
-        <span class="sp-badge">لعبة</span>
+        <span class="sp-badge">العب الآن</span>
       </div>
 
       <div class="sp-row locked">
