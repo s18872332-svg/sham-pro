@@ -231,7 +231,8 @@ svg { display: block; }
   transition: transform .18s ease, background .18s ease;
 }
 .icon-btn:active { transform: scale(.94); background: rgba(217, 193, 139, .12); }
-.topbar-left { display: flex; gap: 8px; }
+/* الشريط العلوي بالرئيسية: مساحة فارغة بعرض الزرّين المحذوفين حتى يبقى العنوان في نفس مكانه */
+.topbar-left { display: flex; gap: 8px; width: 84px; }
 
 .loc {
   display: inline-flex;

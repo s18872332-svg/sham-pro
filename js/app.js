@@ -200,10 +200,7 @@ function renderHome() {
       <div class="topbar">
         <div class="loc">${icon('pin', 15)}<span>${loc.city}${loc.country ? ' - ' + loc.country : ''}</span></div>
         <div class="title">شام برو</div>
-        <div class="topbar-left">
-          <a class="icon-btn" href="#/more" aria-label="الحساب">${icon('user', 18)}</a>
-          <a class="icon-btn" href="#/more" aria-label="الإعدادات">${icon('gear', 18)}</a>
-        </div>
+        <div class="topbar-left" aria-hidden="true"></div>
       </div>
       <div class="hero-center">
         <span class="hero-crescent">${icon('crescent', 24)}</span>
