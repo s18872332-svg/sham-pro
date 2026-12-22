@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.6.4';
+const VERSION = 'shampro-v1.6.5';
 const CORE = [
   './',
   'index.html',
@@ -60,7 +60,7 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match('index.html'))
+      fetch(req, { cache: 'no-cache' }).catch(() => caches.match('index.html'))
     );
     return;
   }
@@ -69,7 +69,7 @@ self.addEventListener('fetch', (event) => {
   // and the cache only answers when the network is unavailable.
   if (NETWORK_FIRST.some((re) => re.test(url.pathname))) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();

@@ -446,9 +446,9 @@ let previewForceUntil = 0;
 const stopPreview = () => {
   if (adhanPreview) { try { adhanPreview.pause(); } catch (e) { /* ignore */ } adhanPreview = null; }
 };
-const playPreview = (src) => {
+const playPreview = (src, force) => {
   stopPreview();
-  if (isQuiet() && Date.now() > previewForceUntil) {
+  if (!force && isQuiet() && Date.now() > previewForceUntil) {
     previewForceUntil = Date.now() + 6000;
     toast(quietState() === 'dnd' ? 'الجهاز في وضع عدم الإزعاج — اضغط مرة ثانية للتشغيل' : 'الجهاز صامت — اضغط مرة ثانية للتشغيل', 3400);
     return;
@@ -579,7 +579,7 @@ function openTonePicker(grp, key) {
       const parts = v.split(':');
       playing = v;
       mark();
-      playPreview(adhanSrc(parts[0], parts[1]));
+      playPreview(adhanSrc(parts[0], parts[1]), true);
     }));
     $$('.opt[data-v]', sheet).forEach((el) => el.addEventListener('click', () => {
       stopPreview();
@@ -1209,7 +1209,19 @@ function boot() {
   syncDiyanet(false);
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    /* التحديث: sw.js ما بينقرأ من كاش المتصفح، وإذا صار عامل جديد بياخد الصفحة منعيد تحميل مرة وحدة */
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) return;
+      try {
+        if (sessionStorage.getItem('swReloaded')) return;
+        sessionStorage.setItem('swReloaded', '1');
+      } catch (e) { /* no storage */ }
+      location.reload();
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then((reg) => { try { reg.update(); } catch (e) { /* ignore */ } })
+      .catch(() => {});
   }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
