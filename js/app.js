@@ -10,6 +10,7 @@ import * as Organizer from './organizer.js';
 import * as Fasting from './fasting.js';
 import * as Studio from './studio.js';
 import * as Ramadan from './ramadan.js';
+import * as Quiz from './quiz.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring,
@@ -612,6 +613,7 @@ function renderMore() {
       <a class="row" href="#/quran"><span class="ico">${icon('book', 20)}</span><span class="txt"><b>المصحف الشريف</b><small>١١٤ سورة · النص العثماني</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/adhkar"><span class="ico">${icon('beads', 20)}</span><span class="txt"><b>الأذكار</b><small>صباح · مساء · بعد الصلاة</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/quran/wird"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>وردي</b><small>${toAr(Wird.valueFor(state))} من ${toAr(state.wird.goal.value)} ${state.wird.goal.type === 'minutes' ? 'دقيقة' : 'آية'} اليوم</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/quiz"><span class="ico">${icon('target', 20)}</span><span class="txt"><b>المسابقات</b><small>ستة أبواب · أسئلة وأجوبة</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/fasting"><span class="ico">${icon('crescent', 20)}</span><span class="txt"><b>تقويم الصيام</b><small>الاثنين والخميس · الأيام البيض · القضاء</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/studio"><span class="ico">${icon('star', 20)}</span><span class="txt"><b>استوديو البطاقات</b><small>آية أو دعاء — بخطّك ولونك</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/ramadan"><span class="ico">${icon('crescent', 20)}</span><span class="txt"><b>وضع رمضان</b><small>${Ramadan.isRamadan() ? 'مفعّل — اليوم ' + toAr(Fasting.hijri().d) + ' من رمضان' : 'العدّاد والخطة والاستعداد'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
@@ -1205,6 +1207,9 @@ async function route() {
     } else if (section === 'ramadan') {
       setTab('home');
       Ramadan.render(view(), state, save, { timesFor });
+    } else if (section === 'quiz') {
+      setTab('more');
+      await Quiz.render(view(), state, save);
     } else if (section === 'fasting') {
       setTab('more');
       Fasting.setPrayerSource(timesFor);
