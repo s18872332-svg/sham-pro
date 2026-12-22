@@ -479,7 +479,7 @@ const toneOf = (grp, key) => {
   const a = alertsState();
   return a[grp + 'Tone'][key] || `${state.adhan.voice || ADHAN_VOICES[0].id}:${state.adhan.length === 'short' ? 'short' : 'full'}`;
 };
-const toneLabel = (t) => { const id = String(t).split(':')[0]; return String(t).endsWith(':short') ? SHORT_LABEL + ' · ' + voiceOf(id).name : voiceOf(id).name; };
+const toneLabel = (t) => (String(t).endsWith(':short') ? SHORT_LABEL : voiceOf(String(t).split(':')[0]).name);
 /* بنقرأ حالة التنبيهات من التطبيق أول ما تفتح الشاشة، عشان الشاشتين ما يختلفوا */
 const pullAlerts = () => {
   try {
@@ -561,7 +561,7 @@ function renderAlerts() {
 function openTonePicker(grp, key) {
   const cur = toneOf(grp, key);
   const items = ADHAN_VOICES.map((v) => ({ v: v.id + ':full', label: v.name }))
-    .concat(ADHAN_VOICES.map((v) => ({ v: v.id + ':short', label: SHORT_LABEL + ' · ' + v.name })));
+    .concat(ADHAN_VOICES.map((v) => ({ v: v.id + ':short', label: SHORT_LABEL })));
   openSheet(grp === 'at' ? 'نغمة وقت الصلاة' : 'نغمة ما قبل الصلاة', items.map((it) => `
     <div class="opt ${it.v === cur ? 'on' : ''}" data-v="${it.v}" style="width:100%">
       <span class="check">${icon('check', 16)}</span>
