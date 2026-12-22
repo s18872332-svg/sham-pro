@@ -224,12 +224,14 @@ function mountGame(root, state, save, opt = {}) {
     falling: [],           // قطع مقصوصة
     camY: 0, camTarget: 0,
     over: false, paused: false,
+    fall: null,
     bal: 0, tilt: 0, tiltVel: 0, tiltTarget: 0, pivotX: 0,
     collapsing: false, collapseT: 0, collapseReason: '',
     drops: 0, perfect: 0, t0: 0, last: 0, raf: 0,
   };
 
   const baseW = () => W * (mode.narrow ? 0.30 : 0.34);
+  const hoverGap = () => Math.max(26, Math.min(64, W * 0.155));   /* فراغ النزول فوق البرج */
   const floorH = () => Math.max(46, Math.min(84, W * 0.205));
 
   function reset() {
@@ -237,7 +239,7 @@ function mountGame(root, state, save, opt = {}) {
     G.level = 1; G.score = 0; G.streak = 0; G.blocks = []; G.falling = [];
     G.camY = 0; G.camTarget = 0; G.over = false; G.drops = 0; G.perfect = 0;
     G.bal = 0; G.tilt = 0; G.tiltVel = 0; G.tiltTarget = 0;
-    G.collapsing = false; G.collapseT = 0; G.collapseReason = '';
+    G.collapsing = false; G.collapseT = 0; G.collapseReason = ''; G.fall = null;
     const w = baseW();
     G.blocks.push({ x: W / 2 - w / 2, w, y: 0, kind: KINDS[0], base: true });
     G.pivotX = W / 2;
@@ -267,9 +269,19 @@ function mountGame(root, state, save, opt = {}) {
   }
 
   function drop() {
-    if (G.over || G.collapsing || !G.moving) return;
-    const top = G.blocks[G.blocks.length - 1];
+    if (G.over || G.collapsing || !G.moving || G.fall) return;
     const m = G.moving;
+    /* الفانوس يبدأ النزول من فوق بفراغ واضح، وبيرك على اللي تحته، وبعدها بيلزق */
+    G.fall = { x: m.x, w: m.w, kind: m.kind, idx: G.blocks.length, yOff: -hoverGap(), vy: 0, landed: false, settle: 0 };
+    G.moving = null;
+    syncHud();
+  }
+
+  /* أول ما يبرك ويستقر — هون بيتحسب كل شي (توازن، نقاط، مرحلة) */
+  function commitDrop(f) {
+    G.fall = null;
+    const top = G.blocks[G.blocks.length - 1];
+    const m = { x: f.x, w: f.w, kind: f.kind };
     const overlap = Math.min(m.x + m.w, top.x + top.w) - Math.max(m.x, top.x);
 
     /* الفانوس بينزل كامل بعرضه — ما في قص */
@@ -548,15 +560,35 @@ function mountGame(root, state, save, opt = {}) {
       drawLantern(ctx, b.x, y, b.w, fh, b.kind, b.perfect ? 1.15 : 0.75);
     });
 
-    /* الفانوس المتحرك */
+    /* الفانوس النازل: فراغ → بروك → لزق */
+    if (G.fall) {
+      const f = G.fall;
+      const landY = groundY - (f.idx + 1) * fh + camY;
+      if (!f.landed) {
+        f.vy += 1500 * dt;
+        f.yOff += f.vy * dt;
+        if (f.yOff >= 0) { f.yOff = 0; f.vy = 0; f.landed = true; f.settle = 0; }
+      } else {
+        f.settle += dt;
+      }
+      const sq = f.landed ? 1 - 0.07 * Math.max(0, 1 - f.settle / 0.12) : 1;   /* بروك ناعم بلا ارتداد */
+      ctx.save();
+      ctx.translate(f.x + f.w / 2, landY + fh + f.yOff);
+      ctx.scale(1, sq);
+      drawLantern(ctx, -f.w / 2, -fh, f.w, fh, f.kind, 1.3);
+      ctx.restore();
+      if (f.landed && f.settle >= 0.12 && !G.over) commitDrop(f);
+    }
+
+    /* الفانوس المتحرك — معلّق فوق البرج بفراغ */
     if (G.moving && !G.over) {
       const m = G.moving;
       m.x += m.dir * m.spd * dt;
       if (m.x <= 4) { m.x = 4; m.dir = 1; }
       if (m.x + m.w >= W - 4) { m.x = W - 4 - m.w; m.dir = -1; }
       const topIdx = G.blocks.length;
-      const y = groundY - (topIdx + 1) * fh + camY;
-      /* خيط + تمايل */
+      const landY = groundY - (topIdx + 1) * fh + camY;
+      const y = landY - hoverGap();
       const sway = Math.sin(now / 420) * 0.035;
       ctx.save();
       ctx.translate(m.x + m.w / 2, y);
@@ -564,10 +596,10 @@ function mountGame(root, state, save, opt = {}) {
       drawLantern(ctx, -m.w / 2, 0, m.w, fh, m.kind, 1.25);
       ctx.restore();
       /* خط النزول */
-      ctx.strokeStyle = 'rgba(217,193,139,.22)';
+      ctx.strokeStyle = 'rgba(217,193,139,.20)';
       ctx.setLineDash([6, 8]);
       ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(m.x + m.w / 2, y + fh); ctx.lineTo(m.x + m.w / 2, groundY + camY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(m.x + m.w / 2, y + fh); ctx.lineTo(m.x + m.w / 2, landY); ctx.stroke();
       ctx.setLineDash([]);
     }
 
