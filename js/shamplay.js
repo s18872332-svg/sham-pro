@@ -230,7 +230,7 @@ function mountGame(root, state, save, opt = {}) {
   };
 
   const baseW = () => W * (mode.narrow ? 0.30 : 0.34);
-  const floorH = () => Math.max(34, Math.min(54, W * 0.135));
+  const floorH = () => Math.max(46, Math.min(84, W * 0.205));
 
   function reset() {
     resize();
@@ -390,43 +390,91 @@ function mountGame(root, state, save, opt = {}) {
   }
 
   /* ---------- الرسم ---------- */
+  /* فانوس عربي حقيقي: قبة + طوق + جسم بزجاج ملوّن ونوافذ مقوّسة + قاعدة.
+     بلا حلقة تعليق — قاعدة الفانوس بتنزل على قبة اللي تحته مباشرة،
+     والخلية بتنملأ من أولها لآخرها فما في فراغ بين الطوابق. */
   function drawLantern(c, x, y, w, h, kind, glow = 1) {
-    const r = kind.rim;
+    const rim = kind.rim;
+    const dark = (f) => {
+      const n = parseInt(rim.slice(1), 16);
+      return `rgb(${Math.round(((n >> 16) & 255) * f)},${Math.round(((n >> 8) & 255) * f)},${Math.round((n & 255) * f)})`;
+    };
     c.save();
     c.translate(x, y);
-    const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, kind.glass[0]); g.addColorStop(0.55, kind.glass[1]); g.addColorStop(1, kind.glass[2]);
-    /* توهّج */
+    const metal = c.createLinearGradient(0, 0, 0, h);
+    metal.addColorStop(0, kind.glass[0]); metal.addColorStop(0.45, rim); metal.addColorStop(1, dark(0.5));
+    const glass = c.createLinearGradient(0, h * 0.28, 0, h * 0.86);
+    glass.addColorStop(0, kind.glass[0]); glass.addColorStop(0.5, kind.glass[1]); glass.addColorStop(1, kind.glass[2]);
     if (glow > 0) {
-      const rg = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, Math.max(w, h) * 0.95);
-      rg.addColorStop(0, 'rgba(255,196,107,.35)'); rg.addColorStop(1, 'rgba(255,196,107,0)');
+      const rg = c.createRadialGradient(w / 2, h * 0.58, 2, w / 2, h * 0.58, Math.max(w, h) * 0.9);
+      rg.addColorStop(0, 'rgba(255,196,107,' + (0.26 * glow) + ')');
+      rg.addColorStop(1, 'rgba(255,196,107,0)');
       c.fillStyle = rg;
-      c.beginPath(); c.ellipse(w / 2, h / 2, w * 0.95, h * 0.95, 0, 0, TAU); c.fill();
+      c.beginPath(); c.ellipse(w / 2, h * 0.58, w * 0.72, h * 0.66, 0, 0, TAU); c.fill();
     }
-    /* الجسم: يملأ الخلية كاملة طولاً وعرضاً — القطع الملزوقة ما بينها ولا فراغ */
-    const padX = Math.min(1.2, w * 0.02);
-    const bx = padX, by = 0, bw = w - padX * 2, bh = h;
-    const rr = Math.min(7, bw * 0.22, bh * 0.22);
-    const capH = Math.max(2.5, Math.min(5, h * 0.075));
+    const lw = Math.max(1.1, Math.min(2.4, w * 0.032));
+    const X = (u) => u * w, Y = (v) => v * h;
+
+    /* القبة — قمّتها على حدّ الخلية بالظبط (بلا حلقة) */
+    const cw = 0.64;
     c.beginPath();
-    c.moveTo(bx + rr, by);
-    c.arcTo(bx + bw, by, bx + bw, by + bh, rr);
-    c.arcTo(bx + bw, by + bh, bx, by + bh, rr);
-    c.arcTo(bx, by + bh, bx, by, rr);
-    c.arcTo(bx, by, bx + bw, by, rr);
+    c.moveTo(X(0.5 - cw / 2), Y(0.235));
+    c.bezierCurveTo(X(0.5 - cw / 2), Y(-0.078), X(0.5 + cw / 2), Y(-0.078), X(0.5 + cw / 2), Y(0.235));
     c.closePath();
-    c.fillStyle = g; c.fill();
-    c.lineWidth = Math.max(1.4, Math.min(2.6, w * 0.04));
-    c.strokeStyle = r; c.stroke();
-    /* قضبان */
-    c.globalAlpha = 0.55;
-    c.lineWidth = 1.2; c.strokeStyle = r;
-    c.beginPath(); c.moveTo(w / 2, by + capH); c.lineTo(w / 2, by + bh - capH); c.stroke();
-    c.globalAlpha = 1;
-    /* غطاء وقاعدة داخل الخلية بالضبط — يلزقوا بالقطعة اللي فوق واللي تحت */
-    c.fillStyle = r;
-    c.fillRect(0, 0, w, capH);
-    c.fillRect(0, h - capH, w, capH);
+    c.fillStyle = metal; c.fill();
+    c.strokeStyle = dark(0.62); c.lineWidth = lw; c.stroke();
+    c.save(); c.clip();
+    const hg = c.createLinearGradient(0, 0, 0, Y(0.235));
+    hg.addColorStop(0, 'rgba(255,255,255,.42)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = hg; c.fillRect(0, 0, w, h * 0.24);
+    c.restore();
+
+    /* الطوق */
+    c.fillStyle = metal;
+    c.fillRect(X(0.5 - 0.29), Y(0.232), w * 0.58, h * 0.042);
+
+    /* الجسم */
+    const yTop = 0.272, yBot = 0.845, bwT = 0.60, bwB = 0.72;
+    const body = new Path2D();
+    body.moveTo(X(0.5 - bwT / 2), Y(yTop));
+    body.lineTo(X(0.5 - bwB / 2), Y(yBot));
+    body.lineTo(X(0.5 + bwB / 2), Y(yBot));
+    body.lineTo(X(0.5 + bwT / 2), Y(yTop));
+    body.closePath();
+    c.fillStyle = glass; c.fill(body);
+    c.save(); c.clip(body);
+    const hi = c.createLinearGradient(X(0.18), Y(0.3), X(0.34), Y(0.85));
+    hi.addColorStop(0, 'rgba(255,255,255,.28)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = hi; c.fillRect(0, Y(yTop), w, h * 0.58);
+    c.strokeStyle = rim; c.lineWidth = lw;
+    for (let i = 0; i < 3; i++) {
+      const aw = w * 0.17, ax = X(0.5) + (i - 1) * w * 0.21 - aw / 2, ay = Y(0.355);
+      c.beginPath();
+      c.moveTo(ax, ay + h * 0.40);
+      c.lineTo(ax, ay + h * 0.14);
+      c.quadraticCurveTo(ax + aw / 2, ay, ax + aw, ay + h * 0.14);
+      c.lineTo(ax + aw, ay + h * 0.40);
+      c.stroke();
+    }
+    c.beginPath(); c.moveTo(X(0.5 - bwT / 2), Y(0.60)); c.lineTo(X(0.5 + bwT / 2), Y(0.60)); c.stroke();
+    c.restore();
+    c.strokeStyle = rim; c.lineWidth = lw * 1.2; c.stroke(body);
+
+    /* القاعدة */
+    const baseW = 0.82;
+    c.beginPath();
+    c.moveTo(X(0.5 - bwB / 2), Y(0.838));
+    c.lineTo(X(0.5 - baseW / 2), Y(0.918));
+    c.lineTo(X(0.5 + baseW / 2), Y(0.918));
+    c.lineTo(X(0.5 + bwB / 2), Y(0.838));
+    c.closePath();
+    c.fillStyle = metal; c.fill();
+    c.strokeStyle = dark(0.62); c.lineWidth = lw * 0.8; c.stroke();
+    /* صحن القاعدة — لآخر الخلية عشان يلزق بالقبة اللي تحته */
+    c.fillStyle = dark(0.72);
+    c.fillRect(X(0.5 - baseW / 2), Y(0.916), w * baseW, h * 0.084);
+    c.fillStyle = metal;
+    c.fillRect(X(0.5 - baseW / 2), Y(0.916), w * baseW, h * 0.026);
     c.restore();
   }
 
@@ -506,9 +554,6 @@ function mountGame(root, state, save, opt = {}) {
       ctx.save();
       ctx.translate(m.x + m.w / 2, y);
       ctx.rotate(sway);
-      ctx.strokeStyle = 'rgba(217,193,139,.45)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(0, -fh * 0.9); ctx.lineTo(0, -fh * 0.06); ctx.stroke();
       drawLantern(ctx, -m.w / 2, 0, m.w, fh, m.kind, 1.25);
       ctx.restore();
       /* خط النزول */
