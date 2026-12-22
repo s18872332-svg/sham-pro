@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.6.43';
+const VERSION = 'shampro-v1.6.44';
 const CORE = [
   './',
   'index.html',
@@ -37,6 +37,9 @@ const CORE = [
   'assets/fonts/cairo-400-latin.woff2',
   'assets/fonts/cairo-700-latin.woff2',
   'assets/fonts/noto-naskh-arabic-400-arabic.woff2',
+  'assets/sfx/sfx-correct.ogg',
+  'assets/sfx/sfx-wrong.ogg',
+  'assets/sfx/sfx-level.ogg',
   'assets/fonts/amiri-400-arabic.woff2',
   'assets/fonts/amiri-700-arabic.woff2',
   'assets/fonts/amiri-400-latin.woff2',

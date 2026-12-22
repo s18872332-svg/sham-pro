@@ -26,6 +26,32 @@
   };
   function save() { S('progress', P.progress); S('stats', P.stats); S('helps', P.helps); S('settings', P.settings); S('challenge', P.challenge); }
 
+  /* ---------- sounds ---------- */
+  var SFX = {
+    correct: 'assets/sfx/sfx-correct.ogg',
+    wrong: 'assets/sfx/sfx-wrong.ogg',
+    level: 'assets/sfx/sfx-level.ogg'
+  };
+  var sfxEls = {};
+  function sfxEl(name) {
+    if (!sfxEls[name]) {
+      var a = new Audio(SFX[name]);
+      a.preload = 'auto';
+      a.volume = 0.8;
+      sfxEls[name] = a;
+    }
+    return sfxEls[name];
+  }
+  function playSfx(name) {
+    if (P.settings.mute) return;
+    var a = sfxEl(name);
+    try { a.currentTime = 0; } catch (e) {}
+    try { var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+  }
+  function stopSfx() {
+    for (var k in sfxEls) { try { sfxEls[k].pause(); sfxEls[k].currentTime = 0; } catch (e) {} }
+  }
+
   /* ---------- data ---------- */
   function ensureData(cb) {
     if (D || window.SHAM_AYAH_DATA) { D = window.SHAM_AYAH_DATA; return cb(); }
@@ -309,6 +335,7 @@
     }
   }
   function resultSheet(ok, pts) {
+    playSfx(ok ? 'correct' : 'wrong');
     var q = current();
     var words = '<span class="sa-qw">' + q.co.join(' · ') + '</span>';
     var h = '<div class="sa-sheet ' + (ok ? 'sa-ok' : 'sa-bad') + '"><div class="sa-banner"><div class="sa-bic">' + (ok ? '✦' : '!') + '</div><div>' +
@@ -327,6 +354,7 @@
   }
   function levelDone() {
     clearInterval(timerId);
+    playSfx('level');
     var stars = levelWrong === 0 ? 3 : levelWrong <= 1 ? 2 : 1;
     var rec = P.progress.levels[levelNo] || { best: 0 };
     P.progress.levels[levelNo] = { done: true, stars: Math.max(stars, rec.stars || 0), best: Math.max(rec.best || 0, P.stats.points) };
@@ -410,7 +438,7 @@
     else if (act === 'check') { if (t.getAttribute('data-ready')) check(); }
     else if (act === 'next') { next(); }
     else if (act === 'help') { useHelp(t.getAttribute('data-h')); }
-    else if (act === 'mute') { P.settings.mute = !P.settings.mute; save(); t.innerHTML = P.settings.mute ? ICON.mute : ICON.sound; }
+    else if (act === 'mute') { P.settings.mute = !P.settings.mute; save(); if (P.settings.mute) stopSfx(); t.innerHTML = P.settings.mute ? ICON.mute : ICON.sound; }
     else if (act === 'pause') { pauseSheet(); }
     else if (act === 'resume') { var o = document.querySelector('#shamAyah .sa-overlay'); if (o) o.remove(); }
     else if (act === 'exit') { close(); }
