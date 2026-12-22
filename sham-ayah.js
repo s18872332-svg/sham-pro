@@ -88,9 +88,11 @@
       for (var n = wd.from; n <= wd.to; n++) { if (P.progress.levels[n] && P.progress.levels[n].done) done++; }
       if (P.progress.last >= wd.from && P.progress.last <= wd.to) cur = P.progress.last;
       var locked = !unlocked(wd.from);
+      var wsub = locked ? 'مقفول · يفتح بعد إكمال السابق'
+        : (done ? ar(done) + ' من ' + ar(20) + ' مرحلة' : 'لم تبدأ بعد');
       h += '<div class="sa-world' + (locked ? ' sa-lock' : '') + '"><div class="sa-wrow"><div style="display:flex;align-items:center;gap:10px">' +
         '<div class="sa-med">' + ar(wd.id) + '</div><div><div class="sa-wname">' + wd.name + '</div>' +
-        '<div class="sa-wsub">' + ar(done) + ' من ' + ar(20) + ' مرحلة' + (locked ? ' · مقفول' : '') + '</div></div></div>' +
+        '<div class="sa-wsub">' + wsub + '</div></div></div>' +
         '<div class="sa-wsub">' + (cur ? 'المرحلة ' + ar(cur) : '') + '</div></div><div class="sa-dots">';
       for (var n2 = wd.from; n2 <= wd.to; n2++) {
         var st = P.progress.levels[n2];
