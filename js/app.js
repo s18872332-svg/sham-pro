@@ -234,7 +234,6 @@ function renderHome() {
 
       <div class="chips">
         <button class="chip" id="weatherChip">${icon('thermo', 16)}<span>الطقس</span><b id="wTemp">—</b></button>
-        <a class="chip" href="#/qibla">${icon('compass', 16)}<span>القبلة</span><b>${toAr(Math.round(Prayer.qiblaBearing(loc.lat, loc.lng)))}°</b></a>
       </div>
 
       <div class="frame ayah" id="ayahCard">
@@ -728,7 +727,6 @@ function renderMore() {
       <a class="row" href="#/fasting"><span class="ico badge">${icon('crescent', 17)}</span><span class="txt"><b>تقويم الصيام</b><small>الاثنين والخميس · الأيام البيض · القضاء</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/occasions" id="occRow"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>المناسبات الإسلامية</b><small>${Occasions.nextLine(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/studio"><span class="ico badge">${icon('card', 17)}</span><span class="txt"><b>استوديو البطاقات</b><small>قوالب جاهزة — بخطّك ولونك</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/stickers"><span class="ico badge">${icon('star', 17)}</span><span class="txt"><b>الستكرات</b><small>رمضان والمناسبات — PNG شفاف للوتس</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/ramadan"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>وضع رمضان</b><small>${Ramadan.isRamadan() ? 'مفعّل — اليوم ' + toAr(Fasting.hijri().d) + ' من رمضان' : 'العدّاد والخطة والاستعداد'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/organizer"><span class="ico badge">${icon('bookmarks', 17)}</span><span class="txt"><b>المنظم</b><small>${state.organizer.items.length ? toAr(state.organizer.items.filter((i) => !i.done).length) + ' عنصر قادم' : 'ملاحظات ومواعيد وتذكيرات'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="goalsRow"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
