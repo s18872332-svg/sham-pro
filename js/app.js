@@ -566,8 +566,22 @@ function openTonePicker(grp, key) {
     <div class="opt ${it.v === cur ? 'on' : ''}" data-v="${it.v}" style="width:100%">
       <span class="check">${icon('check', 16)}</span>
       <span style="flex:1;text-align:right"><b>${it.label}</b></span>
+      <button class="play" data-p="${it.v}" aria-label="اسمع">${icon('play', 18)}</button>
     </div>`).join(''), (sheet, close) => {
+    let playing = null;
+    const mark = () => $$('.play[data-p]', sheet).forEach((b) => b.classList.toggle('playing', b.dataset.p === playing));
+    $$('.play[data-p]', sheet).forEach((btn) => btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const v = btn.dataset.p;
+      if (playing === v) { stopPreview(); playing = null; mark(); return; }
+      const parts = v.split(':');
+      playing = v;
+      mark();
+      playPreview(adhanSrc(parts[0], parts[1]));
+    }));
     $$('.opt[data-v]', sheet).forEach((el) => el.addEventListener('click', () => {
+      stopPreview();
+      playing = null;
       const a2 = alertsState();
       a2[grp + 'Tone'][key] = el.dataset.v;
       save();
@@ -576,6 +590,9 @@ function openTonePicker(grp, key) {
       renderAlerts();
       toast(`النغمة: ${toneLabel(el.dataset.v)}`);
     }));
+    const closeWatcher = setInterval(() => {
+      if (!sheet.classList.contains('on')) { stopPreview(); playing = null; clearInterval(closeWatcher); }
+    }, 400);
   });
 }
 
