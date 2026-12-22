@@ -121,6 +121,15 @@ function finishRun(state, save) {
   save();
 }
 
+/* الخروج من القسم بيرجّع الجولة من الأول: أي جولة ناقصة تنمسح (سؤال ١ من ١٠،
+   عدّاد جديد). أفضل نتيجة (best) بتضل محفوظة. */
+function clearRun(state, save) {
+  const q = quizState(state);
+  if (!q.run) return;
+  q.run = null;
+  save();
+}
+
 /* ---------- screens ---------- */
 function renderPick(root, state, save) {
   const cats = asList(DATA && DATA.categories);
@@ -172,6 +181,15 @@ function renderQuestion(root, state, save) {
     q.run = null;
     save();
     return render(root, state, save);
+  }
+  /* جولة رجعت مقفولة (تأكيد جواب بعدها انقطع التطبيق): منفكّ القفل ونشيل
+     الجواب المعلّق حتى ما تعلق الشاشة بلا قدرة تختار أو تكمل */
+  if (run.locked) {
+    const last = run.answers[run.answers.length - 1];
+    if (last && last.q === item.q) run.answers.pop();
+    run.locked = false;
+    run.picked = null;
+    save();
   }
   const n = run.idx + 1;
   const total = run.items.length;
@@ -348,6 +366,8 @@ function renderUnavailable(root, state, save) {
 }
 
 export async function render(root, state, save) {
+  /* أول ما يخرج من تحدي اليوم (أي انتقال لشاشة تانية) الجولة بتنمسح */
+  window.__screenCleanup = () => { clearRun(state, save); window.__screenCleanup = null; };
   const run = normalizeRun(state, save);
   if (run) {
     const answered = asList(run.answers).length;

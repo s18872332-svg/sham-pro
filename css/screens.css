@@ -162,7 +162,7 @@
 .m-head > div { flex: 1; min-width: 0; }
 .m-title { font-size: 20px; font-weight: 700; color: var(--ivory); }
 .m-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
-.m-body { padding: 0 12px 20px; }
+.m-body { padding: 0 12px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 28px); }
 button.back {
   background: none; border: 0; padding: 0; margin: 2px 0 0; font-family: inherit;
   color: var(--gold); font-size: 22px; line-height: 1; cursor: pointer;
@@ -231,7 +231,14 @@ button.back {
   border: 1px solid var(--line); overflow: hidden;
   background: radial-gradient(120% 90% at 50% 0%, #1E5A4A 0%, #16463A 45%, #0E2C26 100%);
 }
-.preview canvas { display: block; width: 100%; height: auto; border-radius: inherit; }
+.preview canvas {
+  display: block; width: 100%; height: auto; border-radius: inherit;
+  /* السحب بإيد على الكانفس لازم ما يعمل scroll للصفحة — بلاها المتصفح بيلغي
+     اللمسة (pointercancel) والستكر بيقفز وبيوقف مكانه */
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
 .preview .pat {
   position: absolute; inset: 0; opacity: .16; pointer-events: none;
   background-image: radial-gradient(circle at 12px 12px, rgba(217, 193, 139, .9) 1.4px, transparent 1.5px);

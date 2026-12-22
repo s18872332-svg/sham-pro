@@ -363,27 +363,31 @@ export async function render(root, state, save) {
     }
     return -1;
   };
-  let drag = -1, grab = { x: 0, y: 0 };
+  let drag = -1, grab = { x: 0, y: 0 }, dragId = null;
   const pointers = new Map();
   let pinch = 0;
   pvC.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    ev.preventDefault();
     pointers.set(ev.pointerId, ev);
-    const pt = ptOf(ev);
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinch = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
       return;
     }
+    const pt = ptOf(ev);
     const i = hitAt(pt);
     sel = i;
     syncSk();
     if (i >= 0) {
       drag = i;
+      dragId = ev.pointerId;
+      /* إزاحة المسك: الستكر بيمشي مع الإصبع من نفس النقطة اللي مسكتها — بلا نطّة */
       grab = { x: s.stickers[i].x - pt.x, y: s.stickers[i].y - pt.y };
       try { pvC.setPointerCapture(ev.pointerId); } catch (e) { }
     }
     paint();
-  });
+  }, { passive: false });
   pvC.addEventListener('pointermove', (ev) => {
     if (pointers.has(ev.pointerId)) pointers.set(ev.pointerId, ev);
     if (pointers.size === 2 && sel >= 0 && s.stickers[sel]) {
@@ -398,18 +402,24 @@ export async function render(root, state, save) {
       }
       return;
     }
-    if (drag < 0) return;
+    /* بس الإصبع اللي مسك الستكر هو اللي بسحبه */
+    if (drag < 0 || ev.pointerId !== dragId) return;
+    if (ev.cancelable) ev.preventDefault();
     const pt = ptOf(ev);
     const it = s.stickers[drag];
     if (!it) return;
     it.x = Math.max(0.06, Math.min(0.94, pt.x + grab.x));
     it.y = Math.max(0.05, Math.min(0.95, pt.y + grab.y));
     paint();
-  });
+  }, { passive: false });
   const endPointer = (ev) => {
     pointers.delete(ev.pointerId);
     if (pointers.size < 2) pinch = 0;
-    if (drag >= 0 && pointers.size === 0) { drag = -1; save(); }
+    if (drag >= 0 && (ev.pointerId === dragId || pointers.size === 0)) {
+      drag = -1;
+      dragId = null;
+      save();
+    }
   };
   pvC.addEventListener('pointerup', endPointer);
   pvC.addEventListener('pointercancel', endPointer);
