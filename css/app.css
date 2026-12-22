@@ -32,6 +32,10 @@
   --sheet-grad: linear-gradient(180deg, #17483B, #0E2A25);
   --readerbar-bg: rgba(9, 30, 26, .92);
   --switch-bg: rgba(245, 242, 233, .16);
+  /* أيقونات المزيد — شارة ذهبية دائرية (الشكل ٥) */
+  --badge-ring: rgba(217, 193, 139, .75);
+  --badge-bg: radial-gradient(circle at 40% 30%, rgba(217, 193, 139, .16), rgba(9, 33, 26, .5));
+  --badge-ink: #E3CB98;
   /* tint + instrument tokens — overridden per theme so light palettes keep their edges */
   --line-strong: rgba(217, 193, 139, .62);
   --tint: rgba(217, 193, 139, .18);
@@ -768,6 +772,20 @@ svg { display: block; }
   text-align: right;
 }
 .row .ico { flex: none; color: var(--gold); opacity: .9; }
+.row .ico.badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  border: 1.2px solid var(--badge-ring);
+  background: var(--badge-bg);
+  color: var(--badge-ink);
+  /* الشارة أوسع من الأيقونة القديمة: نرجّع العرض للعمود النصي كما كان بلا إزاحة بصرية */
+  margin-inline: -7px;
+}
+.row .ico.badge svg { display: block; }
 .row .txt { flex: 1; }
 .row .txt b { display: block; font-size: 13.5px; font-weight: 600; color: var(--ivory); }
 .row .txt small { font-size: 11px; color: var(--muted); }

@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.18';
+export const BUILD = 'shampro-v1.6.19';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -162,6 +162,12 @@ export const ICONS = {
   download: S('<path d="M12 4v10M8 11l4 4 4-4"/><path d="M5 19h14"/>'),
   battery: S('<rect x="2.6" y="7.4" width="15.2" height="9.2" rx="2.6"/><path d="M21.2 10.4v3.2"/><path d="M10.6 9.4l-2.2 4.1h2.9l-1.1 3.4 3.3-4.6h-2.7l1-2.9z"/>'),
   info: S('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.4"/>'),
+  card: S('<rect x="3.6" y="5" width="16.8" height="14" rx="2.6"/><path d="M3.6 10.4h16.8"/><path d="M7.6 15h5"/>'),
+  medal: S('<circle cx="12" cy="9.4" r="5.4"/><path d="M8.6 14.2 7.2 21l4.8-2.4 4.8 2.4-1.4-6.8"/>'),
+  bellSound: S('<path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4 1.4 5.6 2 6.2H4.5c.6-.6 2-2.2 2-6.2z"/><path d="M9.8 19.2a2.4 2.4 0 0 0 4.4 0"/><path d="M18.6 5.4a8.4 8.4 0 0 1 1.9 3.2"/>'),
+  bell2: S('<path d="M12 3.6a5.8 5.8 0 0 0-5.8 5.8v4.2L4.6 17.2h14.8l-1.6-3.6V9.4A5.8 5.8 0 0 0 12 3.6z"/><path d="M10 19.8a2.1 2.1 0 0 0 4 0"/>'),
+  speaker: S('<path d="M4.6 9.4h3.1L12 6v12l-4.3-3.4H4.6z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.8a7.6 7.6 0 0 1 0 10.4"/>'),
+  palette: S('<circle cx="12" cy="12" r="8.6"/><path d="M12 3.4a8.6 8.6 0 0 1 0 17.2z" fill="currentColor" stroke="none"/>'),
 };
 
 export const icon = (name, size = 22) => {

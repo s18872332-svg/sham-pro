@@ -118,6 +118,11 @@ html[data-theme="ivory"] {
   --marker-ink: #A2452F;
 }
 html[data-theme="ivory"] body { background: #EFEADD; }
+html[data-theme="ivory"] {
+  --badge-ring: rgba(169, 136, 76, .62);
+  --badge-bg: radial-gradient(circle at 40% 30%, rgba(169, 136, 76, .16), rgba(255, 253, 248, .9));
+  --badge-ink: #8C6E33;
+}
 html[data-theme="ivory"] .hero-scrim {
   background:
     linear-gradient(180deg, rgba(245, 242, 233, .96) 0%, rgba(245, 242, 233, .6) 16%, rgba(245, 242, 233, .26) 44%, rgba(245, 242, 233, .92) 82%, #F5F2E9 100%),
