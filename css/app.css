@@ -553,19 +553,22 @@ svg { display: block; }
 }
 .quran-text .ay { transition: background .25s ease; border-radius: 8px; }
 .quran-text .ay.on { background: rgba(217, 193, 139, .12); }
+/* علامة رقم الآية: سداسي ذهبي (الشكل اللي اختاره) — الرقم ٠٫٦ من حجم النص */
 .quran-text .amark {
   display: inline-grid;
   place-items: center;
-  min-width: 1.55em;
-  height: 1.55em;
-  margin: 0 .18em;
-  font-family: 'Cairo', sans-serif;
-  font-size: .52em;
-  color: var(--gold);
-  border: 1px solid rgba(217, 193, 139, .5);
-  border-radius: 50%;
-  vertical-align: middle;
-  transform: translateY(-.12em);
+  width: 1.62em;
+  height: 1.62em;
+  margin: 0 .2em;
+  font-family: 'Noto Sans Arabic', 'Noto Naskh Arabic', sans-serif;
+  font-size: .68em;
+  font-weight: 600;
+  line-height: 1;
+  color: #F0E0B8;
+  vertical-align: -0.3em;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cpolygon%20points%3D%2750.0%2C4.0%2089.8%2C27.0%2089.8%2C73.0%2050.0%2C96.0%2010.2%2C73.0%2010.2%2C27.0%27%20fill%3D%27%25230C2E25%27%20fill-opacity%3D%270.92%27%20stroke%3D%27%2523D9C18B%27%20stroke-width%3D%275%27%20stroke-linejoin%3D%27round%27%2F%3E%3C%2Fsvg%3E");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
 .reader-bar {
   position: fixed;
