@@ -44,6 +44,18 @@ const shuffle = (arr) => {
   return a;
 };
 
+/* الأجوبة بتنخلط لكل سؤال: الجواب الصحيح بينتقل لأي خانة (أ/ب/ج/د)،
+   وبنتبعه بالهوية (نصه) مو بالفهرس، فالتصحيح بيضل صح مهما كان الترتيب. */
+function mixOptions(item) {
+  const pairs = shuffle(item.a.map((text, i) => ({ text, correct: i === item.c })));
+  return {
+    q: item.q,
+    opts: pairs.map((x) => x.text),
+    c: pairs.findIndex((x) => x.correct),
+    cat: item.cat,
+  };
+}
+
 const mmss = (ms) => {
   const total = Math.max(0, Math.round(ms / 1000));
   return `${toAr(Math.floor(total / 60))}:${toAr(String(total % 60).padStart(2, '0'))}`;
@@ -79,7 +91,7 @@ function startRun(state, save, catId) {
     pool = cat.questions.map((x) => ({ ...x, cat: cat.id }));
     title = cat.name;
   }
-  const picked = shuffle(pool).slice(0, Math.min(PER_ROUND, pool.length));
+  const picked = shuffle(pool).slice(0, Math.min(PER_ROUND, pool.length)).map(mixOptions);
   q.run = {
     catId: cat ? cat.id : 'daily',
     title,
@@ -173,7 +185,7 @@ function renderQuestion(root, state, save) {
       </div>
 
       <div class="quiz-ans" id="qAns">
-        ${item.a.map((txt, i) => `<button class="qa" data-i="${i}">
+        ${item.opts.map((txt, i) => `<button class="qa" data-i="${i}">
           <span class="qa-l">${LETTERS[i]}</span><span class="qa-t">${txt}</span>
         </button>`).join('')}
       </div>
@@ -199,7 +211,12 @@ function renderQuestion(root, state, save) {
     if (run.locked || run.picked == null) return;
     run.locked = true;
     const ok = run.picked === item.c;
-    run.answers.push({ q: item.q, picked: run.picked, correct: item.c, ok });
+    run.answers.push({
+      q: item.q,
+      pickedText: item.opts[run.picked],
+      correctText: item.opts[item.c],
+      ok,
+    });
     ansBtns.forEach((b) => {
       const i = +b.dataset.i;
       b.disabled = true;
@@ -212,7 +229,7 @@ function renderQuestion(root, state, save) {
     note.className = 'quiz-note ' + (ok ? 'ok' : 'bad');
     note.innerHTML = ok
       ? `${icon('check', 15)}<span>إجابة صحيحة · +${toAr(POINTS_PER_ANSWER)} نقطة</span>`
-      : `${icon('info', 15)}<span>الجواب الصحيح: ${item.a[item.c]}</span>`;
+      : `${icon('info', 15)}<span>الجواب الصحيح: ${item.opts[item.c]}</span>`;
     $('.quiz-foot', root).insertBefore(note, cta);
     cta.textContent = run.idx + 1 >= run.items.length ? 'أظهر النتيجة' : 'التالي';
     cta.disabled = false;
@@ -286,7 +303,7 @@ function renderResult(root, state, save) {
       <div class="quiz-miss">
         ${wrong.map((w) => `<div class="qm">
           <div class="qm-q">${w.q}</div>
-          <div class="qm-a">الجواب الصحيح: <b>${run.items.find((x) => x.q === w.q)?.a[w.correct] ?? ''}</b></div>
+          <div class="qm-a">الجواب الصحيح: <b>${w.correctText}</b></div>
         </div>`).join('')}
       </div>`, () => {});
   });
