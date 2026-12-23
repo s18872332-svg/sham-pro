@@ -1041,7 +1041,23 @@ button.back {
 .ac-bars { display: flex; align-items: center; justify-content: center; gap: 3px; height: 108px; width: 100%; }
 .ac-bars i { flex: 1 1 0; max-width: 7px; height: 100%; border-radius: 3px; transform-origin: center;
   transform: scaleY(.08); background: linear-gradient(180deg, #F0DCAE, #D9C18B 55%, #B99B5F); }
-.ac-big { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; gap: 3px; border: 0;
+.ac-ctl { display: flex; align-items: center; gap: 12px; width: 100%; }
+.ac-qbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: 16px;
+  background: var(--tint-soft); border: 1px solid var(--line-soft); font-family: inherit; text-align: right;
+  color: var(--muted); }
+.ac-qbar.on { border-color: rgba(217, 193, 139, .55); }
+.ac-qico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: rgba(217, 193, 139, .14); color: var(--gold); border: 1px solid var(--line); }
+.ac-qbar.on .ac-qico { background: var(--grad-gold); color: #102D28; border-color: transparent; }
+.ac-qbody { flex: 1; min-width: 0; display: block; }
+.ac-qbody b { display: block; font-size: 11.5px; color: var(--ivory); font-weight: 700; }
+.ac-qprog { display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .09); margin-top: 6px;
+  overflow: hidden; }
+.ac-qprog i { display: block; height: 100%; width: 0%; background: var(--grad-gold); border-radius: 2px;
+  transition: width .2s linear; }
+.ac-qtime { flex: none; padding-inline-start: 4px; font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 9.5px;
+  color: var(--muted); direction: ltr; unicode-bidi: bidi-override; }
+.ac-big { width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center; gap: 3px; border: 0;
   background: var(--grad-gold); color: #102D28; font-family: inherit; font-weight: 800; font-size: 13.5px; line-height: 1;
   box-shadow: 0 12px 26px rgba(0, 0, 0, .35), 0 0 0 9px rgba(217, 193, 139, .09); }
 .ac-big span { font-size: 12px; line-height: 1.15; text-align: center; max-width: 78px; }

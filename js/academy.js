@@ -514,7 +514,11 @@ function micMsg(e) {
 
 /* إيقاف أي تسجيل شغّال لما نغادر الشاشة (المايك ما يضل مفتوح) */
 let ACTIVE_REC = null;
+let ACTIVE_RECITER = null;
 function stopActiveRec() {
+  const qq = ACTIVE_RECITER;
+  ACTIVE_RECITER = null;
+  if (qq) { try { qq.on = false; qq.audio.pause(); qq.audio.src = ''; } catch (e) { /* ignore */ } }
   const r = ACTIVE_REC;
   ACTIVE_REC = null;
   if (!r) return;
@@ -538,7 +542,17 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
       <div class="ac-live" id="acLive" hidden><span class="ac-dot"></span><span>عم يسجّل</span></div>
       <div class="ac-time" id="acTime">٠٠:٠٠</div>
       <div class="ac-bars" id="acBars">${'<i></i>'.repeat(BAR_N)}</div>
-      <button class="ac-big" id="acBig">${icon('mic', 26)}<span>سجّل</span></button>
+      <div class="ac-ctl">
+        <button class="ac-big" id="acBig">${icon('mic', 24)}<span>سجّل</span></button>
+        <button class="ac-qbar" id="acQ" aria-pressed="false">
+          <span class="ac-qico" id="acQico">${icon('play', 15)}</span>
+          <span class="ac-qbody">
+            <b>القارئ · العفاسي</b>
+            <span class="ac-qprog"><i id="acQprog"></i></span>
+          </span>
+          <span class="ac-qtime" id="acQtime">٠٠:٠٠ / ٠٠:٠٠</span>
+        </button>
+      </div>
       <div class="ac-note" id="acNote">التسجيل بلا حد — اضغط «انتهيت» وقت ما تخلص</div>
     </div>
 
@@ -582,7 +596,73 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
     el.style.transform = `scaleY(${Math.max(0.08, Math.min(1, vals[i] || 0)).toFixed(3)})`;
   });
 
-  $('#acListen', body).addEventListener('click', () => playRange(n, from, to, body));
+  /* القارئ جنب زر التسجيل — شريط بيشغّل ويوقّف وقت ما بدّه */
+  const qBtn = $('#acQ', body);
+  const qIco = $('#acQico', body);
+  const qProg = $('#acQprog', body);
+  const qTime = $('#acQtime', body);
+  const q = {
+    audio: new Audio(),
+    urls: range.map((_, i) => `${RECITER}${pad3(n)}${pad3(from + i)}.mp3`),
+    durs: [],
+    idx: 0,
+    on: false,
+    meta: false,
+  };
+  ACTIVE_RECITER = q;
+  const qTotal = () => q.durs.reduce((t, d) => t + (d || 0), 0);
+  const qElapsed = () => {
+    let e = 0;
+    for (let i = 0; i < q.idx; i++) e += q.durs[i] || 0;
+    return e + (q.audio.currentTime || 0);
+  };
+  const qPaint = () => {
+    const total = qTotal();
+    qTime.textContent = `${fmtTime(qElapsed())} / ${total ? fmtTime(total) : '٠٠:٠٠'}`;
+    qProg.style.width = total ? `${Math.min(100, (qElapsed() / total) * 100).toFixed(1)}%` : '0%';
+  };
+  const qLoadMeta = () => {
+    if (q.meta) return;
+    q.meta = true;
+    q.urls.forEach((u, i) => {
+      const t = new Audio();
+      t.preload = 'metadata';
+      t.addEventListener('loadedmetadata', () => { q.durs[i] = t.duration || 0; qPaint(); });
+      t.src = u;
+    });
+  };
+  const qStop = () => {
+    q.on = false;
+    try { q.audio.pause(); } catch (e) { /* ignore */ }
+    qBtn.classList.remove('on');
+    qBtn.setAttribute('aria-pressed', 'false');
+    qIco.innerHTML = icon('play', 15);
+  };
+  const qPlayIdx = () => {
+    q.audio.src = q.urls[q.idx];
+    q.audio.play().catch(() => { qStop(); toast('تعذّر تشغيل القارئ'); });
+  };
+  q.audio.addEventListener('timeupdate', qPaint);
+  q.audio.addEventListener('ended', () => {
+    if (q.idx + 1 < q.urls.length) { q.idx += 1; qPaint(); if (q.on) qPlayIdx(); }
+    else { q.idx = 0; qStop(); q.audio.currentTime = 0; qPaint(); }
+  });
+  q.audio.addEventListener('error', () => { qStop(); toast('تعذّر تشغيل القارئ'); });
+  const qToggle = () => {
+    if (q.on) { qStop(); return; }
+    qLoadMeta();
+    q.on = true;
+    qBtn.classList.add('on');
+    qBtn.setAttribute('aria-pressed', 'true');
+    qIco.innerHTML = icon('stop', 15);
+    if (!q.audio.src) qPlayIdx();
+    else q.audio.play().catch(() => { qStop(); toast('تعذّر تشغيل القارئ'); });
+    qPaint();
+  };
+  qBtn.addEventListener('click', qToggle);
+  $('#acListen', body).addEventListener('click', qToggle);
+  qPaint();
+
   big.addEventListener('click', () => { if (rec) stopRec(); else startRec(); });
 
   async function startRec() {
