@@ -773,3 +773,41 @@ button.back {
 .sp-unlock { font-size: 12px; color: var(--muted); margin: 12px 0 16px; }
 .sp-unlock b { color: var(--gold); }
 .sp-card .btn { width: 100%; margin-top: 8px; }
+
+
+/* ---------- الإحصائيات (INSIGHTS) ---------- */
+.ins-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
+.ins-period {
+  font-size: 11px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--gold); background: var(--tint-soft);
+  font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif;
+}
+.ins-delta {
+  font-size: 11px; padding: 6px 12px; border-radius: 999px;
+  color: #102D28; background: var(--grad-gold); font-weight: 700;
+  font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif;
+}
+.ins-delta.flat {
+  background: var(--chip-bg); color: var(--muted); font-weight: 600;
+  border: 1px solid var(--line-soft); font-family: 'Cairo', sans-serif;
+}
+.ins-streak { display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 10px; }
+.ins-streak .t { flex: 1; min-width: 0; }
+.ins-streak .t b { display: block; font-size: 14.5px; color: var(--ivory); font-weight: 600; }
+.ins-streak .t small { font-size: 11px; color: var(--muted); }
+.ins-ringbox { position: relative; width: 62px; height: 62px; flex: none; display: grid; place-items: center; }
+.ins-ringbox .v {
+  position: absolute; font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif;
+  font-size: 19px; font-weight: 600; color: var(--gold);
+}
+.ins-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ins-card { padding: 13px; display: flex; align-items: flex-start; gap: 8px; min-height: 104px; }
+.ins-card .b { flex: 1; min-width: 0; }
+.ins-card .l { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+.ins-card .v {
+  font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 26px;
+  font-weight: 600; color: var(--gold); line-height: 1.15;
+}
+.ins-card .s { font-size: 10.5px; color: rgba(245, 242, 233, .45); margin-top: 3px; }
+.ins-card .r { flex: none; margin-top: 2px; }
+.ins-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 14px; line-height: 1.7; }

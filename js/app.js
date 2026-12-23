@@ -14,6 +14,7 @@ import * as Ramadan from './ramadan.js';
 import * as Quiz from './quiz.js';
 import * as ShamPlay from './shamplay.js';
 import * as Occasions from './occasions.js';
+import * as Insights from './insights.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
@@ -21,7 +22,7 @@ import {
 } from './util.js';
 
 let state = loadState();
-const save = () => saveState(state);
+const save = () => { Insights.snapshot(state, goalsScore); saveState(state); };
 const view = () => document.getElementById('view');
 
 /* ------------------------------------------------------------------ */
@@ -830,6 +831,7 @@ function renderMore() {
       <a class="row" href="#/ramadan"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>وضع رمضان</b><small>${Ramadan.isRamadan() ? 'مفعّل — اليوم ' + toAr(Fasting.hijri().d) + ' من رمضان' : 'العدّاد والخطة والاستعداد'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/organizer"><span class="ico badge">${icon('bookmarks', 17)}</span><span class="txt"><b>المنظم</b><small>${state.organizer.items.length ? toAr(state.organizer.items.filter((i) => !i.done).length) + ' عنصر قادم' : 'ملاحظات ومواعيد وتذكيرات'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="goalsRow"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
+      <a class="row" href="#/insights"><span class="ico badge">${icon('chart', 17)}</span><span class="txt"><b>الإحصائيات</b><small>آخر ٧ أيام · صلواتك وأذكارك ووردك</small></span><span class="val">${icon('chevron', 18)}</span></a>
 
       <div class="section-title">الإعدادات</div>
       <button class="row" id="locRow"><span class="ico badge">${icon('pin', 17)}</span><span class="txt"><b>تحديد موقعك</b><small>${loc.city}${loc.country ? ' — ' + loc.country : ''}</small></span><span class="val">${icon('chevron', 18)}</span></button>
@@ -1420,6 +1422,9 @@ async function route() {
         reschedule: scheduleReminders,
         testNotify: (it) => testOccasionNotify(it),
       });
+    } else if (section === 'insights') {
+      setTab('more');
+      await Insights.render(view(), state, save, { goals: goalsScore });
     } else if (section === 'more') {
       setTab('more');
       renderMore();
@@ -1446,6 +1451,14 @@ function boot() {
   loadAyahModule();
   applyTheme();
   document.getElementById('app').appendChild(Object.assign(document.createElement('main'), { id: 'view' }));
+  /* أول ما يفتح التطبيق: سجّل يوم اليوم حتى لو ما تغيّر شي */
+  try {
+    const k = todayKey();
+    const before = JSON.stringify((state.stats.days || {})[k] || null);
+    Insights.snapshot(state, goalsScore);
+    if (JSON.stringify((state.stats.days || {})[k] || null) !== before) saveState(state);
+  } catch (e) { /* السجل ما بيكسر التطبيق */ }
+
   route();
   window.addEventListener('hashchange', route);
 
