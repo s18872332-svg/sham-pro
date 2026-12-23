@@ -770,20 +770,38 @@ function permissionState() {
 
 const KEEP_TOUCHED = {};   // التشغيل التلقائي ما بينفع نتحقق منه — بنعلّمه إنه انفتح
 
+/* حالة كل بند من الجسر الأصلي: getSettingsStatus() بترجّع JSON */
+function settingsStatus() {
+  const raw = nativeCall('getSettingsStatus');
+  if (typeof raw === 'string') {
+    try { const o = JSON.parse(raw); if (o && typeof o === 'object') return o; } catch (e) { /* ignore */ }
+  }
+  if (raw && typeof raw === 'object') return raw;
+  return null;
+}
+
 function keepRows() {
   const ps = permissionState();
+  const gs = settingsStatus();
   const flag = (key, getter) => (ps && typeof ps[key] === 'boolean' ? ps[key] : nativeCall(getter) === true);
+  /* الحالة من getSettingsStatus إذا موجودة، وإلا من الفحص القديم */
+  const known = (k, key, getter) => {
+    if (gs && typeof gs[k] === 'boolean') return gs[k];
+    if (gs) return false;               /* الجسر بيرجّع الحالة كاملة — إذا الحقل غايب يعني مش مفعّل */
+    return flag(key, getter);
+  };
+  const autoState = gs && typeof gs.autostart === 'boolean' ? gs.autostart : null;
   return [
     { id: 'notif', title: 'الإشعارات', sub: 'بدونها ما يطلع أي تنبيه',
-      done: flag('notif', 'notifGranted'), actLabel: 'افتح الشاشة' },
+      done: known('notifications', 'notif', 'notifGranted'), actLabel: 'افتح الإعدادات' },
     { id: 'exact', title: 'التنبيه الدقيق', sub: 'يخلّي الأذان يضرب بالوقت بالضبط',
-      done: flag('exact', 'exactAlarmGranted'), actLabel: 'افتح الشاشة' },
+      done: known('exactAlarm', 'exact', 'exactAlarmGranted'), actLabel: 'افتح الإعدادات' },
     { id: 'battery', title: 'البطارية بلا قيود', sub: 'عشان النظام ما يوقف التطبيق بالخلفية',
-      done: flag('battery', 'batteryUnrestricted'), actLabel: 'افتح الشاشة' },
+      done: known('battery', 'battery', 'batteryUnrestricted'), actLabel: 'افتح الإعدادات' },
     { id: 'autostart', title: 'التشغيل التلقائي', sub: 'شاشة الشركة — تختلف من جوال لجوال',
-      done: false, actLabel: 'افتح الشاشة', manual: true },
+      done: autoState === true, noState: autoState === null, actLabel: 'افتح الإعدادات' },
     { id: 'overlay', title: 'الظهور فوق التطبيقات', sub: 'التطبيق بيستعملها للتنبيهات فوق التطبيقات التانية',
-      done: flag('overlay', 'overlayGranted'), actLabel: 'افتح الشاشة' },
+      done: known('overlay', 'overlay', 'overlayGranted'), actLabel: 'افتح الإعدادات' },
   ];
 }
 
@@ -820,8 +838,8 @@ function renderKeepAdhan() {
     let right;
     if (it.done) {
       right = `<span class="guide-state">${icon('check', 15)} مفعّل</span>`;
-    } else if (it.manual && KEEP_TOUCHED[it.id]) {
-      right = `<span class="guide-state">${icon('check', 15)} انفتحت</span>`;
+    } else if (it.noState) {
+      right = app ? `<button class="guide-btn" data-act="${it.id}">${it.actLabel}</button>` : `<span class="guide-state muted-state">داخل التطبيق</span>`;
     } else if (it.id === 'autostart' && !autostartOk) {
       right = `<span class="guide-state muted-state">جهازك ما فيه هالشاشة</span>`;
     } else if (!app) {
@@ -877,6 +895,7 @@ window.ShamProNative.onResume = refreshKeepAdhan;
 window.shamproRefreshPermissions = refreshKeepAdhan;
 document.addEventListener('shampro:resume', refreshKeepAdhan);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshKeepAdhan(); });
+window.addEventListener('focus', refreshKeepAdhan);
 
 function aiRowText() {
   const ai = state.ai || {};
