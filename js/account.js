@@ -365,15 +365,29 @@ function openForm(state, save, rerender, mode) {
   return close;
 }
 
-/* ---------- الإقلاع: سحب من السحابة ودمج ---------- */
+/* ---------- الإقلاع: سحب من السحابة ودمج، وبعدها ورقة الحساب ---------- */
+/* القاعدة: كل فتحة للتطبيق وما في حساب مسجّل → الورقة تطلع لحالها فوق الرئيسية.
+   «بعدين» بتسكّرها لهالجلسة بس (بلا flag محفوظ)، فأول فتحة جاية بترجع تطلع.
+   وأول ما يصير في حساب مسجّل، ما بترجع تطلع أبدًا. */
+function autoOpen(state, save) {
+  if (signedIn(state)) return;
+  const anyOpen = () => !!document.querySelector('.sheet.on');
+  setTimeout(() => {
+    if (signedIn(state) || anyOpen()) return;
+    openAccount(state, save, null);
+  }, 900);
+}
+
 export async function boot(state, save, rerender) {
   const a = acct(state);
-  if (!a.token) return;
+  if (!a.token) { autoOpen(state, save); return; }
   const r = await pull(state);
   if (!r.ok) {
     if (r.code === 'auth') { save(); if (rerender) rerender(); }
+    autoOpen(state, save);
     return;
   }
+  autoOpen(state, save);
   if (r.applied && r.applied.length) {
     save();
     if (rerender) rerender();
