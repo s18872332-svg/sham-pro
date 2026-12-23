@@ -12,6 +12,7 @@
     return s ? s.replace(/[^\/]*$/, '') : '';
   })();
   var VERSION = '1.0.0';
+  var qById = null, finished = false, restoring = false;
   var D = null, root = null, mode = 'levels', levelNo = 1, qIdx = 0, qs = [],
       sess = null, timerId = null, speedLeft = 0, speedScore = 0, speedTotal = 0,
       challengeCode = '', speedWrong = 0, levelWrong = 0, helpsThisQ = false;
@@ -52,6 +53,83 @@
   }
   function stopSfx() {
     for (var k in sfxEls) { try { sfxEls[k].pause(); sfxEls[k].currentTime = 0; } catch (e) {} }
+  }
+
+  /* ---------- session (نفس المكان بعد الخروج) ---------- */
+  function questionById(id) {
+    if (!qById) { qById = {}; D.levels.forEach(function (l) { l.qs.forEach(function (q) { qById[q.id] = q; }); }); }
+    return qById[id];
+  }
+  function snapshot() {
+    if (finished || restoring || !qs.length || !qs[qIdx]) return null;
+    var s = {
+      v: 1, mode: mode, qIdx: qIdx, level: levelNo, qid: qs[qIdx].id, ts: Date.now(),
+      assigned: sess ? sess.assigned : {}, used: sess ? sess.used : {},
+      hidden: sess ? sess.hidden : {}, hints: sess ? sess.hints : {},
+      checked: sess ? !!sess.checked : false, helpUsed: sess ? !!sess.helpUsed : false,
+      levelWrong: levelWrong
+    };
+    if (mode === 'speed') {
+      s.qids = qs.map(function (q) { return q.id; });
+      s.speedScore = speedScore; s.speedTotal = speedTotal; s.speedWrong = speedWrong; s.speedLeft = speedLeft;
+    } else if (mode === 'challenge') {
+      s.qids = qs.map(function (q) { return q.id; });
+      s.challengeCode = challengeCode;
+    }
+    return s;
+  }
+  function saveSession() { var s = snapshot(); if (s) S('session', s); }
+  function clearSession() { try { localStorage.removeItem(NS + 'session'); } catch (e) {} }
+  function restoreSession() {
+    var s = LS('session', null);
+    if (!s || s.v !== 1 || !D) return false;
+    restoring = true;
+    if (['levels', 'focus', 'speed', 'challenge'].indexOf(s.mode) < 0) { clearSession(); restoring = false; return false; }
+    var list;
+    if (s.mode === 'speed' || s.mode === 'challenge') {
+      if (!s.qids || !s.qids.length) { clearSession(); restoring = false; return false; }
+      list = s.qids.map(questionById);
+      if (list.some(function (q) { return !q; })) { clearSession(); restoring = false; return false; }
+    } else {
+      if (!(s.level >= 1 && s.level <= D.levels.length)) { clearSession(); restoring = false; return false; }
+      list = levelData(s.level).qs.slice();
+    }
+    var idx = (s.qIdx >= 0 && s.qIdx < list.length) ? s.qIdx : -1;
+    if (s.qid && (!list[idx] || list[idx].id !== s.qid)) {
+      idx = -1;
+      for (var i = 0; i < list.length; i++) if (list[i].id === s.qid) { idx = i; break; }
+    }
+    if (idx < 0) { clearSession(); restoring = false; return false; }
+    finished = false;
+    mode = s.mode;
+    qs = list; qIdx = idx; levelWrong = s.levelWrong || 0;
+    if (s.mode === 'speed') {
+      speedScore = s.speedScore || 0; speedTotal = s.speedTotal || 0; speedWrong = s.speedWrong || 0;
+      speedLeft = Math.max(1, Math.min(60, s.speedLeft || 60));
+    } else if (s.mode === 'challenge') {
+      challengeCode = s.challengeCode;
+    } else {
+      levelNo = s.level;
+    }
+    renderQuestion();
+    if (!sess) { restoring = false; return false; }
+    sess.assigned = s.assigned || {}; sess.used = s.used || {};
+    sess.hidden = s.hidden || {}; sess.hints = s.hints || {};
+    sess.helpUsed = !!s.helpUsed; sess.checked = !!s.checked;
+    paint();
+    if (sess.checked) {
+      var q = current();
+      applyChecked(q);
+      resultSheet(evalOk(q), 0, true);
+    }
+    if (mode === 'speed') {
+      var t = document.querySelector('#shamAyah .sa-timer');
+      if (t) t.textContent = '٠:' + (speedLeft < 10 ? '0' + ar(speedLeft) : ar(speedLeft));
+      startSpeedTimer();
+    }
+    restoring = false;
+    saveSession();
+    return true;
   }
 
   /* ---------- points ---------- */
@@ -101,6 +179,7 @@
     document.documentElement.style.overflow = 'hidden';
   }
   function close() {
+    saveSession();
     if (root) { root.classList.add('sa-hidden'); root.innerHTML = ''; }
     document.documentElement.style.overflow = '';
     clearInterval(timerId);
@@ -168,17 +247,14 @@
 
   /* ---------- play ---------- */
   function startLevel(n) {
+    finished = false;
     if (!unlocked(n)) { n = P.progress.last; }
     levelNo = n; qIdx = 0; levelWrong = 0; mode = 'levels';
     qs = levelData(n).qs.slice();
     renderQuestion();
   }
-  function startFocus() { mode = 'focus'; levelNo = P.progress.last; qs = levelData(levelNo).qs.slice(); qIdx = 0; levelWrong = 0; renderQuestion(); }
-  function startSpeed() {
-    mode = 'speed'; speedLeft = 60; speedScore = 0; speedTotal = 0; speedWrong = 0;
-    qs = []; D.levels.forEach(function (l) { qs = qs.concat(l.qs.filter(function (q) { return q.ty === 'm'; })); });
-    qs.sort(function () { return Math.random() - 0.5; });
-    qIdx = 0; renderQuestion();
+  function startFocus() { finished = false; mode = 'focus'; levelNo = P.progress.last; qs = levelData(levelNo).qs.slice(); qIdx = 0; levelWrong = 0; renderQuestion(); }
+  function startSpeedTimer() {
     clearInterval(timerId);
     timerId = setInterval(function () {
       speedLeft--; var t = document.querySelector('#shamAyah .sa-timer');
@@ -186,7 +262,16 @@
       if (speedLeft <= 0) { clearInterval(timerId); speedEnd(); }
     }, 1000);
   }
+  function startSpeed() {
+    finished = false;
+    mode = 'speed'; speedLeft = 60; speedScore = 0; speedTotal = 0; speedWrong = 0;
+    qs = []; D.levels.forEach(function (l) { qs = qs.concat(l.qs.filter(function (q) { return q.ty === 'm'; })); });
+    qs.sort(function () { return Math.random() - 0.5; });
+    qIdx = 0; renderQuestion();
+    startSpeedTimer();
+  }
   function startChallenge(code) {
+    finished = false;
     mode = 'challenge'; challengeCode = code || randomCode();
     qs = []; D.levels.forEach(function (l) { qs = qs.concat(l.qs); });
     var seed = 0; for (var i = 0; i < challengeCode.length; i++) seed = (seed * 31 + challengeCode.charCodeAt(i)) >>> 0;
@@ -237,6 +322,7 @@
     }
     h += '</div>';
     show(h);
+    saveSession();
   }
   function ayahHTML(q) {
     var out = [];
@@ -284,13 +370,14 @@
     if (b < 0) return;
     sess.assigned[b] = i; sess.used[i] = b;
     paint();
+    saveSession();
     if (q.bl.length === 1) check();
     else if (Object.keys(sess.assigned).length === q.bl.length) enableCheck();
   }
   function nextEmpty(q) { for (var k = 0; k < q.bl.length; k++) if (!(k in sess.assigned)) return k; return -1; }
   function clearSlot(b) {
     var q = current(); if (sess.checked) return;
-    if (b in sess.assigned) { delete sess.used[sess.assigned[b]]; delete sess.assigned[b]; paint(); }
+    if (b in sess.assigned) { delete sess.used[sess.assigned[b]]; delete sess.assigned[b]; paint(); saveSession(); }
   }
   function paint() {
     var q = current();
@@ -311,15 +398,12 @@
     var b = document.getElementById('saCheck');
     if (b) { b.style.opacity = '1'; b.setAttribute('data-ready', '1'); }
   }
-  function check() {
-    var q = current(); if (sess.checked) return;
-    if (Object.keys(sess.assigned).length < q.bl.length) return;
-    sess.checked = true;
+  function evalOk(q) {
     var ok = true;
-    q.bl.forEach(function (blankIdx, k) {
-      var w = poolOf(q)[sess.assigned[k]];
-      if (w !== q.co[k]) ok = false;
-    });
+    q.bl.forEach(function (blankIdx, k) { if (poolOf(q)[sess.assigned[k]] !== q.co[k]) ok = false; });
+    return ok;
+  }
+  function applyChecked(q) {
     var slots = document.querySelectorAll('#shamAyah .sa-slot');
     slots.forEach(function (el) {
       var b = +el.getAttribute('data-b');
@@ -338,6 +422,13 @@
     });
     var help = document.getElementById('saCheck'); if (help) help.style.display = 'none';
     var helps = document.querySelector('#shamAyah .sa-helps'); if (helps) helps.style.visibility = 'hidden';
+  }
+  function check() {
+    var q = current(); if (sess.checked) return;
+    if (Object.keys(sess.assigned).length < q.bl.length) return;
+    sess.checked = true;
+    var ok = evalOk(q);
+    applyChecked(q);
     if (ok) {
       P.stats.correct++; P.stats.streak++; if (P.stats.streak > P.stats.best) P.stats.best = P.stats.streak;
       var pts = 10 + (sess.helpUsed ? 0 : 5) + (P.stats.streak % 3 === 0 ? 5 : 0);
@@ -346,14 +437,14 @@
       var tot = P.stats.correct + P.stats.wrong;
       if (tot >= 30 && P.stats.correct / tot >= 0.9) P.stats.badges.daqqa = 1;
       if (mode === 'speed') { speedScore += pts; speedTotal++; }
-      save(); resultSheet(true, pts);
+      save(); saveSession(); resultSheet(true, pts);
     } else {
       P.stats.wrong++; P.stats.streak = 0; levelWrong++; if (mode === 'speed') speedWrong++;
-      save(); resultSheet(false, 0);
+      save(); saveSession(); resultSheet(false, 0);
     }
   }
-  function resultSheet(ok, pts) {
-    playSfx(ok ? 'correct' : 'wrong');
+  function resultSheet(ok, pts, silent) {
+    if (!silent) playSfx(ok ? 'correct' : 'wrong');
     var q = current();
     if (q && q.ty === 'p') {
       var scr = root.querySelector('.sa-scr');
@@ -365,7 +456,7 @@
     var words = '<span class="sa-qw">' + q.co.join(' · ') + '</span>';
     var h = '<div class="sa-sheet ' + (ok ? 'sa-ok' : 'sa-bad') + '"><div class="sa-banner"><div class="sa-bic">' + (ok ? '✦' : '!') + '</div><div>' +
       '<div class="sa-bt">' + (ok ? 'أحسنت! إجابة صحيحة' : 'حاول مرة أخرى') + '</div>' +
-      '<div class="sa-bs">' + (ok ? 'حصلت على ' + ar(pts) + ' نقاط · سلسلة ' + ar(P.stats.streak) : 'الصحيح: ' + words) + '</div></div></div>';
+      '<div class="sa-bs">' + (ok ? (silent ? 'إجابة صحيحة' : 'حصلت على ' + ar(pts) + ' نقاط · سلسلة ' + ar(P.stats.streak)) : 'الصحيح: ' + words) + '</div></div></div>';
     if (q.tf) h += '<div class="sa-taf"><b>التفسير الميسر</b>' + q.tf + '</div>';
     h += '<div class="sa-btn" data-act="next">' + (qIdx + 1 < qs.length || mode === 'speed' ? 'السؤال التالي' : 'إتمام المرحلة') + '</div></div>';
     root.insertAdjacentHTML('beforeend', h);
@@ -379,6 +470,8 @@
   }
   function levelDone() {
     clearInterval(timerId);
+    finished = true;
+    clearSession();
     playSfx('level');
     var stars = levelWrong === 0 ? 3 : levelWrong <= 1 ? 2 : 1;
     var rec = P.progress.levels[levelNo] || { best: 0 };
@@ -397,6 +490,8 @@
   }
   function speedEnd() {
     clearInterval(timerId);
+    finished = true;
+    clearSession();
     var best = P.challenge['speed'] || 0;
     if (speedScore > best) { P.challenge['speed'] = speedScore; }
     save();
@@ -442,6 +537,7 @@
     }
     var box = document.querySelector('#shamAyah .sa-helps');
     if (box) box.outerHTML = helpsHTML();
+    saveSession();
   }
 
   /* ---------- events ---------- */
@@ -487,7 +583,7 @@
     ensureData(function () {
       if (opts.level) { startLevel(opts.level); }
       else if (opts.challenge) { startChallenge(opts.challenge); }
-      else { renderMap(); }
+      else if (!restoreSession()) { renderMap(); }
     });
   }
   window.ShamAyah = {
