@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.84';
+export const BUILD = 'shampro-v1.6.85';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));

@@ -271,9 +271,6 @@ function openOcc(id, state, save, refresh, hooks) {
           <select id="ocDay">${timeOptions(o.dayTime)}</select>
         </label>
       </div>
-      <div class="${on ? '' : 'hidden'}" id="ocTestWrap">
-        <button class="btn" id="ocTest" style="width:100%;margin-top:8px">${icon('bell', 17)} جرّب الإشعار الآن</button>
-      </div>
 
       <button class="btn solid" id="ocSave" style="width:100%;margin-top:14px">تم</button>
     </div>
@@ -284,8 +281,6 @@ function openOcc(id, state, save, refresh, hooks) {
       on = !on;
       sw.classList.toggle('on', on);
       times.classList.toggle('hidden', !on);
-      const tw = $('#ocTestWrap', sheet);
-      if (tw) tw.classList.toggle('hidden', !on);
       o.on[id] = on;
       save();
       hooks.reschedule();
@@ -303,9 +298,6 @@ function openOcc(id, state, save, refresh, hooks) {
       hooks.reschedule();
     });
 
-    $('#ocTest', sheet).addEventListener('click', () => {
-      hooks.testNotify(it);
-    });
 
     $('#ocSave', sheet).addEventListener('click', () => { close(); refresh(); });
   });

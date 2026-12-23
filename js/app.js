@@ -548,55 +548,6 @@ const toneOf = (grp, key) => {
   return normTone(a[grp + 'Tone'][key] || `${state.adhan.voice}:${state.adhan.length === 'short' ? 'short' : 'full'}`);
 };
 const toneLabel = (t) => (String(t).endsWith(':short') ? shortLabelFor(String(t).split(':')[0]) : voiceOf(String(t).split(':')[0]).name);
-/* آخر نتيجة لاختبار الأذان — بنخزّنها بالجهاز حتى تضل ظاهرة لو رجع للصفحة */
-const ADHAN_TEST_KEY = 'shampro.adhanTest';
-const escText = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const readAdhanTest = () => { try { const v = JSON.parse(localStorage.getItem(ADHAN_TEST_KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
-const saveAdhanTest = (r) => { try { localStorage.setItem(ADHAN_TEST_KEY, JSON.stringify(Object.assign({ at: Date.now() }, r))); } catch (e) { /* storage full */ } };
-/* testAdhan ممكن ترجّع true/false أو نص أو كائن — بنغطّي كل الحالات بلا ما تنكسر الصفحة */
-function adhanTestResult(raw) {
-  if (raw === undefined || raw === null) return { ok: false, msg: 'التطبيق ما رجّع نتيجة' };
-  if (raw === true) return { ok: true, msg: '' };
-  if (raw === false) return { ok: false, msg: 'التطبيق رجّع رفض' };
-  if (typeof raw === 'string') {
-    const t = raw.trim();
-    if (!t) return { ok: false, msg: 'رجّع نص فاضي' };
-    if (/^(ok|true|success|done|1)\b/i.test(t)) return { ok: true, msg: '' };
-    return { ok: false, msg: t.slice(0, 160) };
-  }
-  if (typeof raw === 'object') {
-    const st = String(raw.status || '').toLowerCase();
-    const ok = raw.ok === true || raw.success === true || st === 'ok' || st === 'success';
-    const msg = raw.error || raw.message || raw.msg || raw.text || raw.detail || raw.reason || '';
-    const stage = raw.stage || raw.phase || raw.lastAdhanStage || '';
-    return { ok, msg: String(msg || '').slice(0, 160), stage: String(stage || '').slice(0, 60) };
-  }
-  return { ok: false, msg: String(raw).slice(0, 160) };
-}
-function paintAdhanTest() {
-  const el = document.getElementById('adhanTestLine');
-  if (!el) return;
-  const r = readAdhanTest();
-  const ps = permissionState();
-  const detail = ps && typeof ps.lastAdhanError === 'string' && ps.lastAdhanError.trim() ? ps.lastAdhanError.trim().slice(0, 200) : '';
-  const stateStage = ps && typeof ps.lastAdhanStage === 'string' ? ps.lastAdhanStage.trim().slice(0, 60) : '';
-  if (!r && !detail && !stateStage) { el.innerHTML = ''; return; }
-  let html = '';
-  if (r) {
-    const d = new Date(r.at || Date.now());
-    const hh = toAr(String(d.getHours()).padStart(2, '0')) + ':' + toAr(String(d.getMinutes()).padStart(2, '0'));
-    /* اسم المرحلة: من نتيجة الاختبار نفسها، وإلا من آخر مرحلة عند التطبيق */
-    const stage = String(r.stage || stateStage || '').trim().slice(0, 60);
-    const stageHtml = stage ? ` <span style="opacity:.75">· ${escText(stage)}</span>` : '';
-    html += r.ok
-      ? `<div style="color:var(--gold)">آخر اختبار: شغّل الصوت ✓${stageHtml} <span style="opacity:.55">· ${hh}</span></div>`
-      : `<div style="color:#C05B45">آخر اختبار: فشل${r.msg ? ' — ' + escText(r.msg) : ''}${stageHtml} <span style="opacity:.55">· ${hh}</span></div>`;
-  }
-  if (!r && stateStage) html += `<div style="color:var(--gold);opacity:.85">آخر مرحلة: ${escText(stateStage)}</div>`;
-  if (detail) html += `<div style="color:var(--muted);font-size:10.5px;margin-top:3px">التفاصيل: ${escText(detail)}</div>`;
-  el.innerHTML = html;
-}
-
 /* بنقرأ حالة التنبيهات من التطبيق أول ما تفتح الشاشة، عشان الشاشتين ما يختلفوا */
 const pullAlerts = () => {
   try {
@@ -645,9 +596,6 @@ function renderAlerts() {
       <div><h1>تنبيهات الصلاة</h1><div class="sub">تنبيه قبل كل وقت، وتنبيه عنده</div></div>
     </div>
     <div class="page stack">
-      <button class="btn solid" id="tryAdhan" style="width:100%">${icon('bellSound', 18)} جرّب الأذان الآن</button>
-      <div class="small muted" style="text-align:center;margin:-2px 0 6px">بيمرق من نفس مسار التنبيه الحقيقي — جرّبه والتطبيق مسكّر كمان</div>
-      <div id="adhanTestLine" class="small" style="text-align:center;margin:-2px 0 10px;line-height:1.7"></div>
       <div class="frame">
         <div class="alert-head">
           <b>تنبيهات ما قبل الأوقات</b>
@@ -664,19 +612,6 @@ function renderAlerts() {
 
   decorateFrames(view());
 
-  const tryBtn = $('#tryAdhan');
-  if (tryBtn) tryBtn.addEventListener('click', () => {
-    if (!hasMethod('testAdhan')) { toast('جرّب الأذان متاح جوّا التطبيق'); return; }
-    const v = state.adhan.voice || ADHAN_VOICES[0].id;
-    const len = state.adhan.length === 'short' ? 'short' : 'full';
-    let raw;
-    try { raw = nativeCall('testAdhan', v, len); } catch (e) { raw = 'خطأ بالجسر: ' + (e && e.message ? e.message : e); }
-    const res = adhanTestResult(raw);
-    saveAdhanTest(res);
-    paintAdhanTest();
-    toast(res.ok ? 'طلع الأذان — سكّر التطبيق وشوف إذا كمّل' : 'الاختبار رجّع فشل — شوف السطر تحت الزر');
-  });
-  paintAdhanTest();
 
   $$('.alert-sw', view()).forEach((el) => el.addEventListener('click', () => {
     const [grp, key] = el.dataset.sw.split(':');
@@ -890,10 +825,7 @@ function renderKeepAdhan() {
         <div class="small" style="line-height:1.9">الأذان يطلع من جوالك نفسه، وبعض الجوالات توقف التطبيقات بالخلفية — فعّل الخمسة وخلّص.</div>
       </div>
       ${keepRows().map((it, i) => rowHtml(it, i)).join('')}
-      ${app ? `<div class="frame" style="padding:14px 15px;margin-top:14px">
-        <div class="small" style="line-height:1.9;margin-bottom:10px">جرّب بنفسك: اضغط الزر، سكّر التطبيق، وبعد دقيقة لازم يطلع الأذان.</div>
-        <button class="btn" id="testAdhan" style="width:100%">جرّب الأذان بعد دقيقة</button>
-      </div>` : `<div class="center small muted" style="margin-top:16px">هالإعدادات تنفتح من تطبيق أندرويد على جوالك.</div>`}
+      ${app ? '' : `<div class="center small muted" style="margin-top:16px">هالإعدادات تنفتح من تطبيق أندرويد على جوالك.</div>`}
       <div class="center small muted" style="margin-top:14px">بعد ما ترجع من أي شاشة، الحالة بتتحدّث لحالها.</div>
     </div>`;
 
@@ -915,8 +847,6 @@ function renderKeepAdhan() {
     setTimeout(() => refreshSettingsStatus(), 600);
   };
   $$('.guide-btn', view()).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); goKeep(b.dataset.act); }));
-  const tb = $('#testAdhan');
-  if (tb) tb.addEventListener('click', () => testAdhanNow());
   refreshAdhanSchedule(false);
   $$('.guide-mini', view()).forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1323,21 +1253,6 @@ function refreshAdhanSchedule(force) {
   return pushAdhanSchedule(!!force || stale);
 }
 
-/* زر الاختبار: منبه بعد دقيقة عبر نفس مسار التنبيه الحقيقي */
-function testAdhanNow() {
-  if (!inApp()) { toast('الاختبار بيشتغل جوا التطبيق بس', 2600); return false; }
-  if (hasMethod('testAdhanIn')) {
-    let r;
-    try { r = nativeCall('testAdhanIn', 60); } catch (e) { r = false; }
-    if (r === true || (r !== false && r !== undefined && r !== null)) {
-      toast('تمام — الأذان بيطلع بعد دقيقة. سكّر التطبيق وجرّب.', 3400);
-      return true;
-    }
-  }
-  toast('ما قدرنا نجدول الاختبار — تأكد من إذن الإشعارات', 3000);
-  return false;
-}
-
 /* حالة قناة التذكيرات كما يبلّغها التطبيق: ps.channel === false يعني القناة مسكّرة/مسكّتة */
 function channelOff() {
   const ps = permissionState();
@@ -1548,23 +1463,6 @@ async function fireNotification(ev) {
   } catch (e) { /* notification failed silently */ }
 }
 
-/* إشعار تجريبي من بطاقة المناسبة: نفس محرّك التنبيهات، بلا انتظار الموعد */
-async function testOccasionNotify(it) {
-  if (!state.notifications.enabled) {
-    const ok = await enableNotifications();
-    if (!ok) { toast('فعّل الإشعارات أولًا'); return; }
-  }
-  const now = new Date();
-  fireNotification({
-    key: `occ-test-${now.getTime()}`,
-    at: now,
-    title: `اليوم ${it.name}`,
-    body: `${it.hijri} · ${it.greg}`,
-    kind: 'event',
-  });
-  toast('جرّبنا الإشعار — إذا ما وصلك، راجع إذن الإشعارات');
-}
-
 /* التذكيرات اللي بتنظّمها أقسام تانية — بتظهر بالصفحة للعلم بس */
 function systemReminders() {
   const out = [];
@@ -1661,7 +1559,6 @@ async function route() {
       Occasions.render(view(), state, save, {
         openSheet,
         reschedule: scheduleReminders,
-        testNotify: (it) => testOccasionNotify(it),
       });
     } else if (section === 'reminders') {
       setTab('more');
@@ -1740,20 +1637,35 @@ function boot() {
   /* الحساب: إذا في جلسة محفوظة، نسحب من السحابة وندمج قبل أي شي تاني */
   Account.boot(state, save, route);
 
-  /* زر الرجوع بالأندرويد: بيرجّع خطوة وحدة لورا. بيرجّع true إذا استهلك الحدث،
-     وfalse بس لما نكون بالرئيسية — ساعتها التطبيق بيطلع (السلوك الطبيعي). */
-  window.ShamBack = function () {
+  /* أول شاشة بتصير نقطة بداية بالتاريخ — حتى الرجوع يرجع عليها بدل ما يطلع من التطبيق */
+  if (!location.hash) { try { history.replaceState(null, '', '#/'); } catch (e) { /* ignore */ } }
+
+  const curSection = () => (location.hash || '').replace(/^#\/?/, '').split('/')[0];
+
+  /* هل في وين نرجع؟ (شاشة داخلية أو نافذة آية مفتوحة) */
+  window.shamproCanGoBack = function () {
+    try {
+      if (window.ShamAyah && window.ShamAyah.isOpen && window.ShamAyah.isOpen()) return true;
+    } catch (e) { /* ignore */ }
+    return !!curSection();
+  };
+
+  /* رجوع خطوة وحدة بالتاريخ — بيرجّع true إذا نفّذ */
+  window.shamproBack = function () {
     try {
       if (window.ShamAyah && window.ShamAyah.isOpen && window.ShamAyah.isOpen()) {
         if (window.ShamAyah.back && window.ShamAyah.back()) return true;
         window.ShamAyah.close(); return true;
       }
-    } catch (e) {}
-    const sec = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
-    if (!sec) return false;
-    if (history.length > 1) history.back(); else location.hash = '#/';
+    } catch (e) { /* ignore */ }
+    if (!curSection()) return false;                 /* على الرئيسية — التطبيق بيطلع */
+    if (history.length > 1) { history.back(); return true; }
+    location.hash = '#/';
     return true;
   };
+
+  /* الاسم القديم — نفس السلوك */
+  window.ShamBack = window.shamproBack;
   initBridge(state, save, timesFor);
   syncDiyanet(false);
   refreshAdhanSchedule(true);   /* جدولة الأذان عند الإقلاع */
