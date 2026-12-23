@@ -1268,3 +1268,45 @@ button.back {
 .hal-line small { color: var(--muted); font-size: 10px; margin-inline-start: auto; flex: 0 0 auto; }
 .hal-actions { display: flex; gap: 9px; padding: 12px 16px 14px; border-top: 1px solid var(--line-soft); }
 .hal-actions .btn { flex: 1; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 7px; }
+
+/* متابعة القراءة — كرت التصميم ٢ */
+.q-resume { border-radius: 18px; border: 1px solid var(--line); padding: 14px;
+  background: linear-gradient(158deg, rgba(28,83,68,.92), rgba(19,58,49,.96) 60%, rgba(16,45,40,.98)); }
+.q-resume-top { display: flex; align-items: center; gap: 14px; }
+.q-ring { flex: 0 0 auto; width: 74px; height: 74px; border-radius: 50%;
+  background: conic-gradient(var(--gold) calc(var(--p) * 1%), rgba(245,242,233,.12) 0);
+  display: grid; place-items: center; }
+.q-ring span { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+  background: #123a31; font-family: 'IBM Plex Sans Arabic', 'Plex', sans-serif; font-size: 13px; color: var(--gold); }
+.q-resume-txt { flex: 1; min-width: 0; }
+.q-resume-txt small { display: block; font-size: 10.5px; color: var(--muted); }
+.q-resume-txt b { display: block; font-family: 'Amiri', serif; font-size: 16px; margin: 3px 0 2px; }
+.q-resume-txt em { display: block; font-style: normal; font-size: 10.5px; color: var(--muted); line-height: 1.6;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-khat { margin-top: 4px; color: var(--gold) !important; font-size: 10px !important; }
+.q-go { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 12px;
+  padding: 12px; border-radius: 14px; text-decoration: none; font-weight: 700; font-size: 12.5px; }
+.q-tools { display: flex; gap: 8px; margin-top: 10px; }
+.q-tools .btn { flex: 1; font-size: 11.5px; padding: 9px 6px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.q-khbar { margin-top: 10px; }
+.q-khbar small { display: block; margin-top: 6px; font-size: 10.5px; color: var(--muted); }
+
+/* القارئ الصوتي */
+.ay-play { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+  margin-inline-start: 3px; border-radius: 50%; border: 1px solid var(--line-soft); background: rgba(217,193,139,.06);
+  color: var(--gold); vertical-align: middle; padding: 0; opacity: .5; }
+.ay-play:active, .ay.playing .ay-play { opacity: 1; }
+.ay.playing { background: rgba(217,193,139,.14); border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(217,193,139,.28); }
+.q-player { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  width: 100%; max-width: 480px; z-index: 42; display: flex; align-items: center; gap: 9px; padding: 9px 12px;
+  background: linear-gradient(180deg, rgba(9,30,26,.94), rgba(9,30,26,.99)); border-top: 1px solid var(--line-soft);
+  backdrop-filter: blur(12px); }
+.qp-btn, .qp-x { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
+  background: transparent; color: var(--gold); display: grid; place-items: center; }
+.qp-txt { flex: 1; min-width: 0; }
+.qp-txt b { display: block; font-size: 12px; font-family: 'Amiri', serif; }
+.qp-txt small { display: block; font-size: 9.5px; color: var(--muted); }
+.qp-sel { flex: 0 0 auto; max-width: 108px; -webkit-appearance: none; appearance: none; text-align: center; font-family: inherit; font-size: 10px; color: var(--gold);
+  background: rgba(217,193,139,.08); border: 1px solid var(--line-soft); border-radius: 10px; padding: 6px 4px; }
+
+body.has-qplayer #toast { bottom: calc(var(--tabbar-h) + 78px); }
