@@ -780,6 +780,15 @@ function settingsStatus() {
   return null;
 }
 
+/* التشغيل التلقائي ما في API بيقرأ حالته — تأكيد المستخدم بينحفظ على الجهاز */
+const AUTOSTART_KEY = 'keep.autostart.on';
+function autostartConfirmed() {
+  try { return !!localStorage.getItem(AUTOSTART_KEY); } catch (e) { return false; }
+}
+function confirmAutostart() {
+  try { localStorage.setItem(AUTOSTART_KEY, new Date().toISOString()); } catch (e) { /* ignore */ }
+}
+
 function keepRows() {
   const ps = permissionState();
   const gs = settingsStatus();
@@ -798,8 +807,12 @@ function keepRows() {
       done: known('exactAlarm', 'exact', 'exactAlarmGranted'), actLabel: 'افتح الإعدادات' },
     { id: 'battery', title: 'البطارية بلا قيود', sub: 'عشان النظام ما يوقف التطبيق بالخلفية',
       done: known('battery', 'battery', 'batteryUnrestricted'), actLabel: 'افتح الإعدادات' },
-    { id: 'autostart', title: 'التشغيل التلقائي', sub: 'شاشة الشركة — تختلف من جوال لجوال',
-      done: autoState === true, noState: autoState === null, actLabel: 'افتح الإعدادات' },
+    { id: 'autostart', title: 'التشغيل التلقائي',
+      sub: (autoState === true || autostartConfirmed())
+        ? 'شاشة الشركة — تختلف من جوال لجوال'
+        : 'شاشة الشركة — بعد ما تفعّله ارجع واضغط تأكيد',
+      done: autoState === true || autostartConfirmed(), confirm: autoState === null && !autostartConfirmed(),
+      actLabel: 'افتح الإعدادات' },
     { id: 'overlay', title: 'الظهور فوق التطبيقات', sub: 'التطبيق بيستعملها للتنبيهات فوق التطبيقات التانية',
       done: known('overlay', 'overlay', 'overlayGranted'), actLabel: 'افتح الإعدادات' },
   ];
@@ -843,6 +856,10 @@ function renderKeepAdhan() {
     let right;
     if (it.done) {
       right = `<span class="guide-state">${icon('check', 15)} مفعّل</span>`;
+    } else if (it.confirm) {
+      right = app
+        ? `<span class="guide-col"><button class="guide-btn" data-act="${it.id}">${it.actLabel}</button><button class="guide-mini" data-confirm="${it.id}">أنا فعّلته</button></span>`
+        : `<span class="guide-state muted-state">داخل التطبيق</span>`;
     } else if (it.noState) {
       right = app ? `<button class="guide-btn" data-act="${it.id}">${it.actLabel}</button>` : `<span class="guide-state muted-state">داخل التطبيق</span>`;
     } else if (it.id === 'autostart' && !autostartOk) {
@@ -895,6 +912,11 @@ function renderKeepAdhan() {
     setTimeout(() => refreshSettingsStatus(), 600);
   };
   $$('.guide-btn', view()).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); goKeep(b.dataset.act); }));
+  $$('.guide-mini', view()).forEach((b) => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (b.dataset.confirm === 'autostart') { confirmAutostart(); toast('سجّلنا إنك فعّلت التشغيل التلقائي', 2400); }
+    refreshSettingsStatus();
+  }));
   $$('.guide-row', view()).forEach((r) => r.addEventListener('click', () => goKeep(r.dataset.open)));
 }
 
