@@ -5,7 +5,7 @@ const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-fl
 const MODEL = MODELS[0];
 const DAILY_LIMIT = 10;
 const GLOBAL_LIMIT = 500;
-const RECITE_LIMIT = 5;
+const RECITE_LIMIT = 50;
 const MAX_AUDIO_B64 = 4000000;
 const MAX_MSG = 900;
 const MAX_TURNS = 12;
@@ -308,7 +308,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (url.pathname === '/health') return json({ ok: true, model: MODEL, limit: DAILY_LIMIT, globalLimit: GLOBAL_LIMIT });
+    if (url.pathname === '/health') return json({ ok: true, model: MODEL, limit: DAILY_LIMIT, globalLimit: GLOBAL_LIMIT, reciteLimit: RECITE_LIMIT });
     if (url.pathname === '/recite' && request.method === 'POST') return handleRecite(request, env);
     if (url.pathname !== '/chat' || request.method !== 'POST') return json({ ok: false, code: 'notfound', message: 'مسار غير معروف' }, 404);
 
