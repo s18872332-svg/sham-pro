@@ -890,7 +890,10 @@ function renderKeepAdhan() {
         <div class="small" style="line-height:1.9">الأذان يطلع من جوالك نفسه، وبعض الجوالات توقف التطبيقات بالخلفية — فعّل الخمسة وخلّص.</div>
       </div>
       ${keepRows().map((it, i) => rowHtml(it, i)).join('')}
-      ${app ? '' : `<div class="center small muted" style="margin-top:16px">هالإعدادات تنفتح من تطبيق أندرويد على جوالك.</div>`}
+      ${app ? `<div class="frame" style="padding:14px 15px;margin-top:14px">
+        <div class="small" style="line-height:1.9;margin-bottom:10px">جرّب بنفسك: اضغط الزر، سكّر التطبيق، وبعد دقيقة لازم يطلع الأذان.</div>
+        <button class="btn" id="testAdhan" style="width:100%">جرّب الأذان بعد دقيقة</button>
+      </div>` : `<div class="center small muted" style="margin-top:16px">هالإعدادات تنفتح من تطبيق أندرويد على جوالك.</div>`}
       <div class="center small muted" style="margin-top:14px">بعد ما ترجع من أي شاشة، الحالة بتتحدّث لحالها.</div>
     </div>`;
 
@@ -912,6 +915,9 @@ function renderKeepAdhan() {
     setTimeout(() => refreshSettingsStatus(), 600);
   };
   $$('.guide-btn', view()).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); goKeep(b.dataset.act); }));
+  const tb = $('#testAdhan');
+  if (tb) tb.addEventListener('click', () => testAdhanNow());
+  refreshAdhanSchedule(false);
   $$('.guide-mini', view()).forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation();
     if (b.dataset.confirm === 'autostart') { confirmAutostart(); toast('سجّلنا إنك فعّلت التشغيل التلقائي', 2400); }
@@ -933,7 +939,7 @@ window.ShamProNative = window.ShamProNative || {};
 window.ShamProNative.onResume = refreshSettingsStatus;
 window.shamproRefreshPermissions = refreshSettingsStatus;
 document.addEventListener('shampro:resume', refreshSettingsStatus);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshSettingsStatus(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshSettingsStatus(); refreshAdhanSchedule(false); } });
 window.addEventListener('focus', refreshSettingsStatus);
 window.addEventListener('pageshow', refreshSettingsStatus);
 window.addEventListener('load', () => { if (location.hash.includes('keep-adhan')) refreshSettingsStatus(); });
@@ -998,6 +1004,7 @@ function renderMore() {
     } catch (e) { /* bridge optional */ }
     renderMore();
     scheduleReminders();
+    refreshAdhanSchedule(true);   /* المدينة تغيّرت — نعيد جدولة الأذان */
     toast(`تم ضبط الموقع على ${c.city}`);
   };
 
@@ -1259,6 +1266,76 @@ function syncNotifEnabled() {
     save();
     document.dispatchEvent(new CustomEvent('shampro:settings', { detail: { name: 'enabled', on: true } }));
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* جدولة الأذان على الجهاز (الويب بيحسب، والتطبيق بيجدول)               */
+/* ------------------------------------------------------------------ */
+const ADHAN_SCHED_KEY = 'adhan.sched';
+
+/* ساعة ودقيقة بصيغة HH:MM من رقم الساعة العشري */
+function hmOf(h) {
+  const total = Math.round(Number(h) * 60);
+  const hh = Math.floor(total / 60) % 24;
+  const mm = total % 60;
+  return `${pad2(hh)}:${pad2(mm)}`;
+}
+
+/* مواقيت يوم معيّن (٠ = اليوم، ١ = بكرا) بنفس طريقة حساب المواقيت */
+function adhanDay(offset) {
+  const tz = cityTz();
+  const p0 = zoneParts(new Date(), tz);
+  const day = new Date(Date.UTC(p0.y, p0.m - 1, p0.d + offset, 12));
+  let t = null;
+  try { t = timesFor(day); } catch (e) { return null; }
+  if (!t) return null;
+  const out = {};
+  for (const k of PRAYERS) if (t[k] != null) out[k] = hmOf(t[k]);
+  return Object.keys(out).length ? out : null;
+}
+
+let adhanPushedAt = 0;
+
+/* بينظّف الجدولة القديمة (cancelAdhan) وبعدها بيبعت مواقيت اليوم وبكرا.
+   الشكل: {"fajr":"05:12",...} مع {"today":{...},"tomorrow":{...}} — بيقبل الاتنين. */
+function pushAdhanSchedule(force) {
+  if (!inApp() || !hasMethod('scheduleAdhan')) return false;
+  if (!force && Date.now() - adhanPushedAt < 10 * 60 * 1000) return false;
+  const today = adhanDay(0);
+  const tomorrow = adhanDay(1);
+  if (!today) return false;
+  const payload = Object.assign({}, today, { today, tomorrow: tomorrow || {} });
+  try {
+    if (hasMethod('cancelAdhan')) nativeCall('cancelAdhan');
+    const n = nativeCall('scheduleAdhan', JSON.stringify(payload));
+    if (n === false) return false;
+    adhanPushedAt = Date.now();
+    try { localStorage.setItem(ADHAN_SCHED_KEY, JSON.stringify({ day: todayKey(), n: Number(n) || 0, at: new Date().toISOString() })); } catch (e) { /* ignore */ }
+    return true;
+  } catch (e) { return false; }
+}
+
+/* بينادى عند الإقلاع، وعند تغيير المدينة، وعند فتح شاشة الأذان، ومرة باليوم */
+function refreshAdhanSchedule(force) {
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem(ADHAN_SCHED_KEY) || 'null'); } catch (e) { last = null; }
+  const stale = !last || last.day !== todayKey();
+  return pushAdhanSchedule(!!force || stale);
+}
+
+/* زر الاختبار: منبه بعد دقيقة عبر نفس مسار التنبيه الحقيقي */
+function testAdhanNow() {
+  if (!inApp()) { toast('الاختبار بيشتغل جوا التطبيق بس', 2600); return false; }
+  if (hasMethod('testAdhanIn')) {
+    let r;
+    try { r = nativeCall('testAdhanIn', 60); } catch (e) { r = false; }
+    if (r === true || (r !== false && r !== undefined && r !== null)) {
+      toast('تمام — الأذان بيطلع بعد دقيقة. سكّر التطبيق وجرّب.', 3400);
+      return true;
+    }
+  }
+  toast('ما قدرنا نجدول الاختبار — تأكد من إذن الإشعارات', 3000);
+  return false;
 }
 
 /* حالة قناة التذكيرات كما يبلّغها التطبيق: ps.channel === false يعني القناة مسكّرة/مسكّتة */
@@ -1679,6 +1756,7 @@ function boot() {
   };
   initBridge(state, save, timesFor);
   syncDiyanet(false);
+  refreshAdhanSchedule(true);   /* جدولة الأذان عند الإقلاع */
 
   if ('serviceWorker' in navigator) {
     /* التحديث بالخلفية بلا أي إعادة تحميل:
