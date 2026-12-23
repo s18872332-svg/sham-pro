@@ -811,3 +811,57 @@ button.back {
 .ins-card .s { font-size: 10.5px; color: rgba(245, 242, 233, .45); margin-top: 3px; }
 .ins-card .r { flex: none; margin-top: 2px; }
 .ins-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 14px; line-height: 1.7; }
+
+
+/* ---------- التذكيرات (REMINDERS) ---------- */
+.rm-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
+.rm-chip-g {
+  font-size: 11px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
+  color: var(--gold); background: var(--tint-soft); font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif;
+}
+.rm-card { display: flex; align-items: center; gap: 11px; padding: 13px 14px; margin-bottom: 9px; }
+.rm-card:active { background: var(--item-grad); }
+.rm-ico {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  color: var(--gold); background: var(--badge-bg); border: 1px solid var(--badge-ring);
+}
+.rm-ico svg { display: block; }
+.rm-t { flex: 1; min-width: 0; }
+.rm-t b { display: block; font-size: 13.5px; color: var(--ivory); font-weight: 600; }
+.rm-t small { font-size: 11px; color: var(--muted); }
+.rm-time {
+  font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-feature-settings: 'tnum';
+  font-size: 14px; color: var(--gold); font-weight: 600; flex: none;
+}
+.rm-time.rm-place { font-family: 'Cairo', sans-serif; font-size: 11px; color: var(--muted); font-weight: 600; }
+.rm-sw {
+  width: 42px; height: 24px; border-radius: 999px; background: rgba(255, 255, 255, .12);
+  position: relative; flex: none; transition: background .18s ease;
+}
+.rm-sw i {
+  position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #EDE6D6; transition: all .18s ease;
+}
+.rm-sw.on { background: rgba(217, 193, 139, .85); }
+.rm-sw.on i { right: auto; left: 3px; background: #102D28; }
+.rm-add { width: 100%; margin: 4px 0 6px; }
+.rm-sys { opacity: .92; }
+.rm-chip {
+  font-size: 10px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line-soft);
+  color: var(--muted); flex: none;
+}
+.rm-note { font-size: 11px; color: var(--muted); line-height: 1.8; margin: 8px 2px 0; }
+.rm-note.rm-warn { color: var(--gold); }
+.rm-perm { margin-top: 8px; width: 100%; }
+.rm-days { display: flex; gap: 6px; margin: -2px 0 12px; }
+.rm-days button {
+  flex: 1; font-size: 11.5px; padding: 8px 0; border-radius: 10px;
+  border: 1px solid var(--line-soft); color: var(--muted); background: var(--input-bg);
+}
+.rm-days button.on { background: var(--tint); color: var(--gold); border-color: var(--line); font-weight: 700; }
+.rm-place-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rm-actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 9px; margin-top: 16px; }
+.rm-actions .btn { width: 100%; }
+.rm-del { color: #E8A08E; border-color: rgba(192, 91, 69, .45); }
+.hidden { display: none !important; }

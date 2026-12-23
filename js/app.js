@@ -15,6 +15,7 @@ import * as Quiz from './quiz.js';
 import * as ShamPlay from './shamplay.js';
 import * as Occasions from './occasions.js';
 import * as Insights from './insights.js';
+import * as Reminders from './reminders.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
@@ -867,6 +868,7 @@ function renderMore() {
       <a class="row" href="#/organizer"><span class="ico badge">${icon('bookmarks', 17)}</span><span class="txt"><b>المنظم</b><small>${state.organizer.items.length ? toAr(state.organizer.items.filter((i) => !i.done).length) + ' عنصر قادم' : 'ملاحظات ومواعيد وتذكيرات'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="goalsRow"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <a class="row" href="#/insights"><span class="ico badge">${icon('chart', 17)}</span><span class="txt"><b>الإحصائيات</b><small>آخر ٧ أيام · صلواتك وأذكارك ووردك</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/reminders"><span class="ico badge">${icon('bell', 17)}</span><span class="txt"><b>التذكيرات</b><small>${Reminders.items(state).length ? toAr(Reminders.items(state).filter((x) => x.on).length) + ' مفعّلة من ' + toAr(Reminders.items(state).length) : 'ذكرني بوقت أو بمكان'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
 
       <div class="section-title">الإعدادات</div>
       <button class="row" id="locRow"><span class="ico badge">${icon('pin', 17)}</span><span class="txt"><b>تحديد موقعك</b><small>${loc.city}${loc.country ? ' — ' + loc.country : ''}</small></span><span class="val">${icon('chevron', 18)}</span></button>
@@ -1309,6 +1311,9 @@ function buildReminderEvents() {
     }
   }
 
+  /* تذكيرات المستخدم: وقت أو متكرر — بتمرق بنفس مسار التنبيه */
+  try { out.push(...Reminders.events(state, now)); } catch (e) { /* بلا تذكيرات */ }
+
   for (const it of state.organizer.items) {
     const at = Organizer.reminderDate(it, timesFor, now);
     if (!at) continue;
@@ -1332,6 +1337,7 @@ async function fireNotification(ev) {
   if (ev.kind === 'wird' && !n.wird) return;
   if (ev.kind === 'organizer' && !n.organizer) return;
   if (ev.kind === 'event' && n.events === false) return;
+  /* تذكيرات المستخدم بتمرق بلا فلترة — هي مطلوبة لصاحبها */
   if (state.fired[ev.key]) return;
   state.fired[ev.key] = Date.now();
   // prune
@@ -1339,6 +1345,7 @@ async function fireNotification(ev) {
   if (keys.length > 60) keys.slice(0, keys.length - 60).forEach((k) => delete state.fired[k]);
   save();
   /* كمان إشعار داخل التطبيق — يبيّن فورًا إذا كان التطبيق مفتوح */
+  if (ev.kind === 'user') { try { if (Reminders.markFired(state, ev.id)) save(); } catch (e) { /* ignore */ } }
   try { if (document.visibilityState === 'visible') headsUp(ev.title, ev.body); } catch (e) { /* ignore */ }
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
@@ -1372,6 +1379,24 @@ async function testOccasionNotify(it) {
     kind: 'event',
   });
   toast('جرّبنا الإشعار — إذا ما وصلك، راجع إذن الإشعارات');
+}
+
+/* التذكيرات اللي بتنظّمها أقسام تانية — بتظهر بالصفحة للعلم بس */
+function systemReminders() {
+  const out = [];
+  try {
+    const t = timesFor(new Date());
+    if (t.fajr != null) out.push({ title: 'أذكار الصباح', sub: `بعد الفجر ٤٥ د · ${fmtClock(t.fajr)}`, ico: 'sunrise', href: '#/adhkar/morning' });
+  } catch (e) { /* بلا مواقيت */ }
+  out.push({ title: 'أذكار المساء', sub: 'كل يوم · ٩:٠٠ م', ico: 'sunset', href: '#/adhkar/evening' });
+  out.push({ title: 'ورد القرآن', sub: 'كل يوم · ٩:٠٠ م', ico: 'book', href: '#/quran/wird' });
+  const a = alertsState();
+  if (a && a.preMinutes) out.push({ title: 'تنبيه قبل كل صلاة', sub: `قبل ${toAr(a.preMinutes)} دقيقة من كل وقت`, ico: 'bell', href: '#/alerts' });
+  try {
+    const nx = Occasions.nextLine(state);
+    if (nx) out.push({ title: 'المناسبات الإسلامية', sub: nx, ico: 'isha', href: '#/occasions' });
+  } catch (e) { /* بلا مناسبات */ }
+  return out;
 }
 
 function scheduleReminders() {
@@ -1456,6 +1481,12 @@ async function route() {
         openSheet,
         reschedule: scheduleReminders,
         testNotify: (it) => testOccasionNotify(it),
+      });
+    } else if (section === 'reminders') {
+      setTab('more');
+      Reminders.render(view(), state, save, {
+        systemReminders,
+        reschedule: () => { scheduleReminders(); },
       });
     } else if (section === 'insights') {
       setTab('more');
@@ -1548,6 +1579,7 @@ function boot() {
   });
   window.addEventListener('pagehide', () => stopAllTone());
   setTimeout(() => { scheduleReminders(); }, 1200);
+  try { Reminders.push(state); } catch (e) { /* بلا جسر */ }
   Adhkar.ensure().then(() => updateCounters()).catch(() => {});
 }
 

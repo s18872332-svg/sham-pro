@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.52';
+export const BUILD = 'shampro-v1.6.53';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -95,6 +95,7 @@ export const DEFAULTS = {
   adhkar: { date: '', done: {} },
   goals: { date: '', prayers: {}, tasbih: 0, quran: false },
   stats: { days: {} },
+  reminders: { items: [] },
   fired: {},
 };
 
