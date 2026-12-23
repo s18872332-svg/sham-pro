@@ -1250,6 +1250,9 @@ button.back {
 .hal-tag.unk { background: rgba(245, 242, 233, .08); color: rgba(245, 242, 233, .6); border: 1px solid rgba(245, 242, 233, .14); }
 .hal-tag.hal { background: rgba(120, 200, 150, .14); color: #9ADCB4; border: 1px solid rgba(120, 200, 150, .3); }
 .hal-tag.no { background: rgba(220, 120, 120, .13); color: #E8A6A6; border: 1px solid rgba(220, 120, 120, .3); }
+.hal-tag.likely { background: rgba(217, 193, 139, .16); color: var(--gold); border: 1px solid rgba(217, 193, 139, .34); }
+.hal-why { display: block; font-size: 10px; color: rgba(217, 193, 139, .92); line-height: 1.5; margin-top: 2px; }
+.hal-disc { display: block; font-size: 9px; color: var(--muted); line-height: 1.45; margin-top: 1px; }
 .hal-note { margin: 6px 2px 0; font-size: 9.5px; line-height: 1.7; color: rgba(245, 242, 233, .42); }
 .hal-load, .hal-empty { padding: 26px 16px; text-align: center; color: var(--muted); font-size: 12px; }
 .hal-empty b { display: block; font-size: 14px; color: var(--ivory); margin-bottom: 6px; }

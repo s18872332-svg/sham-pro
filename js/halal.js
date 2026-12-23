@@ -10,6 +10,9 @@ const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.
 const CACHE_MS = 60 * 60 * 1000;
 const MAX_ITEMS = 40;
 const RADIUS = 2000;
+const AI_ENDPOINT = 'https://sham-ai.sweets-subhi.workers.dev';
+const AI_CACHE = 'halal.ai.v2';
+const AI_CACHE_MAX = 600;
 
 const CUISINE = {
   kebab: 'مشاوي', burger: 'برغر', pizza: 'بيتزا', chicken: 'دجاج', doner: 'دونر', turkish: 'تركي',
@@ -20,7 +23,7 @@ const CUISINE = {
   breakfast: 'فطور', grill: 'مشاوي', local: 'محلي', tea: 'شاي', bakery: 'مخبز',
 };
 
-let st = { status: 'idle', items: [], centre: null, label: 'موقعك', err: '' };
+let st = { status: 'idle', items: [], centre: null, label: 'موقعك', err: '', ai: {}, aiBusy: false };
 
 const R = 6371;
 function dist(a, b, c, d) {
@@ -80,6 +83,29 @@ function devicePosition(ms) {
       { enableHighAccuracy: true, timeout: ms, maximumAge: 120000 },
     );
   });
+}
+
+/* تقدير الحلال بالذكاء الاصطناعي — بينكاش على الجهاز وعلى الـworker (KV) */
+function aiCacheRead() {
+  try { const o = JSON.parse(localStorage.getItem(AI_CACHE) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+}
+function aiCacheWrite(map) {
+  try {
+    const keys = Object.keys(map);
+    if (keys.length > AI_CACHE_MAX) keys.slice(0, keys.length - AI_CACHE_MAX).forEach((k) => delete map[k]);
+    localStorage.setItem(AI_CACHE, JSON.stringify(map));
+  } catch (e) { /* مساحة ممتلئة */ }
+}
+const aiKeyOf = (it) => (String(it.name) + '|' + String(it.cuisine)).toLowerCase();
+function deviceId() {
+  try {
+    let d = localStorage.getItem('halal.dev') || '';
+    if (d.length < 6) {
+      d = 'd-' + (window.crypto && crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 24) : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+      localStorage.setItem('halal.dev', d);
+    }
+    return d;
+  } catch (e) { return 'd-unknown-device'; }
 }
 
 function cacheGet(key) {
@@ -148,10 +174,24 @@ function parse(els, lat, lon) {
 }
 
 /* ---------------- الواجهة ---------------- */
-function tagHtml(h) {
-  if (h === 'yes') return '<span class="hal-tag hal">حلال</span>';
-  if (h === 'no') return '<span class="hal-tag no">غير حلال</span>';
+const DISCLAIMER = 'تقدير — اسأل المطعم قبل ما تاكل.';
+
+function aiOf(it) {
+  const a = st.ai[it.id];
+  return a && a.v === 'likely' ? a : null;
+}
+
+function tagHtml(it) {
+  if (it.halal === 'yes') return '<span class="hal-tag hal">حلال</span>';
+  if (it.halal === 'no') return '<span class="hal-tag no">غير حلال</span>';
+  if (aiOf(it)) return '<span class="hal-tag likely">مرجّح حلال</span>';
   return '<span class="hal-tag unk">غير معروف</span>';
+}
+
+function whyHtml(it) {
+  const a = aiOf(it);
+  if (!a) return '';
+  return `<small class="hal-why">${a.r || 'الاسم والنوع بيوحي إنه حلال'}</small><small class="hal-disc">${DISCLAIMER}</small>`;
 }
 
 function pinsHtml(items, centre) {
@@ -190,9 +230,9 @@ function mapHtml(items, centre) {
 function rowHtml(it, n) {
   return `<button class="hal-row" data-i="${n}">
       <span class="hal-ico">${icon('pin', 18)}</span>
-      <span class="hal-t"><b>${it.name}</b><small>${it.cuisine}</small></span>
+      <span class="hal-t"><b>${it.name}</b><small>${it.cuisine}</small>${whyHtml(it)}</span>
       <span class="hal-d">${fmtDist(it.km)}</span>
-      ${tagHtml(it.halal)}
+      ${tagHtml(it)}
     </button>`;
 }
 
@@ -218,14 +258,15 @@ function listHtml() {
       <button class="btn" id="halRetry">حاول مرة ثانية</button></div>`;
   if (!st.items.length) return `<div class="hal-empty"><b>ما في مطاعم مسجّلة هون</b>
       <small>OpenStreetMap ما فيه ولا مطعم مسجّل حواليك (٢ كم). جرّب مرة ثانية إذا كنت بمنطقة تانية.</small></div>`;
-  return `<div class="hal-sect"><b>الأقرب أولاً</b><small>${toAr(st.items.length)} مطعم · حولك ٢ كم</small></div>` +
+  const busy = st.aiBusy ? ' · عم نقدّر الحلال…' : '';
+  return `<div class="hal-sect"><b>الأقرب أولاً</b><small>${toAr(st.items.length)} مطعم · حولك ٢ كم${busy}</small></div>` +
     st.items.map((it, n) => rowHtml(it, n)).join('') +
-    `<div class="hal-note">المصدر: OpenStreetMap · حالة الحلال «غير معروف» إلا إذا المصدر مذكور فيه.</div>`;
+    `<div class="hal-note">المصدر: OpenStreetMap · «حلال» بس إذا المصدر مذكور فيه · «مرجّح حلال» تقدير من الاسم والنوع — مش شهادة.</div>`;
 }
 
 export function render(view, state, save) {
   const root = typeof view === 'function' ? view() : view;
-  st = { status: 'idle', items: [], centre: null, label: 'موقعك', err: '' };
+  st = { status: 'idle', items: [], centre: null, label: 'موقعك', err: '', ai: {}, aiBusy: false };
   let detail = null;
 
   const paint = () => {
@@ -278,17 +319,53 @@ export function render(view, state, save) {
     st.status = 'loading'; paint();
     if (!fresh) {
       const hit = cacheGet(key);
-      if (hit) { st.items = hit; st.status = 'ok'; paint(); return; }
+      if (hit) { st.items = hit; st.status = 'ok'; paint(); estimates(); return; }
     }
     try {
       const els = await overpass(lat, lon, RADIUS);
       const items = parse(els, lat, lon);
       st.items = items; st.status = 'ok'; st.err = '';
       cacheSet(key, items);
+      paint();
+      estimates();
     } catch (e) {
       st.status = 'error'; st.err = String((e && e.message) || '');
     }
     paint();
+  };
+
+  /* تقدير الحلال: من الكاش أول، وبعدين من الـworker (اللي بيكاشي بالـKV) */
+  const estimates = async () => {
+    const local = aiCacheRead();
+    const unknown = st.items.filter((it) => it.halal === 'unknown');
+    let got = 0;
+    for (const it of unknown) {
+      const c = local[aiKeyOf(it)];
+      if (c && (c.v === 'likely' || c.v === 'unknown')) { st.ai[it.id] = c; got++; }
+    }
+    const need = unknown.filter((it) => !st.ai[it.id]);
+    if (got) paint();
+    if (!need.length) return;
+    st.aiBusy = true; paint();
+    try {
+      const r = await fetch(`${AI_ENDPOINT}/halal`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ deviceId: deviceId(), items: need.map((it) => ({ name: it.name, cuisine: it.cuisine })) }),
+      });
+      const j = await r.json().catch(() => null);
+      if (j && j.ok && Array.isArray(j.results)) {
+        for (const row of j.results) {
+          const it = need[Number(row && row.i)];
+          if (!it) continue;
+          const rec = { v: row.v === 'likely' ? 'likely' : 'unknown', r: String((row && row.r) || '') };
+          st.ai[it.id] = rec;
+          local[aiKeyOf(it)] = rec;
+        }
+        aiCacheWrite(local);
+      }
+    } catch (e) { /* الشبكة ما ساعدت — بيضل «غير معروف» بلا أي تخمين */ }
+    st.aiBusy = false; paint();
   };
 
   const openDetail = (n) => {
@@ -302,13 +379,13 @@ export function render(view, state, save) {
         <div class="frame hal-card">
           <div class="hal-card-top">
             <span class="hal-ico big">${icon('pin', 20)}</span>
-            <div style="flex:1"><b>${it.name}</b><small>${it.cuisine} · ${fmtDist(it.km)} منك</small></div>
-            ${tagHtml(it.halal)}
+            <div style="flex:1"><b>${it.name}</b><small>${it.cuisine} · ${fmtDist(it.km)} منك</small>${whyHtml(it)}</div>
+            ${tagHtml(it)}
           </div>
-          <div class="hal-line">${icon('pin', 16)}<span>${it.street || 'موقعك'}</span><small>${st.label}</small></div>
+          <div class="hal-line">${icon('pin', 16)}<span>${it.street || 'ما في شارع بالمصدر'}</span><small>الشارع</small></div>
           <div class="hal-line">${icon('phone', 16)}<span dir="ltr" style="direction:ltr;unicode-bidi:isolate">${it.phone || 'ما في رقم بالمصدر'}</span><small>تلفون</small></div>
           <div class="hal-line">${icon('nav', 16)}<span>${fmtDist(it.km)}</span><small>توجيهات</small></div>
-          <div class="hal-note">${it.halal === 'yes' ? 'المصدر بيقول إنه حلال.' : it.halal === 'no' ? 'المصدر بيقول إنه مش حلال.' : 'حالة الحلال مو مذكورة بـOpenStreetMap — إسأل المطعم قبل ما تاكل.'}</div>
+          <div class="hal-note">${it.halal === 'yes' ? 'المصدر بيقول إنه حلال.' : it.halal === 'no' ? 'المصدر بيقول إنه مش حلال.' : (aiOf(it) ? 'التقدير من اسم المطعم ونوعه — مش شهادة ولا تأكيد.' : 'حالة الحلال مو مذكورة بـOpenStreetMap — إسأل المطعم قبل ما تاكل.')}</div>
         </div>
       </div>
       <div class="hal-actions">

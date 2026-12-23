@@ -304,12 +304,159 @@ async function callRecite(env, text, audio, mime) {
   throw lastErr || new Error('error');
 }
 
+
+/* ------------------------------------------------------------------ */
+/* دليل الطعام الحلال: تقدير من اسم المطعم ونوعه — مش شهادة ولا تأكيد  */
+/* ------------------------------------------------------------------ */
+const HALAL_PROMPT = `أنت تساعد بتقدير احتمال أن مطعم حلال، من اسمه ونوع مطبخه بس (بيانات OpenStreetMap).
+قواعد صارمة:
+- ممنوع تقول إنه حلال مؤكد، وممنوع تذكر شهادة أو اعتماد أو تصديق. التقدير إما likely أو unknown.
+- إذا الاسم أو النوع بيوحي بخنزير (pork, ham, bacon, prosciutto, charcuterie) أو خمور أو بار (bar, pub, wine, beer, liquor) → unknown.
+- كباب / مشاوي / دونر / تركي / عربي / شامي / حلبي / لحم بعجين / بيتزا / برغر عادي → عادة likely إلا إذا في مؤشر خلاف ذلك.
+- مأكولات بحرية أو آسيوية أو أسماء غامضة أو سوبرماركت/كافيه عام → غالباً unknown.
+- السبب بالعربي، قصير (٨ كلمات كحد أقصى)، بيذكر الأساس (مثلاً: كباب تركي — مطاعم الكباب عادة حلال).
+- بلا رموز، بلا وسوم، بلا أرقام إنجليزية.
+رجّع JSON فقط بالشكل: {"results":[{"i":0,"v":"likely","r":"..."}]}`;
+
+const HALAL_MINUTE_LIMIT = 20;    // لكل جهاز بالدقيقة
+const HALAL_GLOBAL_MINUTE = 60;   // للتطبيق كله بالدقيقة
+const HALAL_MAX_ITEMS = 40;
+const HALAL_TTL = 60 * 24 * 60 * 60;   // ٦٠ يوم
+
+function fnv(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36);
+}
+
+const cleanName = (s) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 90);
+
+/* السبب لازم عربي وقصير، وبلا أي دعوى شهادة */
+function cleanReason(r, v) {
+  let t = arabicOnly(String(r || '')).slice(0, 90).trim();
+  if (/شهاد|معتمد|مصدق|مضمون|مؤكد/.test(t)) t = '';
+  if (!t) t = v === 'likely' ? 'الاسم والنوع بيوحي إنه حلال — بس مش تأكيد' : '';
+  return t;
+}
+
+const halalKey = (env) => env.HALAL_GEMINI_KEY || env.GEMINI_API_KEY;
+
+async function callHalal(env, items) {
+  const key = halalKey(env);
+  if (!key) throw new Error('UNAUTHENTICATED | no key');
+  const list = items.map((it, i) => `${i}) ${it.name} — ${it.cuisine || 'غير مذكور'}`).join('\n');
+  let lastErr = null;
+  for (const model of MODELS) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: HALAL_PROMPT }] },
+          contents: [{ role: 'user', parts: [{ text: `المطاعم:\n${list}` }] }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 1400, responseMimeType: 'application/json' },
+        }),
+      });
+      const data = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(((data && data.error && data.error.status) || `http_${r.status}`) + ' | ' + String((data && data.error && data.error.message) || '').slice(0, 120));
+      const t = (data && data.candidates && data.candidates[0] && data.candidates[0].content
+        && data.candidates[0].content.parts || []).map((x) => x.text || '').join('');
+      if (!t) throw new Error('empty');
+      const a0 = t.indexOf('{'), b0 = t.lastIndexOf('}');
+      const j = JSON.parse(a0 >= 0 && b0 > a0 ? t.slice(a0, b0 + 1) : t);
+      const rows = Array.isArray(j && j.results) ? j.results : [];
+      const out = [];
+      for (const row of rows) {
+        const i = Number(row && row.i);
+        if (!Number.isInteger(i) || i < 0 || i >= items.length) continue;
+        const v = String((row && row.v) || '').toLowerCase() === 'likely' ? 'likely' : 'unknown';
+        out.push({ i, v, r: cleanReason(row && row.r, v) });
+      }
+      return out;
+    } catch (e) {
+      lastErr = e;
+      if (/RESOURCE_EXHAUSTED|http_429/.test(String(e && e.message))) throw e;
+    }
+  }
+  throw lastErr || new Error('error');
+}
+
+async function handleHalal(request, env) {
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ ok: false, code: 'bad', message: 'طلب غير صالح' }, 400); }
+  const deviceId = clean(body && body.deviceId).slice(0, 64);
+  const raw = Array.isArray(body && body.items) ? body.items.slice(0, HALAL_MAX_ITEMS) : [];
+  if (deviceId.length < 6) return json({ ok: false, code: 'bad', message: 'جهاز غير معروف' }, 400);
+  if (!raw.length) return json({ ok: false, code: 'bad', message: 'ما في مطاعم بالطلب' }, 400);
+
+  const items = raw.map((it) => ({
+    name: cleanName(it && it.name),
+    cuisine: cleanName(it && it.cuisine),
+  })).filter((it) => it.name.length > 1);
+  if (!items.length) return json({ ok: false, code: 'bad', message: 'أسماء المطاعم ناقصة' }, 400);
+
+  const KV = env.AI_LIMITS || env.LIMITS;
+  const minute = Math.floor(Date.now() / 60000);
+  const dkey = `hm:${deviceId}:${minute}`;
+  const gkey = `hg:${minute}`;
+  let dused = 0, gused = 0;
+  if (KV) {
+    try { dused = Number(await KV.get(dkey)) || 0; } catch (e) { dused = 0; }
+    try { gused = Number(await KV.get(gkey)) || 0; } catch (e) { gused = 0; }
+    if (dused >= HALAL_MINUTE_LIMIT) return json({ ok: false, code: 'limit', message: 'كتير طلبات بهالدقيقة — استنى شوي وجرّب' }, 429);
+    if (gused >= HALAL_GLOBAL_MINUTE) return json({ ok: false, code: 'busy', message: 'الخدمة مشغولة هلق — جرّب بعد دقيقة' }, 429);
+  }
+
+  /* كاش: نفس الاسم + النوع ما بيرجع يضرب الذكاء الاصطناعي */
+  const keys = items.map((it) => `h:${fnv(it.name.toLowerCase() + '|' + it.cuisine.toLowerCase())}`);
+  const cached = [];
+  if (KV) {
+    for (let i = 0; i < keys.length; i++) {
+      let v = null;
+      try { v = await KV.get(keys[i]); } catch (e) { v = null; }
+      if (!v) continue;
+      try { const o = JSON.parse(v); if (o && (o.v === 'likely' || o.v === 'unknown')) cached.push({ i, v: o.v, r: String(o.r || '') }); } catch (e) { /* ignore */ }
+    }
+  }
+  const have = new Set(cached.map((c) => c.i));
+  const missIdx = [];
+  items.forEach((it, i) => { if (!have.has(i)) missIdx.push(i); });
+  const miss = missIdx.map((i) => items[i]);
+
+  let fresh = [];
+  if (miss.length) {
+    try {
+      const rows = await callHalal(env, miss);
+      fresh = rows.map((row) => ({ i: missIdx[row.i], v: row.v, r: row.r })).filter((x) => x.i != null);
+    } catch (e) {
+      const detail = String((e && e.message) || 'error');
+      const { code, message } = userError(detail);
+      if (!cached.length) return json({ ok: false, code, message, detail }, 502);
+      fresh = [];
+    }
+  }
+
+  const results = cached.concat(fresh).sort((a, b) => a.i - b.i);
+  if (KV) {
+    try {
+      await KV.put(dkey, String(dused + 1), { expirationTtl: 120 });
+      await KV.put(gkey, String(gused + 1), { expirationTtl: 120 });
+    } catch (e) { /* العدّاد مش حرج */ }
+    for (const row of fresh) {
+      try { await KV.put(keys[row.i], JSON.stringify({ v: row.v, r: row.r }), { expirationTtl: HALAL_TTL }); } catch (e) { /* ignore */ }
+    }
+  }
+
+  return json({ ok: true, results, cached: cached.length, fresh: fresh.length });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (url.pathname === '/health') return json({ ok: true, model: MODEL, limit: DAILY_LIMIT, globalLimit: GLOBAL_LIMIT, reciteLimit: RECITE_LIMIT });
+    if (url.pathname === '/health') return json({ ok: true, model: MODEL, limit: DAILY_LIMIT, globalLimit: GLOBAL_LIMIT, reciteLimit: RECITE_LIMIT, halal: true });
     if (url.pathname === '/recite' && request.method === 'POST') return handleRecite(request, env);
+    if (url.pathname === '/halal' && request.method === 'POST') return handleHalal(request, env);
     if (url.pathname !== '/chat' || request.method !== 'POST') return json({ ok: false, code: 'notfound', message: 'مسار غير معروف' }, 404);
 
     let body;
