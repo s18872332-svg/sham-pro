@@ -20,11 +20,11 @@
   var P = {
     progress: LS('progress', { levels: {}, last: 1 }),
     stats: LS('stats', { points: 0, correct: 0, wrong: 0, streak: 0, best: 0, badges: {} }),
-    helps: LS('helps', { remove: 2, letter: 2, skip: 1 }),
     settings: LS('settings', { mute: false }),
     challenge: LS('challenge', {})
   };
-  function save() { S('progress', P.progress); S('stats', P.stats); S('helps', P.helps); S('settings', P.settings); S('challenge', P.challenge); }
+  function save() { S('progress', P.progress); S('stats', P.stats); S('settings', P.settings); S('challenge', P.challenge); }
+  try { localStorage.removeItem(NS + 'helps'); } catch (e) {}
 
   /* ---------- sounds ---------- */
   var SFX = {
@@ -259,11 +259,12 @@
     return '<div class="sa-passage">' + out + '</div>';
   }
   function helpsHTML() {
-    var h = P.helps;
+    var off = (P.stats.points || 0) < 50 ? ' sa-off' : '';
     return '<div class="sa-helps">' +
-      '<div class="sa-help' + (h.remove ? '' : ' sa-off') + '" data-act="help" data-h="remove">حذف خيارين<b>' + ar(h.remove) + '</b></div>' +
-      '<div class="sa-help' + (h.letter ? '' : ' sa-off') + '" data-act="help" data-h="letter">أول حرف<b>' + ar(h.letter) + '</b></div>' +
-      '<div class="sa-help' + (h.skip ? '' : ' sa-off') + '" data-act="help" data-h="skip">تخطي<b>' + ar(h.skip) + '</b></div></div>';
+      '<div class="sa-help' + off + '" data-act="help" data-h="remove">حذف خيارين<b>٥٠</b></div>' +
+      '<div class="sa-help' + off + '" data-act="help" data-h="letter">أول حرف<b>٥٠</b></div>' +
+      '<div class="sa-help' + off + '" data-act="help" data-h="skip">تخطي<b>٥٠</b></div>' +
+      (off ? '<div class="sa-need">بدك ٥٠ نقطة</div>' : '') + '</div>';
   }
   var ICON = {
     pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5.5" width="3.4" height="13" rx="1.2"/><rect x="13.6" y="5.5" width="3.4" height="13" rx="1.2"/></svg>',
@@ -338,7 +339,6 @@
       P.stats.correct++; P.stats.streak++; if (P.stats.streak > P.stats.best) P.stats.best = P.stats.streak;
       var pts = 10 + (sess.helpUsed ? 0 : 5) + (P.stats.streak % 3 === 0 ? 5 : 0);
       P.stats.points += pts;
-      if (P.stats.correct % 5 === 0) { var ks = ['remove', 'letter', 'skip']; P.helps[ks[Math.floor(Math.random() * ks.length)]]++; }
       if (P.stats.correct >= 50) P.stats.badges.hafiz = 1;
       var tot = P.stats.correct + P.stats.wrong;
       if (tot >= 30 && P.stats.correct / tot >= 0.9) P.stats.badges.daqqa = 1;
@@ -408,10 +408,10 @@
   /* ---------- helps ---------- */
   function useHelp(kind) {
     var q = current(); if (!q || sess.checked) return;
-    if (!P.helps[kind]) return;
+    if ((P.stats.points || 0) < 50) return;
     spendPoints();
     if (kind === 'skip') {
-      P.helps.skip--; sess.helpUsed = true; save();
+      sess.helpUsed = true; save();
       sess.checked = true;
       q.bl.forEach(function (blankIdx, k) {
         var el = document.querySelector('#shamAyah .sa-slot[data-b="' + k + '"]');
@@ -421,7 +421,7 @@
       resultSheet(false, 0);
       return;
     }
-    P.helps[kind]--; sess.helpUsed = true; save();
+    sess.helpUsed = true; save();
     if (kind === 'remove') {
       var pool = poolOf(q), wrong = [];
       pool.forEach(function (w, i) { if (q.co.indexOf(w) < 0) wrong.push(i); });
@@ -493,7 +493,7 @@
     joinChallenge: function (c) { open({ challenge: c }); },
     state: function () { return { mode: mode, level: levelNo, q: qIdx, question: current(), assigned: sess ? sess.assigned : null }; },
     stats: function () { return { points: P.stats.points, correct: P.stats.correct, wrong: P.stats.wrong, last: P.progress.last, badges: P.stats.badges }; },
-    resetProgress: function () { P.progress = { levels: {}, last: 1 }; P.stats = { points: 0, correct: 0, wrong: 0, streak: 0, best: 0, badges: {} }; P.helps = { remove: 2, letter: 2, skip: 1 }; save(); }
+    resetProgress: function () { P.progress = { levels: {}, last: 1 }; P.stats = { points: 0, correct: 0, wrong: 0, streak: 0, best: 0, badges: {} }; save(); }
   };
   function route() {
     if (location.hash === '#/ayah' || location.hash === '#/games/ayah') open();

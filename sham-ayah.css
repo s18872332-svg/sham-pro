@@ -45,7 +45,8 @@ font-family:"Noto Naskh Arabic","Amiri Quran","Amiri","Scheherazade New",serif;f
 #shamAyah .sa-opt.sa-ok{border-color:rgba(46,139,111,.95);background:rgba(46,139,111,.24);color:#EAF6F0}
 #shamAyah .sa-opt.sa-bad{border-color:rgba(180,87,74,.95);background:rgba(180,87,74,.18);color:#F3C8C1;text-decoration:line-through}
 #shamAyah .sa-opt.sa-wide{grid-column:1/-1}
-#shamAyah .sa-helps{display:flex;gap:8px;margin-top:14px;margin-bottom:auto}
+#shamAyah .sa-helps{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;margin-bottom:auto}
+#shamAyah .sa-need{flex:1 0 100%;text-align:center;font-size:10px;font-weight:700;color:var(--gold);opacity:.85}
 #shamAyah .sa-help{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:14px;
 background:rgba(245,242,233,.05);border:1px solid rgba(217,193,139,.18);color:rgba(245,242,233,.8);font-size:10px;font-weight:700;cursor:pointer}
 #shamAyah .sa-help b{font-size:13px;color:var(--gold)}
