@@ -63,8 +63,9 @@ function askNativeLocation() {
   if (bridgeCall('requestLocationPermission')) return true;
   return false;
 }
-/* فتح إعدادات التطبيق (صلاحيات النظام) — إذا الجسر ما فيه، الشاشة بتشرح الطريق اليدوي */
-function openAppSettings() {
+/* فتح إعدادات الموقع بالهاتف (GPS) — وإذا الجسر ما فيه، منرجع لإعدادات التطبيق */
+function openLocationSettings() {
+  if (bridgeCall('openLocationSettings')) return true;
   if (bridgeCall('openSettings')) return true;
   if (bridgeCall('openAppSettings')) return true;
   return false;
@@ -201,11 +202,11 @@ function permHtml(kind) {
       <span class="ico">${icon('pin', 26)}</span>
       <b>${denied ? 'لازم تشغّل الموقع' : 'ما قدرنا نحدد موقعك'}</b>
       <small>${denied
-        ? 'دليل المطاعم بيمشي على موقعك بس، وبدون إذن الموقع ما منقدر نجيب المطاعم القريبة منك. شغّل الموقع من إعدادات التطبيق وبعدين جرّب مرة ثانية.'
-        : 'الجهاز ما عطانا موقع. جرّب مرة ثانية، وإذا ضل ما بيجي شغّل الموقع من إعدادات التطبيق.'}</small>
-      <button class="btn solid" id="halSettings">افتح إعدادات التطبيق</button>
+        ? 'دليل المطاعم بيمشي على موقعك بس، وبدون تشغيل الموقع ما منقدر نجيب المطاعم القريبة منك. افتح الموقع من الإعدادات وبعدين جرّب مرة ثانية.'
+        : 'الجهاز ما عطانا موقع. جرّب مرة ثانية، وإذا ضل ما بيجي شغّل الموقع من إعدادات الهاتف.'}</small>
+      <button class="btn solid" id="halSettings">فتح الموقع</button>
       <button class="btn" id="halRetry">جرّب مرة ثانية</button>
-      <div class="hint">داخل التطبيق: الإعدادات ← التطبيقات ← SHAM PRO ← الصلاحيات ← الموقع ← السماح.</div>
+      <div class="hint">الطريق اليدوي: الإعدادات ← الموقع ← تشغيل.</div>
     </div>`;
 }
 
@@ -242,10 +243,10 @@ export function render(view, state, save) {
     if (rt) rt.addEventListener('click', () => start(true));
     const stb = $('#halSettings');
     if (stb) stb.addEventListener('click', () => {
-      const opened = openAppSettings();
+      const opened = openLocationSettings();
       if (!opened) {
         const hint = root.querySelector('.hal-perm .hint');
-        if (hint) { hint.textContent = 'ما قدرنا نفتح الإعدادات من هون — افتحها بيدك: الإعدادات ← التطبيقات ← SHAM PRO ← الصلاحيات ← الموقع ← السماح.'; hint.style.color = 'var(--gold)'; }
+        if (hint) { hint.textContent = 'ما قدرنا نفتح الإعدادات من هون — افتحها بيدك: الإعدادات ← الموقع ← تشغيل.'; hint.style.color = 'var(--gold)'; }
       }
     });
     const wh = $('#halWhere');
