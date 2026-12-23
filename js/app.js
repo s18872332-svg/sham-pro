@@ -515,6 +515,49 @@ const toneOf = (grp, key) => {
   return a[grp + 'Tone'][key] || `${state.adhan.voice || ADHAN_VOICES[0].id}:${state.adhan.length === 'short' ? 'short' : 'full'}`;
 };
 const toneLabel = (t) => (String(t).endsWith(':short') ? shortLabelFor(String(t).split(':')[0]) : voiceOf(String(t).split(':')[0]).name);
+/* آخر نتيجة لاختبار الأذان — بنخزّنها بالجهاز حتى تضل ظاهرة لو رجع للصفحة */
+const ADHAN_TEST_KEY = 'shampro.adhanTest';
+const escText = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const readAdhanTest = () => { try { const v = JSON.parse(localStorage.getItem(ADHAN_TEST_KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
+const saveAdhanTest = (r) => { try { localStorage.setItem(ADHAN_TEST_KEY, JSON.stringify(Object.assign({ at: Date.now() }, r))); } catch (e) { /* storage full */ } };
+/* testAdhan ممكن ترجّع true/false أو نص أو كائن — بنغطّي كل الحالات بلا ما تنكسر الصفحة */
+function adhanTestResult(raw) {
+  if (raw === undefined || raw === null) return { ok: false, msg: 'التطبيق ما رجّع نتيجة' };
+  if (raw === true) return { ok: true, msg: '' };
+  if (raw === false) return { ok: false, msg: 'التطبيق رجّع رفض' };
+  if (typeof raw === 'string') {
+    const t = raw.trim();
+    if (!t) return { ok: false, msg: 'رجّع نص فاضي' };
+    if (/^(ok|true|success|done|1)\b/i.test(t)) return { ok: true, msg: '' };
+    return { ok: false, msg: t.slice(0, 160) };
+  }
+  if (typeof raw === 'object') {
+    const st = String(raw.status || '').toLowerCase();
+    const ok = raw.ok === true || raw.success === true || st === 'ok' || st === 'success';
+    const msg = raw.error || raw.message || raw.msg || raw.text || raw.detail || raw.reason || '';
+    return { ok, msg: String(msg || '').slice(0, 160) };
+  }
+  return { ok: false, msg: String(raw).slice(0, 160) };
+}
+function paintAdhanTest() {
+  const el = document.getElementById('adhanTestLine');
+  if (!el) return;
+  const r = readAdhanTest();
+  const ps = permissionState();
+  const detail = ps && typeof ps.lastAdhanError === 'string' && ps.lastAdhanError.trim() ? ps.lastAdhanError.trim().slice(0, 200) : '';
+  if (!r && !detail) { el.innerHTML = ''; return; }
+  let html = '';
+  if (r) {
+    const d = new Date(r.at || Date.now());
+    const hh = toAr(String(d.getHours()).padStart(2, '0')) + ':' + toAr(String(d.getMinutes()).padStart(2, '0'));
+    html += r.ok
+      ? `<div style="color:var(--gold)">آخر اختبار: شغّل الصوت ✓ <span style="opacity:.55">· ${hh}</span></div>`
+      : `<div style="color:#C05B45">آخر اختبار: فشل${r.msg ? ' — ' + escText(r.msg) : ''} <span style="opacity:.55">· ${hh}</span></div>`;
+  }
+  if (detail) html += `<div style="color:var(--muted);font-size:10.5px;margin-top:3px">التفاصيل: ${escText(detail)}</div>`;
+  el.innerHTML = html;
+}
+
 /* بنقرأ حالة التنبيهات من التطبيق أول ما تفتح الشاشة، عشان الشاشتين ما يختلفوا */
 const pullAlerts = () => {
   try {
@@ -563,6 +606,7 @@ function renderAlerts() {
     <div class="page stack">
       <button class="btn solid" id="tryAdhan" style="width:100%">${icon('bellSound', 18)} جرّب الأذان الآن</button>
       <div class="small muted" style="text-align:center;margin:-2px 0 6px">بيمرق من نفس مسار التنبيه الحقيقي — جرّبه والتطبيق مسكّر كمان</div>
+      <div id="adhanTestLine" class="small" style="text-align:center;margin:-2px 0 10px;line-height:1.7"></div>
       <div class="frame">
         <div class="alert-head">
           <b>تنبيهات ما قبل الأوقات</b>
@@ -584,9 +628,14 @@ function renderAlerts() {
     if (!hasMethod('testAdhan')) { toast('جرّب الأذان متاح جوّا التطبيق'); return; }
     const v = state.adhan.voice || ADHAN_VOICES[0].id;
     const len = state.adhan.length === 'short' ? 'short' : 'full';
-    nativeCall('testAdhan', v, len);
-    toast('طلع الأذان — سكّر التطبيق وشوف إذا كمّل');
+    let raw;
+    try { raw = nativeCall('testAdhan', v, len); } catch (e) { raw = 'خطأ بالجسر: ' + (e && e.message ? e.message : e); }
+    const res = adhanTestResult(raw);
+    saveAdhanTest(res);
+    paintAdhanTest();
+    toast(res.ok ? 'طلع الأذان — سكّر التطبيق وشوف إذا كمّل' : 'الاختبار رجّع فشل — شوف السطر تحت الزر');
   });
+  paintAdhanTest();
 
   $$('.alert-sw', view()).forEach((el) => el.addEventListener('click', () => {
     const [grp, key] = el.dataset.sw.split(':');
