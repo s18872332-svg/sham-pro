@@ -489,8 +489,14 @@ const playPreview = (src, force) => {
   /* داخل التطبيق: الأصوات بـres/raw وملفات assets/audio مش موجودة بالحزمة —
      فالمعاينة بتمرق على الجسر الأصلي بنفس مسار الأذان الحقيقي */
   const mm = /adhan-(.+)-(full|short)\.mp3$/.exec(src || '');
+  const vv = mm ? ADHAN_VOICES.find((v) => v.file === mm[1]) : null;
+  /* المعاينة بجسر مخصص: بيعزف الصوت اللي ضغط عليه بالضبط، وبلا أي إشعار.
+     الجسر القديم ما فيه previewTone، فمنرجع لـtestAdhan متل قبل. */
+  if (mm && hasMethod('previewTone')) {
+    nativeCall('previewTone', vv ? vv.id : mm[1], mm[2]);
+    return;
+  }
   if (mm && hasMethod('testAdhan')) {
-    const vv = ADHAN_VOICES.find((v) => v.file === mm[1]);
     nativeCall('testAdhan', vv ? vv.id : mm[1], mm[2]);
     return;
   }
