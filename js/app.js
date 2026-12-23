@@ -1642,6 +1642,19 @@ function boot() {
 
   const curSection = () => (location.hash || '').replace(/^#\/?/, '').split('/')[0];
 
+  /* التبويبات الخمسة بالشريط السفلي */
+  const TABS = ['more', 'qibla', 'adhkar', 'quran'];
+
+  /* خريطة الأب: كل صفحة داخلية وشاشتها الأب */
+  const PARENT = {
+    /* كل صفحات «المزيد» */
+    studio: 'more', khatma: 'more', halal: 'more', fasting: 'more', occasions: 'more',
+    ramadan: 'more', academy: 'more', insights: 'more', reminders: 'more', alerts: 'more',
+    'keep-adhan': 'more', notifications: 'more', games: 'more', quiz: 'more', ai: 'more',
+    /* صفحات القرآن */
+    wird: 'quran',
+  };
+
   /* هل في وين نرجع؟ (شاشة داخلية أو نافذة آية مفتوحة) */
   window.shamproCanGoBack = function () {
     try {
@@ -1675,15 +1688,22 @@ function boot() {
     }
     const parts = (location.hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
     if (!parts.length) return false;                 /* على الرئيسية — التطبيق بيطلع */
-    if (parts.length > 1) {
-      /* صفحة فرعية: رجوع خطوة وحدة للصفحة الأب */
-      if (history.length > 1) { history.back(); return true; }
-      try { history.replaceState(null, '', '#/' + parts[0]); } catch (e) { /* ignore */ }
+    const sec = parts[0];
+    /* التبويبات الخمسة: رجوعها للرئيسية */
+    if (parts.length === 1 && TABS.includes(sec)) {
+      try { history.replaceState(null, '', '#/'); } catch (e) { /* ignore */ }
       route();
       return true;
     }
-    /* تبويب رئيسي: رجوع فوراً للرئيسية */
-    try { history.replaceState(null, '', '#/'); } catch (e) { /* ignore */ }
+    /* صفحة فرعية معروفة: أبوها من الخريطة (المزيد/القرآن/الأذكار/القبلة) */
+    if (parts.length === 1 && PARENT[sec]) {
+      try { history.replaceState(null, '', '#/' + PARENT[sec]); } catch (e) { /* ignore */ }
+      route();
+      return true;
+    }
+    /* أعمق من مستوى واحد: خطوة لورا، وإذا ما في تاريخ نرجع لجذر القسم */
+    if (history.length > 1) { history.back(); return true; }
+    try { history.replaceState(null, '', '#/' + (PARENT[sec] || sec)); } catch (e) { /* ignore */ }
     route();
     return true;
   };
