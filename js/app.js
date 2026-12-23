@@ -551,7 +551,8 @@ function adhanTestResult(raw) {
     const st = String(raw.status || '').toLowerCase();
     const ok = raw.ok === true || raw.success === true || st === 'ok' || st === 'success';
     const msg = raw.error || raw.message || raw.msg || raw.text || raw.detail || raw.reason || '';
-    return { ok, msg: String(msg || '').slice(0, 160) };
+    const stage = raw.stage || raw.phase || raw.lastAdhanStage || '';
+    return { ok, msg: String(msg || '').slice(0, 160), stage: String(stage || '').slice(0, 60) };
   }
   return { ok: false, msg: String(raw).slice(0, 160) };
 }
@@ -561,15 +562,20 @@ function paintAdhanTest() {
   const r = readAdhanTest();
   const ps = permissionState();
   const detail = ps && typeof ps.lastAdhanError === 'string' && ps.lastAdhanError.trim() ? ps.lastAdhanError.trim().slice(0, 200) : '';
-  if (!r && !detail) { el.innerHTML = ''; return; }
+  const stateStage = ps && typeof ps.lastAdhanStage === 'string' ? ps.lastAdhanStage.trim().slice(0, 60) : '';
+  if (!r && !detail && !stateStage) { el.innerHTML = ''; return; }
   let html = '';
   if (r) {
     const d = new Date(r.at || Date.now());
     const hh = toAr(String(d.getHours()).padStart(2, '0')) + ':' + toAr(String(d.getMinutes()).padStart(2, '0'));
+    /* اسم المرحلة: من نتيجة الاختبار نفسها، وإلا من آخر مرحلة عند التطبيق */
+    const stage = String(r.stage || stateStage || '').trim().slice(0, 60);
+    const stageHtml = stage ? ` <span style="opacity:.75">· ${escText(stage)}</span>` : '';
     html += r.ok
-      ? `<div style="color:var(--gold)">آخر اختبار: شغّل الصوت ✓ <span style="opacity:.55">· ${hh}</span></div>`
-      : `<div style="color:#C05B45">آخر اختبار: فشل${r.msg ? ' — ' + escText(r.msg) : ''} <span style="opacity:.55">· ${hh}</span></div>`;
+      ? `<div style="color:var(--gold)">آخر اختبار: شغّل الصوت ✓${stageHtml} <span style="opacity:.55">· ${hh}</span></div>`
+      : `<div style="color:#C05B45">آخر اختبار: فشل${r.msg ? ' — ' + escText(r.msg) : ''}${stageHtml} <span style="opacity:.55">· ${hh}</span></div>`;
   }
+  if (!r && stateStage) html += `<div style="color:var(--gold);opacity:.85">آخر مرحلة: ${escText(stateStage)}</div>`;
   if (detail) html += `<div style="color:var(--muted);font-size:10.5px;margin-top:3px">التفاصيل: ${escText(detail)}</div>`;
   el.innerHTML = html;
 }
