@@ -19,6 +19,7 @@ import * as Reminders from './reminders.js';
 import * as Ai from './ai.js';
 import * as Academy from './academy.js';
 import * as Account from './account.js';
+import * as Khatma from './khatma.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
@@ -873,6 +874,7 @@ function renderMore() {
       <div class="section-title">الحساب</div>
       ${Account.moreRow(state)}
       <div class="section-title">العبادة</div>
+      <a class="row" href="#/khatma"><span class="ico badge">${icon('users', 17)}</span><span class="txt"><b>الختمة الجماعية</b><small>${Khatma.rowSub(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row row-round" href="#/games"><span class="ico badge">${icon('gamepad', 17)}</span><span class="txt"><b>SHAM PLAY · الألعاب</b><small>برج الفوانيس · المسابقات</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/fasting"><span class="ico badge">${icon('crescent', 17)}</span><span class="txt"><b>تقويم الصيام</b><small>الاثنين والخميس · الأيام البيض · القضاء</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/occasions" id="occRow"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>المناسبات الإسلامية</b><small>${Occasions.nextLine(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
@@ -1525,6 +1527,9 @@ async function route() {
         const num = parseInt(location.hash.split('/')[3] || '1', 10);
         Academy.renderCert(view(), state, save, {}, num);
       } else Academy.render(view(), state, save, {});
+    } else if (section === 'khatma') {
+      setTab('more');
+      Khatma.render(view(), state, save);
     } else if (section === 'ai') {
       setTab('more');
       Ai.render(view(), state, save, { reschedule: () => { scheduleReminders(); } });

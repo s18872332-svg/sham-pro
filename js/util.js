@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.66';
+export const BUILD = 'shampro-v1.6.67';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -170,6 +170,7 @@ export const ICONS = {
   more: S('<circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none"/>'),
   gear: S('<path d="M4 7h7M15 7h5M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/>'),
   user: S('<circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20c.7-3.4 3.6-5.4 7.2-5.4s6.5 2 7.2 5.4"/>'),
+  users: S('<circle cx="9.4" cy="8.6" r="3.2"/><path d="M3.4 19.4c.5-3.2 3-4.9 6-4.9s5.5 1.7 6 4.9"/><path d="M16.2 6.2a3.2 3.2 0 0 1 0 6"/><path d="M18 14.9c2 .6 3.3 2.2 3.6 4.5"/>'),
   pin: S('<path d="M12 21c4.2-4.4 6.3-7.7 6.3-10.4A6.3 6.3 0 0 0 5.7 10.6C5.7 13.3 7.8 16.6 12 21z"/><circle cx="12" cy="10.4" r="2.2"/>'),
   crescent: S('<path d="M16.6 3.6a8.6 8.6 0 1 0 4 13.4A7 7 0 0 1 16.6 3.6z"/>'),
   gamepad: S('<path d="M7.6 8.6h8.8a4.4 4.4 0 0 1 4.2 5.7l-.9 3a2.2 2.2 0 0 1-3.9.8l-1.4-1.7h-4.8l-1.4 1.7a2.2 2.2 0 0 1-3.9-.8l-.9-3a4.4 4.4 0 0 1 4.2-5.7z"/><path d="M8.7 11.5v2.6M7.4 12.8h2.6"/><circle cx="15.4" cy="12.1" r=".95" fill="currentColor" stroke="none"/><circle cx="17.2" cy="14" r=".95" fill="currentColor" stroke="none"/>'),

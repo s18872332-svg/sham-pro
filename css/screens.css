@@ -1131,3 +1131,68 @@ button.back {
 .sheet .gbtn { width: 100%; border-radius: 15px; padding: 12.5px; background: #F7F6F2; color: #1F1F1F;
   border: 1px solid rgba(0, 0, 0, .08); font-family: inherit; font-weight: 700; font-size: 13px;
   display: flex; align-items: center; justify-content: center; gap: 9px; }
+
+/* ---------- الختمة الجماعية ---------- */
+.kh-gate { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 26px 18px; }
+.kh-gico { width: 54px; height: 54px; border-radius: 17px; display: grid; place-items: center;
+  background: rgba(217, 193, 139, .14); color: var(--gold); }
+.kh-gate b { font-size: 14px; color: var(--ivory); }
+.kh-gate small { font-size: 11.5px; line-height: 1.75; color: var(--muted); }
+.kh-gate .btn { width: 100%; margin-top: 6px; }
+.kh-new, .kh-join { display: flex; flex-direction: column; gap: 9px; padding: 15px; margin-bottom: 12px; }
+.kh-new b, .kh-join b { font-size: 13.5px; color: var(--ivory); font-weight: 700; }
+.kh-new small { font-size: 11px; color: var(--muted); line-height: 1.7; }
+.kh-field input { width: 100%; box-sizing: border-box; padding: 12px 13px; border-radius: 13px; font-family: inherit;
+  font-size: 13px; color: var(--ivory); background: rgba(255, 255, 255, .04); border: 1px solid var(--line-soft); }
+.kh-field input::placeholder { color: rgba(245, 242, 233, .38); }
+.kh-field input:focus { outline: none; border-color: rgba(217, 193, 139, .55); background: rgba(217, 193, 139, .07); }
+.kh-steps { display: flex; gap: 8px; margin-top: 4px; }
+.kh-steps div { flex: 1; border: 1px solid var(--line-soft); border-radius: 15px; padding: 11px 9px; text-align: center;
+  background: rgba(255, 255, 255, .03); }
+.kh-steps i { display: grid; place-items: center; width: 24px; height: 24px; margin: 0 auto 7px; border-radius: 8px;
+  background: rgba(217, 193, 139, .16); color: var(--gold); font-size: 11px; font-weight: 800; font-style: normal; }
+.kh-steps b, .kh-sb { display: block; font-size: 11.5px; color: var(--ivory); font-weight: 800; }
+.kh-steps small { display: block; font-size: 9.5px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+
+.kh-head { padding: 14px; margin-bottom: 12px; }
+.kh-head-top { display: flex; align-items: center; gap: 12px; }
+.kh-ring { position: relative; width: 86px; height: 86px; flex: 0 0 auto; }
+.kh-ring svg { transform: rotate(-90deg); }
+.kh-ring b { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  line-height: 1.08; font-size: 19px; font-weight: 800; color: var(--ivory); }
+.kh-ring b small { font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+.kh-t b { display: block; font-size: 14px; color: var(--ivory); font-weight: 800; }
+.kh-t small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+.kh-chips { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+.kh-chip { line-height: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 800; padding-bottom: 3px; background: rgba(217, 193, 139, .14);
+  color: var(--gold); border: 1px solid rgba(217, 193, 139, .3); }
+.kh-chip.me { background: var(--grad-gold); color: #102D28; border-color: transparent; }
+.kh-code { margin-top: 12px; text-align: center; font-size: 11.5px; color: var(--muted);
+  border-top: 1px dashed rgba(217, 193, 139, .22); padding-top: 10px; }
+.kh-code span { font-size: 15px; font-weight: 800; color: var(--gold); letter-spacing: 2px; }
+
+.kh-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.kh-cell { aspect-ratio: 1 / 1; border-radius: 12px; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 1px; font-family: inherit; font-size: 12px; font-weight: 800;
+  border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .03); color: rgba(245, 242, 233, .55); }
+.kh-cell small { font-size: 8px; font-weight: 600; color: rgba(245, 242, 233, .35); }
+.kh-cell.taken { border-color: rgba(217, 193, 139, .5); background: rgba(217, 193, 139, .12); color: var(--gold); }
+.kh-cell.done { background: var(--grad-gold); color: #102D28; border-color: transparent; }
+.kh-cell.done small { color: rgba(16, 45, 40, .65); }
+.kh-cell.mine { border-width: 2px; border-color: var(--gold); }
+.kh-legend { display: flex; gap: 14px; justify-content: center; margin: 11px 0 12px; font-size: 10px; color: var(--muted); }
+.kh-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-inline-end: 4px; vertical-align: -1px;
+  background: rgba(255, 255, 255, .06); border: 1px solid var(--line-soft); }
+.kh-legend i.tk { background: rgba(217, 193, 139, .25); border-color: rgba(217, 193, 139, .5); }
+.kh-legend i.dn { background: var(--grad-gold); border-color: transparent; }
+.kh-mine { padding: 14px; }
+.kh-mine-top { display: flex; align-items: center; gap: 10px; margin-bottom: 11px; }
+.kh-mine-top b { display: block; font-size: 13px; color: var(--ivory); }
+.kh-mine-top small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.6; }
+.kh-mine .btn { width: 100%; }
+.kh-mine.kh-empty { text-align: center; }
+.kh-loading { text-align: center; color: var(--muted); font-size: 12px; padding: 30px 0; }
+.kh-sheet { display: flex; flex-direction: column; gap: 9px; }
+.kh-sheet-line { font-size: 12px; color: var(--muted); line-height: 1.75; margin-bottom: 3px; }
+.kh-sheet .btn { width: 100%; }

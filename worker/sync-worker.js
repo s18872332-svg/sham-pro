@@ -113,6 +113,41 @@ async function verifyGoogleInner(idToken, clientId) {
   return { email: normEmail(body.email), sub: body.sub };
 }
 
+/* ---------- الختمة الجماعية (غرف بكود) ---------- */
+const ROOM_TTL = 90 * 24 * 3600;
+
+const initial = (email) => {
+  const local = String(email || '').split('@')[0] || '';
+  const ch = local.replace(/[^\p{L}\p{N}]/gu, '').charAt(0) || '؟';
+  return ch.toUpperCase();
+};
+
+async function getRoom(env, code) {
+  const raw = await env.SYNC.get('room:' + code);
+  return raw ? JSON.parse(raw) : null;
+}
+async function putRoom(env, room) {
+  room.at = Date.now();
+  room.rev = (room.rev || 0) + 1;
+  await env.SYNC.put('room:' + room.code, JSON.stringify(room), { expirationTtl: ROOM_TTL });
+}
+
+function roomView(room, uid) {
+  const members = Object.keys(room.members || {}).map((u) => ({ id: u === uid ? 'me' : 'x' + u.slice(0, 4), name: room.members[u].name }));
+  const juz = {};
+  for (const k of Object.keys(room.juz || {})) {
+    const j = room.juz[k];
+    juz[k] = { s: j.state, n: j.name, mine: j.uid === uid };
+  }
+  return {
+    code: room.code, name: room.name, rev: room.rev, at: room.at,
+    owner: room.owner === uid,
+    members, count: members.length,
+    juz,
+    done: Object.keys(room.juz || {}).filter((k) => room.juz[k].state === 'done').length,
+  };
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -206,6 +241,84 @@ export default {
         await env.SYNC.put('d:' + a.uid, JSON.stringify(st));
       }
       return json({ ok: true, rev: st.rev, changed, keys: st.keys });
+    }
+
+    /* ---------- الختمة: إنشاء ---------- */
+    if (url.pathname === '/room/create' && req.method === 'POST') {
+      const a = await auth(env, req);
+      if (!a) return json({ ok: false, code: 'auth' }, 401);
+      let b;
+      try { b = await req.json(); } catch (e) { return json({ ok: false, code: 'bad_json' }, 400); }
+      const name = String((b && b.name) || '').trim().slice(0, 40) || 'ختمة';
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        code = String(Math.floor(100000 + Math.random() * 900000));
+        if (!(await getRoom(env, code))) break;
+        code = '';
+      }
+      if (!code) return json({ ok: false, code: 'busy' }, 503);
+      const room = { code, name, owner: a.uid, created: Date.now(), rev: 0, members: {}, juz: {} };
+      room.members[a.uid] = { name: initial(a.email), at: Date.now() };
+      await putRoom(env, room);
+      return json({ ok: true, room: roomView(room, a.uid) });
+    }
+
+    /* ---------- الختمة: انضمام ---------- */
+    if (url.pathname === '/room/join' && req.method === 'POST') {
+      const a = await auth(env, req);
+      if (!a) return json({ ok: false, code: 'auth' }, 401);
+      let b;
+      try { b = await req.json(); } catch (e) { return json({ ok: false, code: 'bad_json' }, 400); }
+      const code = String((b && b.code) || '').replace(/\D/g, '').slice(0, 6);
+      const room = await getRoom(env, code);
+      if (!room) return json({ ok: false, code: 'nocode' }, 404);
+      if (!room.members[a.uid]) {
+        if (Object.keys(room.members).length >= 20) return json({ ok: false, code: 'full' }, 409);
+        room.members[a.uid] = { name: initial(a.email), at: Date.now() };
+        await putRoom(env, room);
+      }
+      return json({ ok: true, room: roomView(room, a.uid) });
+    }
+
+    /* ---------- الختمة: قراءة (كل ١٥ ثانية) ---------- */
+    if (url.pathname.startsWith('/room/get') && req.method === 'GET') {
+      const a = await auth(env, req);
+      if (!a) return json({ ok: false, code: 'auth' }, 401);
+      const code = String(url.searchParams.get('code') || '').replace(/\D/g, '').slice(0, 6);
+      const room = await getRoom(env, code);
+      if (!room) return json({ ok: false, code: 'nocode' }, 404);
+      if (!room.members[a.uid]) return json({ ok: false, code: 'notmember' }, 403);
+      return json({ ok: true, room: roomView(room, a.uid) });
+    }
+
+    /* ---------- الختمة: أخذ / ترك / خلّصت ---------- */
+    if (url.pathname.startsWith('/room/juz') && req.method === 'POST') {
+      const a = await auth(env, req);
+      if (!a) return json({ ok: false, code: 'auth' }, 401);
+      let b;
+      try { b = await req.json(); } catch (e) { return json({ ok: false, code: 'bad_json' }, 400); }
+      const code = String(b.code || '').replace(/\D/g, '').slice(0, 6);
+      const juz = parseInt(b.juz, 10);
+      const act = String(b.act || '');
+      if (!(juz >= 1 && juz <= 30)) return json({ ok: false, code: 'juz' }, 400);
+      const room = await getRoom(env, code);
+      if (!room) return json({ ok: false, code: 'nocode' }, 404);
+      if (!room.members[a.uid]) return json({ ok: false, code: 'notmember' }, 403);
+      const cur = room.juz[juz];
+      if (act === 'take') {
+        if (cur && cur.uid !== a.uid) return json({ ok: false, code: 'taken' }, 409);
+        room.juz[juz] = { uid: a.uid, name: initial(a.email), state: 'taken', at: Date.now() };
+      } else if (act === 'release') {
+        if (!cur || cur.uid !== a.uid) return json({ ok: false, code: 'notyours' }, 403);
+        delete room.juz[juz];
+      } else if (act === 'done') {
+        if (!cur || cur.uid !== a.uid) return json({ ok: false, code: 'notyours' }, 403);
+        room.juz[juz] = { uid: a.uid, name: cur.name, state: 'done', at: Date.now() };
+      } else {
+        return json({ ok: false, code: 'act' }, 400);
+      }
+      await putRoom(env, room);
+      return json({ ok: true, room: roomView(room, a.uid) });
     }
 
     return json({ ok: false, code: 'not_found' }, 404);

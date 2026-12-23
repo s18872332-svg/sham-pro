@@ -1,0 +1,269 @@
+/* SHAM PRO — الختمة الجماعية (قسم ٥)
+   غرفة بكود من ٦ أرقام: كل واحد بياخد جزء من الثلاثين، والتقدّم بيبين للكل.
+   الخادم: نفس worker المزامنة (sham-sync) — بيانات الغرفة بالـKV. */
+import { $, toAr, icon, toast, openSheet } from './util.js';
+import * as Account from './account.js';
+
+const ENDPOINT = 'https://sham-sync.sweets-subhi.workers.dev';
+const POLL_MS = 15000;
+
+const AR = '٠١٢٣٤٥٦٧٨٩';
+const toEn = (s) => String(s || '').replace(/[٠-٩]/g, (d) => String(AR.indexOf(d)));
+
+async function api(path, body, token) {
+  const r = await fetch(ENDPOINT + path, {
+    method: body ? 'POST' : 'GET',
+    headers: Object.assign({ 'content-type': 'application/json' }, token ? { authorization: 'Bearer ' + token } : {}),
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let d = null;
+  try { d = await r.json(); } catch (e) { d = null; }
+  return { status: r.status, data: d };
+}
+
+const MSG = {
+  nocode: 'ما في ختمة بهذا الكود — تأكد من الأرقام',
+  notmember: 'ما إنت عضو بهي الختمة',
+  taken: 'حدا أخده قبلك — جرّب جزء تاني',
+  full: 'الختمة وصلت حدها (٢٠ عضو)',
+  auth: 'سجّل دخولك أول',
+  net: 'ما في اتصال — جرّب لما يرجع الشبك',
+};
+
+export function khatma(state) {
+  if (!state.khatma || typeof state.khatma !== 'object') state.khatma = { code: '', name: '' };
+  return state.khatma;
+}
+
+/* ---------- الشاشة ---------- */
+export function render(view, state, save) {
+  const k = khatma(state);
+  const token = state.account && state.account.token;
+  const root = typeof view === 'function' ? view() : view;
+  const rerender = () => render(root, state, save);
+
+  if (!token) {
+    root.innerHTML = `<div class="page-head"><span class="icon-btn" onclick="history.back()">${icon('back', 20)}</span>
+      <div><h1>الختمة الجماعية</h1><div class="sub">اقرأ مع أهلك وأصحابك</div></div><div class="spacer"></div></div>
+      <div class="page"><div class="frame kh-gate">
+        <div class="kh-gico">${icon('users', 26)}</div>
+        <b>الختمة الجماعية بتحتاج حساب</b>
+        <small>حتى تعرف مين أخد أي جزء وتضل الأجزاء محفوظة لو بدّلت جهازك.</small>
+        <button class="btn solid" id="khSignin">سجّل دخولك</button>
+      </div></div>`;
+    $('#khSignin').addEventListener('click', () => Account.openAccount(state, save, rerender));
+    return;
+  }
+
+  if (!k.code) return renderStart(root, state, save, rerender);
+  return renderRoom(root, state, save, k.code, rerender);
+}
+
+function renderStart(root, state, save, rerender) {
+  root.innerHTML = `<div class="page-head"><span class="icon-btn" onclick="history.back()">${icon('back', 20)}</span>
+    <div><h1>الختمة الجماعية</h1><div class="sub">اقرأ مع أهلك وأصحابك</div></div><div class="spacer"></div></div>
+    <div class="page">
+      <div class="frame kh-new">
+        <b>أنشئ ختمة جديدة</b>
+        <small>بيطلع كود من ٦ أرقام، وبتشاركه مع اللي بدك.</small>
+        <div class="kh-field"><input id="khName" type="text" maxlength="40" placeholder="اسم الختمة (مثال: ختمة العائلة)"></div>
+        <button class="btn solid" id="khCreate">${icon('plus', 15)} أنشئ الختمة</button>
+      </div>
+
+      <div class="frame kh-join">
+        <b>عندك كود من صاحبك؟</b>
+        <div class="kh-field"><input id="khCode" type="tel" inputmode="numeric" maxlength="6" dir="ltr" placeholder="٤٧٢٩١٨"></div>
+        <button class="btn" id="khJoin">انضم</button>
+      </div>
+
+      <div class="kh-steps">
+        <div><i>١</i><b>أنشئ ختمة</b><small>بيطلع كود من ٦ أرقام</small></div>
+        <div><i>٢</i><span class="kh-sb">شارك الكود</span><small>مع أهلك وأصحابك</small></div>
+        <div><i>٣</i><b>كل واحد ياخد جزء</b><small>والتقدّم بيبين للكل</small></div>
+      </div>
+    </div>`;
+
+  const create = async () => {
+    const name = ($('#khName').value || '').trim() || 'ختمة';
+    const btn = $('#khCreate');
+    btn.disabled = true;
+    const r = await api('/room/create', { name }, state.account.token);
+    btn.disabled = false;
+    if (!r.data || !r.data.ok) return toast(MSG[(r.data && r.data.code) || 'net'] || 'ما زبطت — جرّب مرة ثانية');
+    khatma(state).code = r.data.room.code;
+    khatma(state).name = r.data.room.name;
+    save();
+    renderRoom(root, state, save, r.data.room.code);
+    toast('تمّت الختمة — شارك الكود مع أهلك');
+  };
+  const join = async () => {
+    const code = toEn($('#khCode').value).replace(/\D/g, '').slice(0, 6);
+    if (code.length !== 6) return toast('الكود ٦ أرقام');
+    const btn = $('#khJoin');
+    btn.disabled = true;
+    const r = await api('/room/join', { code }, state.account.token);
+    btn.disabled = false;
+    if (!r.data || !r.data.ok) return toast(MSG[(r.data && r.data.code) || 'net'] || 'ما زبط — جرّب مرة ثانية');
+    khatma(state).code = code;
+    khatma(state).name = r.data.room.name;
+    save();
+    renderRoom(root, state, save, code);
+    toast('انضممت — خُد جزء');
+  };
+  $('#khCreate').addEventListener('click', create);
+  $('#khJoin').addEventListener('click', join);
+  $('#khCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+}
+
+function ring(done, total) {
+  const r = 35;
+  const c = 2 * Math.PI * r;
+  const k = total ? done / total : 0;
+  return `<div class="kh-ring"><svg viewBox="0 0 86 86" width="86" height="86">
+    <circle cx="43" cy="43" r="${r}" fill="none" stroke="rgba(217,193,139,.16)" stroke-width="6"/>
+    <circle cx="43" cy="43" r="${r}" fill="none" stroke="url(#khg)" stroke-width="6" stroke-linecap="round"
+      stroke-dasharray="${(c * k).toFixed(1)} ${c.toFixed(1)}"/>
+    <defs><linearGradient id="khg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F0DCAE"/><stop offset="1" stop-color="#B99B5F"/></linearGradient></defs>
+  </svg><b>${toAr(done)}<small>من ${toAr(total)}</small></b></div>`;
+}
+
+function grid(room) {
+  let out = '';
+  for (let i = 1; i <= 30; i++) {
+    const j = room.juz[String(i)];
+    let cls = '';
+    if (j && j.s === 'done') cls = 'done';
+    else if (j) cls = 'taken';
+    if (j && j.mine) cls += ' mine';
+    const sub = j ? (j.s === 'done' ? '✓' : j.n) : 'متاح';
+    out += `<button class="kh-cell ${cls}" data-j="${i}">${toAr(i)}<small>${sub}</small></button>`;
+  }
+  return out;
+}
+
+function roomHtml(room) {
+  const members = (room.members || []).map((m) => `<span class="kh-chip${m.id === 'me' ? ' me' : ''}">${m.name}</span>`).join('');
+  const mine = Object.keys(room.juz).filter((k) => room.juz[k].mine);
+  const me = (room.members.find((m) => m.id === 'me') || {}).name || 'أ';
+  let mineCard;
+  if (!mine.length) {
+    mineCard = `<div class="frame kh-mine kh-empty"><small>ما أخدت جزء بعد — اضغط على أي جزء فاضي لتاخده.</small></div>`;
+  } else if (mine.every((k) => room.juz[k].s === 'done')) {
+    mineCard = `<div class="frame kh-mine">
+        <div class="kh-mine-top"><span class="kh-chip me">${me}</span>
+          <div><b>خلصت الجزء ${toAr(mine.join(' · '))} ✓</b>
+          <small>بارك الله فيك — التقدّم بين للكل. خُد جزء تاني إذا بدك.</small></div></div>
+        <button class="btn" id="khRelease">أرجّع الجزء</button>
+      </div>`;
+  } else {
+    const open = mine.filter((k) => room.juz[k].s !== 'done');
+    mineCard = `<div class="frame kh-mine">
+        <div class="kh-mine-top"><span class="kh-chip me">${me}</span>
+          <div><b>الجزء ${toAr(open.join(' · '))} — إلك</b>
+          <small>لمّا تخلصو اضغط «خلصت» حتى يشوفو الباقي</small></div></div>
+        <button class="btn solid" id="khDone">${icon('check', 15)} خلصت الجزء ${toAr(open[0])}</button>
+      </div>`;
+  }
+
+  return `<div class="frame kh-head">
+      <div class="kh-head-top">
+        ${ring(room.done, 30)}
+        <div class="kh-t"><b>${room.name}</b><small>${toAr(room.done)} جزء مكتمل — ${toAr(room.count)} أعضاء</small>
+          <div class="kh-chips">${members}</div></div>
+      </div>
+      <div class="kh-code" id="khCodeChip">الكود <span dir="ltr">${toAr(room.code)}</span></div>
+    </div>
+    <div class="kh-grid">${grid(room)}</div>
+    <div class="kh-legend"><span><i class="free"></i>متاح</span><span><i class="tk"></i>محجوز</span><span><i class="dn"></i>مكتمل</span></div>
+    ${mineCard}`;
+}
+
+function renderRoom(root, state, save, code, rerender) {
+  root.innerHTML = `<div class="page-head"><span class="icon-btn" onclick="history.back()">${icon('back', 20)}</span>
+    <div><h1>${khatma(state).name || 'الختمة'}</h1><div class="sub" id="khSub">الكود ${toAr(code)}</div></div>
+    <div class="spacer"></div><span class="icon-btn" id="khLeave">${icon('close', 18)}</span></div>
+    <div class="page" id="khBody"><div class="kh-loading">عم نجيب الختمة…</div></div>`;
+
+  let alive = true;
+  let last = null;
+
+  const paint = (room) => {
+    last = room;
+    const body = $('#khBody');
+    if (!body) return;
+    body.innerHTML = roomHtml(room);
+    const sub = $('#khSub');
+    if (sub) sub.textContent = `الكود ${toAr(room.code)} · ${toAr(room.count)} أعضاء`;
+    body.querySelectorAll('.kh-cell').forEach((b) => {
+      b.addEventListener('click', () => onCell(+b.dataset.j));
+    });
+    const done = $('#khDone');
+    if (done) done.addEventListener('click', () => onDone());
+    const rel = $('#khRelease');
+    if (rel) rel.addEventListener('click', () => {
+      const mine = Object.keys((last && last.juz) || {}).filter((k) => last.juz[k].mine);
+      if (mine.length) act(+mine[0], 'release');
+    });
+  };
+
+  const load = async (silent) => {
+    const r = await api('/room/get?code=' + encodeURIComponent(code), null, state.account.token);
+    if (!alive) return;
+    if (!r.data || !r.data.ok) {
+      if (!silent) {
+        if (r.data && r.data.code === 'nocode') { khatma(state).code = ''; save(); rerender(); toast(MSG.nocode); }
+        else toast(MSG[(r.data && r.data.code) || 'net'] || 'ما زبط — جرّب مرة ثانية');
+      }
+      return;
+    }
+    paint(r.data.room);
+  };
+
+  const act = async (juz, what) => {
+    const r = await api('/room/juz', { code, juz, act: what }, state.account.token);
+    if (!r.data || !r.data.ok) return toast(MSG[(r.data && r.data.code) || 'net'] || 'ما زبط — جرّب مرة ثانية');
+    paint(r.data.room);
+  };
+
+  const onCell = (juz) => {
+    const j = last && last.juz[String(juz)];
+    if (j && j.mine) {
+      openSheet(`الجزء ${toAr(juz)}`, `
+        <div class="kh-sheet">
+          <div class="kh-sheet-line">${j.s === 'done' ? 'خلّصته — بارك الله فيك.' : 'هذا الجزء إلك. لمّا تخلصو اضغط «خلصت».'}</div>
+          <button class="btn solid" id="khS_done">${icon('check', 15)} خلصت الجزء ${toAr(juz)}</button>
+          <button class="btn" id="khS_rel">أتركه لأحد غيري</button>
+        </div>`, (sheet, close) => {
+        sheet.querySelector('#khS_done').addEventListener('click', () => { close(); act(juz, 'done'); });
+        sheet.querySelector('#khS_rel').addEventListener('click', () => { close(); act(juz, 'release'); });
+      });
+      return;
+    }
+    if (j) return toast(`الجزء ${toAr(juz)} مع ${j.n}`);
+    act(juz, 'take');
+  };
+
+  const onDone = () => {
+    const mine = Object.keys((last && last.juz) || {}).filter((k) => last.juz[k].mine && last.juz[k].s !== 'done');
+    if (!mine.length) return;
+    act(+mine[0], 'done');
+  };
+
+  $('#khLeave').addEventListener('click', () => {
+    khatma(state).code = '';
+    save();
+    rerender();
+    toast('خرجت من الختمة — الكود بيضل معك');
+  });
+
+  load(false);
+  const t = setInterval(() => { if (alive) load(true); }, POLL_MS);
+  window.__screenCleanup = () => { alive = false; clearInterval(t); };
+}
+
+export function rowSub(state) {
+  const k = khatma(state);
+  if (!state.account || !state.account.token) return 'اقرأ مع أهلك وأصحابك';
+  return k.code ? `ختمتك · كود ${toAr(k.code)}` : 'اقرأ مع أهلك وأصحابك';
+}
