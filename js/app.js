@@ -1613,24 +1613,13 @@ async function route() {
   }
   decorateFrames(view());
   window.scrollTo(0, 0);
-  /* الباني بيقدر يعرف الشاشة الحالية ويرجّعها بالضبط بعد الإعدادات */
-  try {
-    window.__shamRoute = location.hash || '#/';
-    document.dispatchEvent(new CustomEvent('shampro:route', { detail: { hash: window.__shamRoute } }));
-  } catch (e) { /* ignore */ }
+  /* تسجيل الشاشة الحالية بس — بلا أي حدث وبلا أي اعتراض للتنقّل */
+  try { window.__shamRoute = location.hash || '#/'; } catch (e) { /* ignore */ }
 }
 
-/* للجسر الأصلي: الشاشة الحالية، والرجوع لشاشة محددة */
-window.shamproRoute = () => (location.hash || '#/');
-window.shamproRestore = (h) => {
-  try {
-    const want = String(h || '').trim();
-    if (!want) return false;
-    if (location.hash === want) { route(); return true; }
-    location.hash = want;
-    return true;
-  } catch (e) { return false; }
-};
+/* ملاحظة: ما في أي وسيط مسار بالويب — التنقّل hash عادي متل ٣.٩٤،
+   والجسر ما بيقدر يحرّك الشاشة من الويب. */
+
 
 /* ------------------------------------------------------------------ */
 /* boot                                                               */
