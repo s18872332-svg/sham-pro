@@ -55,32 +55,37 @@ export function render(view, state, save) {
     return;
   }
 
-  if (!k.code) return renderStart(root, state, save, rerender);
-  return renderRoom(root, state, save, k.code, rerender);
+  return renderStart(root, state, save, rerender);
 }
 
 function renderStart(root, state, save, rerender) {
+  const k = khatma(state);
+  const hasSaved = !!k.code;
   root.innerHTML = `<div class="page-head"><span class="icon-btn" onclick="history.back()">${icon('back', 20)}</span>
     <div><h1>الختمة الجماعية</h1><div class="sub">اقرأ مع أهلك وأصحابك</div></div><div class="spacer"></div></div>
     <div class="page">
-      <div class="frame kh-new">
-        <b>أنشئ ختمة جديدة</b>
-        <small>بيطلع كود من ٦ أرقام، وبتشاركه مع اللي بدك.</small>
-        <div class="kh-field"><input id="khName" type="text" maxlength="40" placeholder="اسم الختمة (مثال: ختمة العائلة)"></div>
-        <button class="btn solid" id="khCreate">${icon('plus', 15)} أنشئ الختمة</button>
-      </div>
+      <div id="khSaved"></div>
+      <div id="khForms"${hasSaved ? ' hidden' : ''}>
+        <div class="frame kh-new">
+          <b>أنشئ ختمة جديدة</b>
+          <small>بيطلع كود من ٦ أرقام، وبتشاركه مع اللي بدك.</small>
+          <div class="kh-field"><input id="khName" type="text" maxlength="40" placeholder="اسم الختمة (مثال: ختمة العائلة)"></div>
+          <button class="btn solid" id="khCreate">${icon('plus', 15)} أنشئ الختمة</button>
+        </div>
 
-      <div class="frame kh-join">
-        <b>عندك كود من صاحبك؟</b>
-        <div class="kh-field"><input id="khCode" type="tel" inputmode="numeric" maxlength="6" dir="ltr" placeholder="٤٧٢٩١٨"></div>
-        <button class="btn" id="khJoin">انضم</button>
-      </div>
+        <div class="frame kh-join">
+          <b>عندك كود من صاحبك؟</b>
+          <div class="kh-field"><input id="khCode" type="tel" inputmode="numeric" maxlength="6" dir="ltr" placeholder="٤٧٢٩١٨"></div>
+          <button class="btn" id="khJoin">انضم</button>
+        </div>
 
-      <div class="kh-steps">
-        <div><i>١</i><b>أنشئ ختمة</b><small>بيطلع كود من ٦ أرقام</small></div>
-        <div><i>٢</i><span class="kh-sb">شارك الكود</span><small>مع أهلك وأصحابك</small></div>
-        <div><i>٣</i><b>كل واحد ياخد جزء</b><small>والتقدّم بيبين للكل</small></div>
+        <div class="kh-steps">
+          <div><i>١</i><b>أنشئ ختمة</b><small>بيطلع كود من ٦ أرقام</small></div>
+          <div><i>٢</i><span class="kh-sb">شارك الكود</span><small>مع أهلك وأصحابك</small></div>
+          <div><i>٣</i><b>كل واحد ياخد جزء</b><small>والتقدّم بيبين للكل</small></div>
+        </div>
       </div>
+      ${hasSaved ? `<button class="kh-toggle" id="khToggle">${icon('plus', 14)} ختمة تانية أو انضمام بكود</button>` : ''}
     </div>`;
 
   const create = async () => {
@@ -113,6 +118,73 @@ function renderStart(root, state, save, rerender) {
   $('#khCreate').addEventListener('click', create);
   $('#khJoin').addEventListener('click', join);
   $('#khCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+
+  const tg = $('#khToggle');
+  if (tg) tg.addEventListener('click', () => {
+    const f = $('#khForms');
+    const hidden = f.hasAttribute('hidden');
+    if (hidden) f.removeAttribute('hidden'); else f.setAttribute('hidden', '');
+    tg.textContent = hidden ? 'إخفاء' : '+ ختمة تانية أو انضمام بكود';
+  });
+
+  if (!hasSaved) return;
+  const box = $('#khSaved');
+  const bindSaved = (code) => {
+    const open = $('#khOpen');
+    if (open) open.addEventListener('click', () => renderRoom(root, state, save, code, rerender));
+    const lv = $('#khLeaveSaved');
+    if (lv) lv.addEventListener('click', () => {
+      openSheet('تطلع من الختمة؟', `<div class="kh-sheet">
+        <div class="kh-sheet-line">رح تنمسح من عندك بس — أجزاؤك بالختمة بتضل محفوظة.</div>
+        <button class="btn solid" id="khS_leave">اطلع</button>
+        <button class="btn" id="khS_cancel">إلغاء</button>
+      </div>`, (sheet, close) => {
+        sheet.querySelector('#khS_leave').addEventListener('click', () => {
+          close();
+          khatma(state).code = '';
+          khatma(state).name = '';
+          save();
+          rerender();
+          toast('طلعنا من الختمة');
+        });
+        sheet.querySelector('#khS_cancel').addEventListener('click', close);
+      });
+    });
+  };
+  box.innerHTML = `<div class="frame kh-saved"><div class="kh-loading">عم نجيب ختمتك…</div></div>`;
+  api('/room/get?code=' + encodeURIComponent(k.code), null, state.account.token).then((r) => {
+    if (r.data && r.data.ok && r.data.room) {
+      const room = r.data.room;
+      box.innerHTML = `<div class="frame kh-saved">
+        <div class="kh-saved-top">
+          ${ring(room.done, 30)}
+          <div class="kh-t"><b>${room.name}</b>
+            <small>${countLine(room.done, room.count)}</small>
+            <div class="kh-code-inline">الكود <span dir="ltr">${toAr(room.code)}</span></div>
+          </div>
+        </div>
+        <button class="btn solid" id="khOpen">${icon('book', 15)} افتح الختمة</button>
+        <button class="btn" id="khLeaveSaved">اطلع من الختمة</button>
+        <div class="kh-hint">الختمة محفوظة على جهازك — بتلاقيها هون كل مرة تفتح التطبيق.</div>
+      </div>`;
+      return bindSaved(room.code);
+    }
+    box.innerHTML = `<div class="frame kh-saved">
+      <div class="kh-saved-top"><div class="kh-t"><b>${k.name || 'ختمتك'}</b>
+        <small>الكود ${toAr(k.code)} — ما قدرنا نجيب التقدّم هلق</small></div></div>
+      <button class="btn solid" id="khOpen">افتح الختمة</button>
+      <button class="btn" id="khLeaveSaved">اطلع من الختمة</button></div>`;
+    bindSaved(k.code);
+  });
+}
+
+function memberWord(n) {
+  return n === 1 ? 'عضو واحد' : n === 2 ? 'عضوان' : `${toAr(n)} أعضاء`;
+}
+
+function countLine(done, count) {
+  const d = done === 0 ? 'ولا جزء مكتمل' : done === 1 ? 'جزء واحد مكتمل' : done === 2 ? 'جزءان مكتملان' : `${toAr(done)} أجزاء مكتملة`;
+  return `${d} — ${memberWord(count)}`;
 }
 
 function ring(done, total) {
@@ -169,7 +241,7 @@ function roomHtml(room) {
   return `<div class="frame kh-head">
       <div class="kh-head-top">
         ${ring(room.done, 30)}
-        <div class="kh-t"><b>${room.name}</b><small>${toAr(room.done)} جزء مكتمل — ${toAr(room.count)} أعضاء</small>
+        <div class="kh-t"><b>${room.name}</b><small>${countLine(room.done, room.count)}</small>
           <div class="kh-chips">${members}</div></div>
       </div>
       <div class="kh-code" id="khCodeChip">الكود <span dir="ltr">${toAr(room.code)}</span></div>
@@ -194,7 +266,7 @@ function renderRoom(root, state, save, code, rerender) {
     if (!body) return;
     body.innerHTML = roomHtml(room);
     const sub = $('#khSub');
-    if (sub) sub.textContent = `الكود ${toAr(room.code)} · ${toAr(room.count)} أعضاء`;
+    if (sub) sub.textContent = `الكود ${toAr(room.code)} · ${memberWord(room.count)}`;
     body.querySelectorAll('.kh-cell').forEach((b) => {
       b.addEventListener('click', () => onCell(+b.dataset.j));
     });
@@ -251,10 +323,9 @@ function renderRoom(root, state, save, code, rerender) {
   };
 
   $('#khLeave').addEventListener('click', () => {
-    khatma(state).code = '';
-    save();
+    if (window.__screenCleanup) window.__screenCleanup();
     rerender();
-    toast('خرجت من الختمة — الكود بيضل معك');
+    toast('الختمة محفوظة — بتلاقيها بالشاشة');
   });
 
   load(false);
