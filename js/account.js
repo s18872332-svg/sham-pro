@@ -306,10 +306,13 @@ function openForm(state, save, rerender, mode) {
     <div class="acct-err" id="acctErr" hidden></div>
     <button class="btn solid acct-main" id="acctGo">${mode === 'up' ? 'إنشاء حساب' : 'تسجيل الدخول'}</button>
     <button class="acct-switch" id="acctSwitch">${mode === 'up' ? 'عندي حساب — تسجيل الدخول' : 'ما عندي حساب — إنشاء حساب'}</button>
-    <div class="acct-guest" id="acctGuest">بعدين — تابع كضيف</div>
-    <div class="acct-note">كل شي شغّال بلا حساب. إذا سجّلت، تقدّمك بينحفظ وبيوصل معك على جهاز تاني.</div>`;
+    <div class="acct-note">تقدّمك بينحفظ على حسابك، وبيوصل معك على أي جهاز تسجّل فيه.</div>`;
 
   const close = openSheet(mode === 'up' ? 'سجّل حسابك' : 'تسجيل الدخول', body, (sheet) => {
+    /* ما في طريق تاني لسكّرها: لا ضغطة برّا ولا زر «بعدين».
+       بتنزل بس بتسجيل دخول أو إنشاء حساب. */
+    const bg = document.querySelector('.sheet-bg');
+    if (bg) bg.onclick = null;
     const mail = sheet.querySelector('#acctMail');
     const pw = sheet.querySelector('#acctPw');
     const err = sheet.querySelector('#acctErr');
@@ -344,7 +347,6 @@ function openForm(state, save, rerender, mode) {
       close();
       openForm(state, save, rerender, mode === 'up' ? 'in' : 'up');
     });
-    sheet.querySelector('#acctGuest').addEventListener('click', () => close());
     const gb = sheet.querySelector('#acctGoogle');
     if (gb) {
       gb.addEventListener('click', async () => {
