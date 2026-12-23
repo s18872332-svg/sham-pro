@@ -1,4 +1,5 @@
 /* SHAM PRO — دليل الطعام الحلال (قسم ٢٤)
+   الدليل بيمشي على موقع المستخدم بس (بلا مدن).
    بيانات حقيقية من OpenStreetMap (Overpass API). ما في ولا مطعم مخترع:
    إذا المنطقة فاضية، الشاشة بتقول «ما في مطاعم مسجّلة هون».
    حالة الحلال: «حلال» بس إذا المصدر موسوم diet:halal=yes، و«غير حلال» إذا =no،
@@ -8,13 +9,7 @@ import { $, toAr, icon } from './util.js';
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const CACHE_MS = 60 * 60 * 1000;
 const MAX_ITEMS = 40;
-
-const PLACES = [
-  { id: 'me', name: 'موقعي', r: 1500 },
-  { id: 'kayseri', name: 'كيزيري', lat: 38.7225, lon: 35.4875, r: 3000 },
-  { id: 'idlib', name: 'إدلب', lat: 35.9315, lon: 36.6300, r: 3000 },
-  { id: 'khan', name: 'خان شيخون', lat: 35.4400, lon: 36.6500, r: 5000 },
-];
+const RADIUS = 2000;
 
 const CUISINE = {
   kebab: 'مشاوي', burger: 'برغر', pizza: 'بيتزا', chicken: 'دجاج', doner: 'دونر', turkish: 'تركي',
@@ -25,7 +20,7 @@ const CUISINE = {
   breakfast: 'فطور', grill: 'مشاوي', local: 'محلي', tea: 'شاي', bakery: 'مخبز',
 };
 
-let st = { placeId: 'me', status: 'idle', items: [], centre: null, label: '', err: '' };
+let st = { status: 'idle', items: [], centre: null, label: 'موقعك', err: '' };
 
 const R = 6371;
 function dist(a, b, c, d) {
@@ -52,16 +47,38 @@ function halalOf(tags) {
   return 'unknown';
 }
 
-function centreFor(place, state) {
-  if (place.id === 'me') {
-    const loc = state.location || {};
-    const lat = Number(loc.lat), lon = Number(loc.lng);
-    if (Number.isFinite(lat) && Number.isFinite(lon)) {
-      return { lat, lon, label: loc.city || 'موقعك', r: place.r };
-    }
-    return { lat: 38.7225, lon: 35.4875, label: 'كيزيري', r: place.r };
+/* ---------------- الجسر الأصلي (اختياري) ---------------- */
+function bridges() {
+  try { return [window.ShamNative, window.ShamPro].filter((x) => x && typeof x === 'object'); } catch (e) { return []; }
+}
+function bridgeCall(name) {
+  for (const S of bridges()) {
+    if (typeof S[name] !== 'function') continue;
+    try { S[name](); return true; } catch (e) { /* تجاهل */ }
   }
-  return { lat: place.lat, lon: place.lon, label: place.name, r: place.r };
+  return false;
+}
+/* طلب إذن الموقع من النظام (بيطلع نافذة السماح داخل التطبيق) */
+function askNativeLocation() {
+  if (bridgeCall('requestLocationPermission')) return true;
+  return false;
+}
+/* فتح إعدادات التطبيق (صلاحيات النظام) — إذا الجسر ما فيه، الشاشة بتشرح الطريق اليدوي */
+function openAppSettings() {
+  if (bridgeCall('openSettings')) return true;
+  if (bridgeCall('openAppSettings')) return true;
+  return false;
+}
+
+function devicePosition(ms) {
+  return new Promise((res, rej) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) { rej({ code: 1, message: 'no-geo' }); return; }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => res({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      (err) => rej(err && err.code ? err : { code: 2, message: 'fix-failed' }),
+      { enableHighAccuracy: true, timeout: ms, maximumAge: 120000 },
+    );
+  });
 }
 
 function cacheGet(key) {
@@ -178,55 +195,93 @@ function rowHtml(it, n) {
     </button>`;
 }
 
+function permHtml(kind) {
+  const denied = kind === 'denied';
+  return `<div class="frame hal-perm">
+      <span class="ico">${icon('pin', 26)}</span>
+      <b>${denied ? 'لازم تشغّل الموقع' : 'ما قدرنا نحدد موقعك'}</b>
+      <small>${denied
+        ? 'دليل المطاعم بيمشي على موقعك بس، وبدون إذن الموقع ما منقدر نجيب المطاعم القريبة منك. شغّل الموقع من إعدادات التطبيق وبعدين جرّب مرة ثانية.'
+        : 'الجهاز ما عطانا موقع. جرّب مرة ثانية، وإذا ضل ما بيجي شغّل الموقع من إعدادات التطبيق.'}</small>
+      <button class="btn solid" id="halSettings">افتح إعدادات التطبيق</button>
+      <button class="btn" id="halRetry">جرّب مرة ثانية</button>
+      <div class="hint">داخل التطبيق: الإعدادات ← التطبيقات ← SHAM PRO ← الصلاحيات ← الموقع ← السماح.</div>
+    </div>`;
+}
+
 function listHtml() {
-  if (st.status === 'loading') return '<div class="hal-load">عم نجيب المطاعم من OpenStreetMap…</div>';
+  if (st.status === 'locating') return '<div class="hal-load">عم نحدد موقعك…</div>';
+  if (st.status === 'denied' || st.status === 'nofix') return permHtml(st.status);
+  if (st.status === 'loading') return '<div class="hal-load">عم نجيب المطاعم القريبة منك من OpenStreetMap…</div>';
   if (st.status === 'error') return `<div class="hal-empty"><b>المصدر مشغول — ما وصلنا الجواب</b><small>OpenStreetMap ما ردّ بسرعة. جرّب مرة ثانية بعد شوي.</small>
       <button class="btn" id="halRetry">حاول مرة ثانية</button></div>`;
   if (!st.items.length) return `<div class="hal-empty"><b>ما في مطاعم مسجّلة هون</b>
-      <small>OpenStreetMap ما فيه ولا مطعم بهي المنطقة. جرّب مدينة تانية من فوق.</small></div>`;
-  return `<div class="hal-sect"><b>الأقرب أولاً</b><small>${toAr(st.items.length)} مطعم · ${st.label}</small></div>` +
+      <small>OpenStreetMap ما فيه ولا مطعم مسجّل حواليك (٢ كم). جرّب مرة ثانية إذا كنت بمنطقة تانية.</small></div>`;
+  return `<div class="hal-sect"><b>الأقرب أولاً</b><small>${toAr(st.items.length)} مطعم · حولك ٢ كم</small></div>` +
     st.items.map((it, n) => rowHtml(it, n)).join('') +
     `<div class="hal-note">المصدر: OpenStreetMap · حالة الحلال «غير معروف» إلا إذا المصدر مذكور فيه.</div>`;
 }
 
 export function render(view, state, save) {
   const root = typeof view === 'function' ? view() : view;
-  st = { placeId: st.placeId || 'me', status: 'idle', items: [], centre: null, label: '', err: '' };
+  st = { status: 'idle', items: [], centre: null, label: 'موقعك', err: '' };
   let detail = null;
 
   const paint = () => {
-    const chips = PLACES.map((p) => `<button class="hal-chip${p.id === st.placeId ? ' on' : ''}" data-p="${p.id}">${p.name}</button>`).join('');
-    const map = st.items.length ? mapHtml(st.items, st.centre) : '';
+    const map = st.items.length && st.centre ? mapHtml(st.items, st.centre) : '';
     root.innerHTML = `<div class="page-head"><span class="icon-btn" onclick="history.back()">${icon('back', 20)}</span>
-      <div><h1>دليل الطعام الحلال</h1><div class="sub">مطاعم حولك — بيانات OpenStreetMap</div></div>
+      <div><h1>دليل الطعام الحلال</h1><div class="sub">مطاعم حول موقعك — بيانات OpenStreetMap</div></div>
       <div class="spacer"></div><span class="icon-btn" id="halWhere">${icon('pin', 18)}</span></div>
       <div class="page hal-page">
-        <div class="hal-chips">${chips}</div>
         ${map}
         ${listHtml()}
       </div>`;
-    root.querySelectorAll('.hal-chip').forEach((c) => c.addEventListener('click', () => { st.placeId = c.dataset.p; load(); }));
     root.querySelectorAll('.hal-row').forEach((r) => r.addEventListener('click', () => openDetail(+r.dataset.i)));
     root.querySelectorAll('.hal-pin').forEach((p) => p.addEventListener('click', () => openDetail(+p.dataset.i)));
     const rt = $('#halRetry');
-    if (rt) rt.addEventListener('click', () => load());
+    if (rt) rt.addEventListener('click', () => start(true));
+    const stb = $('#halSettings');
+    if (stb) stb.addEventListener('click', () => {
+      const opened = openAppSettings();
+      if (!opened) {
+        const hint = root.querySelector('.hal-perm .hint');
+        if (hint) { hint.textContent = 'ما قدرنا نفتح الإعدادات من هون — افتحها بيدك: الإعدادات ← التطبيقات ← SHAM PRO ← الصلاحيات ← الموقع ← السماح.'; hint.style.color = 'var(--gold)'; }
+      }
+    });
     const wh = $('#halWhere');
-    if (wh) wh.addEventListener('click', () => load(true));
+    if (wh) wh.addEventListener('click', () => start(true));
   };
 
-  const load = async (force) => {
-    const place = PLACES.find((p) => p.id === st.placeId) || PLACES[0];
-    const c = centreFor(place, state);
-    st.centre = c; st.label = c.label;
-    const key = `halal.v1.${place.id}.${c.lat.toFixed(3)},${c.lon.toFixed(3)}`;
-    st.status = 'loading'; st.items = []; paint();
-    if (!force) {
+  /* ١) موقع الجهاز  ٢) إذن مرفوض؟ شاشة صريحة  ٣) المطاعم من OSM */
+  const start = async (fresh) => {
+    detail = null;
+    st.items = []; st.centre = null; st.status = 'locating'; paint();
+    let pos = null;
+    if (fresh) askNativeLocation();
+    try {
+      pos = await devicePosition(14000);
+    } catch (e) {
+      const code = e && e.code;
+      if (code === 1) {
+        /* إذن مرفوض: منطلب الإذن من النظام مرة، وإذا ضل مرفوض منعرض شاشة الصلاحية */
+        askNativeLocation();
+        st.status = 'denied'; paint(); return;
+      }
+      st.status = 'nofix'; paint(); return;
+    }
+    const lat = Number(pos.lat), lon = Number(pos.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) { st.status = 'nofix'; paint(); return; }
+    st.centre = { lat, lon, label: 'موقعك' };
+    st.label = 'موقعك';
+    const key = `halal.v2.${lat.toFixed(3)},${lon.toFixed(3)}`;
+    st.status = 'loading'; paint();
+    if (!fresh) {
       const hit = cacheGet(key);
       if (hit) { st.items = hit; st.status = 'ok'; paint(); return; }
     }
     try {
-      const els = await overpass(c.lat, c.lon, c.r);
-      const items = parse(els, c.lat, c.lon);
+      const els = await overpass(lat, lon, RADIUS);
+      const items = parse(els, lat, lon);
       st.items = items; st.status = 'ok'; st.err = '';
       cacheSet(key, items);
     } catch (e) {
@@ -249,7 +304,7 @@ export function render(view, state, save) {
             <div style="flex:1"><b>${it.name}</b><small>${it.cuisine} · ${fmtDist(it.km)} منك</small></div>
             ${tagHtml(it.halal)}
           </div>
-          <div class="hal-line">${icon('pin', 16)}<span>${it.street || st.label}</span><small>${st.label}</small></div>
+          <div class="hal-line">${icon('pin', 16)}<span>${it.street || 'موقعك'}</span><small>${st.label}</small></div>
           <div class="hal-line">${icon('phone', 16)}<span dir="ltr" style="direction:ltr;unicode-bidi:isolate">${it.phone || 'ما في رقم بالمصدر'}</span><small>تلفون</small></div>
           <div class="hal-line">${icon('nav', 16)}<span>${fmtDist(it.km)}</span><small>توجيهات</small></div>
           <div class="hal-note">${it.halal === 'yes' ? 'المصدر بيقول إنه حلال.' : it.halal === 'no' ? 'المصدر بيقول إنه مش حلال.' : 'حالة الحلال مو مذكورة بـOpenStreetMap — إسأل المطعم قبل ما تاكل.'}</div>
@@ -264,7 +319,7 @@ export function render(view, state, save) {
   };
 
   paint();
-  load(false);
+  start(false);
 }
 
 export function rowSub(state) {
