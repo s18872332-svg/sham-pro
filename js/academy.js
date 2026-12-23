@@ -638,6 +638,13 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
     qBtn.setAttribute('aria-pressed', 'false');
     qIco.innerHTML = icon('play', 15);
   };
+  /* إرجاع الشريط لحالة الانتظار من أول السورة (بيستعملها زر التسجيل) */
+  const qReset = () => {
+    qStop();
+    q.idx = 0;
+    try { q.audio.pause(); q.audio.currentTime = 0; } catch (e) { /* ignore */ }
+    qPaint();
+  };
   const qPlayIdx = () => {
     q.audio.src = q.urls[q.idx];
     q.audio.play().catch(() => { qStop(); toast('تعذّر تشغيل القارئ'); });
@@ -650,6 +657,7 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
   q.audio.addEventListener('error', () => { qStop(); toast('تعذّر تشغيل القارئ'); });
   const qToggle = () => {
     if (q.on) { qStop(); return; }
+    if (rec) { toast('القارئ بيوقف وقت التسجيل — خلّص التسجيل أول'); return; }
     qLoadMeta();
     q.on = true;
     qBtn.classList.add('on');
@@ -667,6 +675,7 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
 
   async function startRec() {
     if (rec) return;
+    qReset();   /* القارئ يوقف ويرجع للانتظار فورًا لما يبلّش التسجيل */
     noteEl.textContent = 'عم نجهّز المايك…';
     let stream;
     try {
