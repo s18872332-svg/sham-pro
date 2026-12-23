@@ -775,16 +775,35 @@ function keepRows() {
   const flag = (key, getter) => (ps && typeof ps[key] === 'boolean' ? ps[key] : nativeCall(getter) === true);
   return [
     { id: 'notif', title: 'الإشعارات', sub: 'بدونها ما يطلع أي تنبيه',
-      done: flag('notif', 'notifGranted'), act: 'requestNotifPermission', actLabel: 'تفعيل' },
+      done: flag('notif', 'notifGranted'), actLabel: 'افتح الشاشة' },
     { id: 'exact', title: 'التنبيه الدقيق', sub: 'يخلّي الأذان يضرب بالوقت بالضبط',
-      done: flag('exact', 'exactAlarmGranted'), act: 'openExactAlarmSettings', actLabel: 'تفعيل' },
+      done: flag('exact', 'exactAlarmGranted'), actLabel: 'افتح الشاشة' },
     { id: 'battery', title: 'البطارية بلا قيود', sub: 'عشان النظام ما يوقف التطبيق بالخلفية',
-      done: flag('battery', 'batteryUnrestricted'), act: 'requestIgnoreBatteryOptimizations', actLabel: 'تفعيل' },
+      done: flag('battery', 'batteryUnrestricted'), actLabel: 'افتح الشاشة' },
     { id: 'autostart', title: 'التشغيل التلقائي', sub: 'شاشة الشركة — تختلف من جوال لجوال',
-      done: false, act: 'openAutostartSettings', actLabel: 'افتح الإعدادات', manual: true },
-    { id: 'overlay', title: 'الظهور فوق التطبيقات', sub: 'التطبيق ما بيستعمله — مش مطلوب',
-      done: flag('overlay', 'overlayGranted'), act: 'openOverlaySettings', actLabel: 'فتح', optional: true },
+      done: false, actLabel: 'افتح الشاشة', manual: true },
+    { id: 'overlay', title: 'الظهور فوق التطبيقات', sub: 'التطبيق بيستعملها للتنبيهات فوق التطبيقات التانية',
+      done: flag('overlay', 'overlayGranted'), actLabel: 'افتح الشاشة' },
   ];
+}
+
+/* كل بند بيفتح شاشته بالضبط — وإذا الدالة الأصلية مش موجودة منرجع لشاشة إعدادات التطبيق */
+const KEEP_SCREENS = {
+  notif: ['openNotificationSettings', 'requestNotifPermission', 'openSettings'],
+  exact: ['openExactAlarmSettings', 'openSettings'],
+  battery: ['openBatterySettings', 'requestIgnoreBatteryOptimizations', 'openSettings'],
+  autostart: ['openAutostartSettings', 'openSettings'],
+  overlay: ['openOverlaySettings', 'openSettings'],
+};
+
+function openKeepScreen(id) {
+  const chain = KEEP_SCREENS[id] || ['openSettings'];
+  for (const m of chain) {
+    if (!hasMethod(m)) continue;
+    try { const r = nativeCall(m); if (r === false) continue; } catch (e) { continue; }
+    return true;
+  }
+  return false;
 }
 
 function hasMethod(name) {
@@ -799,9 +818,7 @@ function renderKeepAdhan() {
 
   const rowHtml = (it, i) => {
     let right;
-    if (it.optional && !it.done) {
-      right = `<span class="guide-state muted-state">غير ضروري</span>`;
-    } else if (it.done) {
+    if (it.done) {
       right = `<span class="guide-state">${icon('check', 15)} مفعّل</span>`;
     } else if (it.manual && KEEP_TOUCHED[it.id]) {
       right = `<span class="guide-state">${icon('check', 15)} انفتحت</span>`;
@@ -809,13 +826,14 @@ function renderKeepAdhan() {
       right = `<span class="guide-state muted-state">جهازك ما فيه هالشاشة</span>`;
     } else if (!app) {
       right = `<span class="guide-state muted-state">داخل التطبيق</span>`;
-    } else if (hasMethod(it.act)) {
+    } else if (KEEP_SCREENS[it.id].some((m) => hasMethod(m))) {
       right = `<button class="guide-btn" data-act="${it.id}">${it.actLabel}</button>`;
     } else {
       right = `<span class="guide-state muted-state">مو متاح</span>`;
     }
+    /* الصف كله بيفتح نفس الشاشة — الزر أوضح بس */
     return `
-      <div class="row guide-row ${it.done ? 'done' : ''} ${it.optional ? 'opt' : ''}">
+      <div class="row guide-row ${it.done ? 'done' : ''}" data-open="${it.id}">
         <span class="guide-num">${toAr(i + 1)}</span>
         <span class="txt"><b>${it.title}</b><small>${it.sub}</small></span>
         ${right}
@@ -825,11 +843,11 @@ function renderKeepAdhan() {
   view().innerHTML = `
     <div class="page-head">
       <a class="icon-btn" href="#/more" aria-label="رجوع">${icon('back', 20)}</a>
-      <div><h1>خلي الأذان يشتغل دايماً</h1><div class="sub">أربع خطوات على جهازك</div></div>
+      <div><h1>خلي الأذان يشتغل دايماً</h1><div class="sub">خمس خطوات على جهازك</div></div>
     </div>
     <div class="page">
       <div class="frame" style="padding:14px 15px;margin-bottom:14px">
-        <div class="small" style="line-height:1.9">الأذان يطلع من جوالك نفسه، وبعض الجوالات توقف التطبيقات بالخلفية — فعّل الأربعة وخلّص.</div>
+        <div class="small" style="line-height:1.9">الأذان يطلع من جوالك نفسه، وبعض الجوالات توقف التطبيقات بالخلفية — فعّل الخمسة وخلّص.</div>
       </div>
       ${keepRows().map((it, i) => rowHtml(it, i)).join('')}
       ${app ? '' : `<div class="center small muted" style="margin-top:16px">هالإعدادات تنفتح من تطبيق أندرويد على جوالك.</div>`}
@@ -838,14 +856,17 @@ function renderKeepAdhan() {
 
   decorateFrames(view());
 
-  $$('.guide-btn', view()).forEach((b) => b.addEventListener('click', () => {
-    const it = keepRows().find((x) => x.id === b.dataset.act);
+  const goKeep = (id) => {
+    if (!id) return;
+    const it = keepRows().find((x) => x.id === id);
     if (!it) return;
-    const r = nativeCall(it.act);
-    if (it.manual) KEEP_TOUCHED[it.id] = true;
-    if (r === false && it.manual) toast('ما قدرنا نفتح الشاشة — افتحها يدويًا من إعدادات النظام');
+    const ok = openKeepScreen(id);
+    if (ok && it.manual) KEEP_TOUCHED[it.id] = true;
+    if (!ok) toast('ما قدرنا نفتح الشاشة — افتحها يدويًا من إعدادات النظام');
     setTimeout(() => renderKeepAdhan(), 500);
-  }));
+  };
+  $$('.guide-btn', view()).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); goKeep(b.dataset.act); }));
+  $$('.guide-row', view()).forEach((r) => r.addEventListener('click', () => goKeep(r.dataset.open)));
 }
 
 function refreshKeepAdhan() {
