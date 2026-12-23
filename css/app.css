@@ -805,6 +805,8 @@ svg { display: block; }
   width: 100%;
   text-align: right;
 }
+/* الكرت المدوّر: بيستعمله صف «الألعاب · SHAM PLAY» بس */
+.row.pill { border-radius: 999px; padding: 10px 18px; }
 .row .ico { flex: none; color: var(--gold); opacity: .9; }
 .row .ico.badge {
   width: 34px;

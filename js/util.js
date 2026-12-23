@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.48';
+export const BUILD = 'shampro-v1.6.49';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -141,6 +141,7 @@ export const ICONS = {
   user: S('<circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20c.7-3.4 3.6-5.4 7.2-5.4s6.5 2 7.2 5.4"/>'),
   pin: S('<path d="M12 21c4.2-4.4 6.3-7.7 6.3-10.4A6.3 6.3 0 0 0 5.7 10.6C5.7 13.3 7.8 16.6 12 21z"/><circle cx="12" cy="10.4" r="2.2"/>'),
   crescent: S('<path d="M16.6 3.6a8.6 8.6 0 1 0 4 13.4A7 7 0 0 1 16.6 3.6z"/>'),
+  gamepad: S('<path d="M7.6 8.6h8.8a4.4 4.4 0 0 1 4.2 5.7l-.9 3a2.2 2.2 0 0 1-3.9.8l-1.4-1.7h-4.8l-1.4 1.7a2.2 2.2 0 0 1-3.9-.8l-.9-3a4.4 4.4 0 0 1 4.2-5.7z"/><path d="M8.7 11.5v2.6M7.4 12.8h2.6"/><circle cx="15.4" cy="12.1" r=".95" fill="currentColor" stroke="none"/><circle cx="17.2" cy="14" r=".95" fill="currentColor" stroke="none"/>'),
   sun: S('<circle cx="12" cy="12" r="4"/><path d="M12 2.4v2M12 19.6v2M2.4 12h2M19.6 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/>'),
   sunrise: S('<path d="M3 18h18"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/><path d="M12 4v4M12 4l-1.8 1.8M12 4l1.8 1.8"/>'),
   sunset: S('<path d="M3 18h18"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/><path d="M12 9V5M12 9l-1.8-1.8M12 9l1.8-1.8"/>'),
