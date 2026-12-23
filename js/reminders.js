@@ -179,7 +179,13 @@ const canPlace = () => {
 /* الشاشة                                                             */
 /* ------------------------------------------------------------------ */
 export function render(root, state, save, deps = {}) {
-  const list = items(state);
+  /* الترتيب: الأقرب أولاً، وتذكيرات المكان بآخر القائمة */
+  const now0 = new Date();
+  const list = items(state).slice().sort((a, b) => {
+    const ta = a.place ? Infinity : (nextFire(a, now0) || new Date(8.64e15)).getTime();
+    const tb = b.place ? Infinity : (nextFire(b, now0) || new Date(8.64e15)).getTime();
+    return ta - tb;
+  });
   const on = list.filter((x) => x.on).length;
   const next = nextOf(state);
   const sys = typeof deps.systemReminders === 'function' ? deps.systemReminders() : [];
@@ -281,11 +287,9 @@ export function openEditor(state, save, id, refresh, deps = {}) {
     <label class="field"><span>العنوان</span>
       <input id="rmTitle" type="text" value="${esc(it.title)}" placeholder="مثال: ذكرني بورد القرآن" />
     </label>
-    <div class="two-col">
-      <label class="field"><span>الوقت</span><input id="rmTime" type="time" value="${it.time}" /></label>
-      <div class="field"><span>تنبيه قبل الوقت</span>
-        <div class="seg" id="rmBefore">${BEFORE.map((b) => `<button data-b="${b}" class="${it.before === b ? 'on' : ''}">${b ? toAr(b) + ' د' : 'بدون'}</button>`).join('')}</div>
-      </div>
+    <label class="field"><span>الوقت</span><input id="rmTime" type="time" value="${it.time}" /></label>
+    <div class="field"><span>تنبيه قبل الوقت</span>
+      <div class="seg rm-before" id="rmBefore">${BEFORE.map((b) => `<button data-b="${b}" class="${it.before === b ? 'on' : ''}">${b ? toAr(b) : 'بدون'}</button>`).join('')}</div>
     </div>
     <div class="field"><span>التكرار</span>
       <div class="seg" id="rmRepeat">
