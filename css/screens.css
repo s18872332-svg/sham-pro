@@ -909,3 +909,144 @@ button.back {
 .ai-send[disabled] { opacity: .55; }
 
 .ai-privacy { font-size: 10px; color: var(--muted); opacity: .85; margin: 8px 4px 0; line-height: 1.7; text-align: center; }
+
+/* ---------- أكاديمية القرآن ---------- */
+.ac-today { padding: 13px 14px; }
+.ac-top { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.ac-top .t { flex: 1; min-width: 0; }
+.ac-top .t small { display: block; font-size: 10.5px; color: var(--muted); }
+.ac-top .t b { font-size: 13px; color: var(--ivory); font-weight: 700; }
+.ac-cd { font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 11px; color: var(--gold); font-weight: 700; }
+.ac-task { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.05); }
+.ac-task .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(217,193,139,.35); flex: none; }
+.ac-task .dot.now { background: var(--gold); box-shadow: 0 0 0 4px rgba(217,193,139,.14); }
+.ac-t { flex: 1; font-size: 11.5px; color: var(--ivory); }
+.ac-v { font-size: 11px; color: var(--gold); font-weight: 700; font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; }
+.ac-btnrow { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-top: 11px; }
+
+.ac-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 10px; }
+.ac-st { padding: 11px 8px; text-align: center; }
+.ac-ring { display: grid; place-items: center; margin-bottom: 4px; height: 62px; }
+.ac-ico { display: grid; place-items: center; color: var(--gold); height: 62px; }
+.ac-st small { display: block; font-size: 9.5px; color: var(--muted); }
+.ac-st b { display: block; font-size: 13px; color: var(--ivory); font-weight: 700; margin-top: 2px; }
+.ac-pct { display: inline-flex; direction: ltr; unicode-bidi: bidi-override; gap: 1px; font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; }
+
+.ac-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.ac-q { padding: 12px 8px; text-align: center; text-decoration: none; }
+.ac-q .badge-ico { margin: 0 auto 7px; }
+.ac-q b { display: block; font-size: 12px; color: var(--ivory); font-weight: 700; }
+.ac-q small { display: block; font-size: 9.5px; color: var(--muted); margin-top: 2px; }
+
+/* مسار المستويات */
+.ac-path { position: relative; padding-top: 2px; }
+.ac-lv { position: relative; display: flex; gap: 12px; padding-bottom: 12px; }
+.ac-line { position: absolute; top: 30px; bottom: -2px; right: 15px; width: 2px; background: rgba(217,193,139,.22); }
+.ac-lv:last-child .ac-line { display: none; }
+.ac-badge { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; z-index: 1;
+  font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 12px; font-weight: 700;
+  border: 1px solid var(--line); background: var(--ground); color: var(--gold); }
+.ac-badge.done { background: var(--grad-gold); color: #102D28; border-color: transparent; }
+.ac-badge.now { box-shadow: 0 0 0 4px rgba(217,193,139,.16); background: var(--tint); }
+.ac-lvcard { flex: 1; padding: 11px 12px; }
+.ac-lv.lock .ac-lvcard { opacity: .55; }
+.ac-lv.now .ac-lvcard { border-color: rgba(217,193,139,.65); }
+.ac-lvtop { display: flex; align-items: center; gap: 8px; }
+.ac-lvtop b { font-size: 12.5px; color: var(--ivory); font-weight: 700; flex: 1; }
+.ac-count { font-size: 10px; color: var(--muted); }
+.ac-lvcard small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+.ac-lvfoot { display: flex; align-items: center; margin-top: 7px; font-size: 10.5px; color: var(--gold); font-weight: 700; }
+.ac-cta { margin-inline-start: auto; font-size: 11px; font-weight: 700; color: #102D28; background: var(--grad-gold);
+  border-radius: 9px; padding: 5px 12px; text-decoration: none; }
+.ac-cta.ghost { background: transparent; color: var(--gold); border: 1px solid var(--line); }
+
+/* مكتبة السور */
+.ac-search { display: flex; align-items: center; gap: 7px; padding: 10px 12px; border-radius: 14px;
+  background: var(--input-bg); border: 1px solid var(--line-soft); margin-bottom: 9px; }
+.ac-search svg { color: var(--gold); }
+.ac-search input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--ivory); font-family: inherit; font-size: 12px; }
+.ac-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+.ac-chips .chip-g { font-size: 11px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--gold); background: var(--tint-soft); }
+.ac-slist { display: flex; flex-direction: column; gap: 8px; }
+.ac-sr { display: flex; align-items: center; gap: 10px; padding: 11px 12px; text-decoration: none; }
+.ac-num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 11.5px; font-weight: 700;
+  color: var(--gold); border: 1px solid var(--line); background: var(--tint-soft); }
+.ac-sr.done .ac-num { background: var(--grad-gold); color: #102D28; border-color: transparent; }
+.ac-srt { flex: 1; min-width: 0; }
+.ac-srt b { display: block; font-size: 12.5px; color: var(--ivory); font-weight: 700; }
+.ac-srt small { display: block; font-size: 10px; color: var(--muted); }
+.ac-sr .bar { margin-top: 6px; height: 5px; }
+.ac-state { font-size: 9.5px; padding: 4px 8px; border-radius: 8px; flex: none; font-weight: 700;
+  border: 1px solid var(--line-soft); color: var(--muted); }
+.ac-state.done { color: #102D28; background: var(--grad-gold); border-color: transparent; }
+.ac-state.now { color: var(--gold); border-color: var(--line); background: var(--tint-soft); }
+
+/* صفحة السورة */
+.ac-tabs { display: flex; gap: 5px; padding: 4px; border-radius: 13px; background: var(--seg-bg, rgba(255,255,255,.05));
+  border: 1px solid var(--line-soft); margin-bottom: 12px; }
+.ac-tabs button { flex: 1; font-family: inherit; font-size: 11.5px; font-weight: 600; padding: 8px 0; border: 0;
+  border-radius: 9px; background: transparent; color: var(--muted); }
+.ac-tabs button.on { background: var(--grad-gold); color: #102D28; font-weight: 700; }
+.ac-tabs.small button { font-size: 11px; }
+.ac-ayat { display: flex; flex-direction: column; gap: 9px; }
+.ac-ayah { padding: 12px 13px; }
+.ac-ayah.playing { border-color: rgba(217,193,139,.8); }
+.ac-ayah.done { border-color: rgba(217,193,139,.5); }
+.ac-atxt { font-family: 'Amiri', serif; font-size: 18px; line-height: 2.1; color: var(--ivory); direction: rtl; }
+.ac-mark { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; margin: 0 3px;
+  border-radius: 50%; border: 1px solid var(--line); font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif;
+  font-size: 10px; color: var(--gold); vertical-align: middle; }
+.ac-arow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.ac-play { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; border: 1px solid var(--line);
+  background: var(--tint-soft); color: var(--gold); }
+.ac-rep, .ac-done { font-family: inherit; font-size: 10.5px; padding: 5px 10px; border-radius: 8px;
+  border: 1px solid var(--line-soft); background: transparent; color: var(--muted); }
+.ac-done { color: var(--gold); border-color: var(--line); }
+.ac-mem { margin-inline-start: auto; font-size: 10px; color: var(--gold); }
+.ac-hide, .hide { color: rgba(217,193,139,.55); letter-spacing: 1px; }
+.ac-mem-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.ac-mem-bar .btn { font-size: 11px; padding: 7px 12px; }
+.ac-hint { font-size: 10px; color: var(--muted); margin-inline-start: auto; }
+
+/* اختبار */
+.ac-quiz { padding: 13px 14px; }
+.ac-quiz small { display: block; font-size: 10.5px; color: var(--gold); font-weight: 700; margin-bottom: 8px; }
+.ac-qtext { font-family: 'Amiri', serif; font-size: 17px; line-height: 2; color: var(--ivory); }
+.ac-qtext.small { font-size: 14px; line-height: 1.9; color: var(--muted); margin: 8px 0; max-height: 120px; overflow: auto; }
+.ac-opts { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+.ac-opt { text-align: right; font-family: 'Amiri', serif; font-size: 14px; line-height: 1.8; padding: 10px 12px;
+  border-radius: 11px; border: 1px solid var(--line-soft); background: var(--input-bg); color: var(--ivory); }
+.ac-opt.ok { border-color: #7FD1A8; color: #BFF0D6; }
+.ac-opt.bad { border-color: #E08A8A; color: #F3C0C0; }
+.ac-order { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
+.ac-ocard { text-align: right; font-family: 'Amiri', serif; font-size: 14px; line-height: 1.9; padding: 10px 12px;
+  border-radius: 11px; border: 1px solid var(--line-soft); background: var(--input-bg); color: var(--ivory); }
+.ac-ocard.picked { opacity: .45; }
+.ac-picked { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ac-pill { font-size: 10px; padding: 4px 8px; border-radius: 8px; background: var(--tint-soft); color: var(--gold); border: 1px solid var(--line); }
+
+/* تلاوة */
+.ac-rec { padding: 13px 14px; }
+.ac-rectop { display: flex; align-items: center; gap: 9px; }
+.ac-rectop .t { flex: 1; }
+.ac-rectop .t small { display: block; font-size: 10.5px; color: var(--muted); }
+.ac-rectop .t b { font-size: 12.5px; color: var(--ivory); font-weight: 700; }
+.ac-recrow { display: flex; gap: 8px; margin-top: 11px; }
+.ac-recrow .btn { flex: 1; font-size: 11.5px; }
+.ac-rechint { font-size: 10.5px; color: var(--muted); margin-top: 9px; line-height: 1.7; }
+.ac-audio { width: 100%; margin-top: 10px; }
+.ac-verdict { margin-top: 10px; font-size: 11.5px; color: var(--ivory); line-height: 1.8; }
+.ac-verdict b { color: var(--gold); font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; }
+.ac-verdict.bad { color: #F3C0C0; }
+.ac-verdict small { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+.ac-fix { font-size: 11px; color: var(--muted); }
+
+/* شهادة */
+.ac-cert { padding: 22px 18px; text-align: center; }
+.ac-cert-top { color: var(--gold); display: grid; place-items: center; margin-bottom: 6px; }
+.ac-cert h2 { font-family: 'Amiri', serif; font-size: 22px; color: var(--ivory); margin: 4px 0 10px; }
+.ac-cert p { font-size: 11.5px; color: var(--muted); margin: 4px 0; }
+.ac-cert b { color: var(--gold); }
+.ac-name { display: block; font-family: 'Amiri', serif; font-size: 24px; color: var(--gold); margin: 8px 0; }
+.ac-cert-date { font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 11px; color: var(--muted); margin: 10px 0 16px; }

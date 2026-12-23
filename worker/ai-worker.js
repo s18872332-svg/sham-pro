@@ -5,6 +5,8 @@ const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-fl
 const MODEL = MODELS[0];
 const DAILY_LIMIT = 10;
 const GLOBAL_LIMIT = 500;
+const RECITE_LIMIT = 5;
+const MAX_AUDIO_B64 = 4000000;
 const MAX_MSG = 900;
 const MAX_TURNS = 12;
 
@@ -35,6 +37,14 @@ const PROMPT = `أنت «مساعد شام برو» — مساعد عربي دا
 - التذكير بس إذا طلب صراحةً وحدد الوقت. إذا ما حدد وقت، اسأله عن الوقت وبلا وسم.
 - الـbefore لازم يطابق التنبيه يلي ذكرته بالرد بالضبط (إذا ما ذكرت تنبيه خليه 0، وإذا قلت «قبلها عشر دقائق» لازم يكون 10).
 - ممنوع تكتب أي شي بعد الوسم.`;
+
+const RECITE_PROMPT = `أنت مصحّح تلاوة قرآنية. بيوصلك مقطع صوتي لشخص عم يتلو آيات محددة، وبيوصلك النص الصحيح للآيات.
+شغلك: تسمع المقطع وتقارن بالرسم العثماني، وترجّع ملاحظات عملية قصيرة.
+قواعد:
+- ما تفتي بأحكام التجويد الخلافية ولا تعطي حكم شرعي.
+- إذا الصوت غير واضح أو ما سمعت تلاوة، قل ذلك بصراحة ولا تخترع.
+- الملاحظات عربية فقط، قصيرة (٣ ملاحظات كحد أقصى)، وكل وحدة أقل من ١٥ كلمة.
+- رجّع JSON فقط: {"score": رقم من ٠ إلى ١٠٠, "note": "جملة تقييم", "fixes": ["ملاحظة", "ملاحظة"]}`;
 
 const SCHEMA = {
   type: 'object',
@@ -219,11 +229,87 @@ function parseAnswer(text) {
   return { reply: clean_reply, actions: syncBefore(clean_reply, sanitizeActions(actions)) };
 }
 
+/* تصحيح التلاوة: عدّاد منفصل للجهاز (٥ باليوم) + العدّاد العام */
+async function handleRecite(request, env) {
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ ok: false, code: 'bad', message: 'طلب غير صالح' }, 400); }
+  const deviceId = clean(body && body.deviceId).slice(0, 64);
+  const audio = String((body && body.audio) || '');
+  const text = clean(body && body.text).slice(0, 2000);
+  const mime = String((body && body.mime) || 'audio/wav').slice(0, 40);
+  if (deviceId.length < 6) return json({ ok: false, code: 'bad', message: 'جهاز غير معروف' }, 400);
+  if (!text) return json({ ok: false, code: 'bad', message: 'ما وصل النص' }, 400);
+  if (audio.length < 1000 || audio.length > MAX_AUDIO_B64) return json({ ok: false, code: 'audio', message: 'التسجيل قصير أو طويل — سجّل بين ٣ و٢٠ ثانية' }, 400);
+  if (!/^audio\/(wav|mp4|mpeg|aac|ogg|flac)$/.test(mime)) return json({ ok: false, code: 'audio', message: 'صيغة التسجيل مش مدعومة' }, 400);
+
+  const day = new Date().toISOString().slice(0, 10);
+  const rkey = `r:${deviceId}:${day}`;
+  const gkey = `g:${day}`;
+  let rused = 0, gused = 0;
+  try { rused = Number(await env.AI_LIMITS.get(rkey)) || 0; } catch (e) { rused = 0; }
+  try { gused = Number(await env.AI_LIMITS.get(gkey)) || 0; } catch (e) { gused = 0; }
+  if (rused >= RECITE_LIMIT) return json({ ok: false, code: 'limit', message: `وصلت حد التصحيح اليوم (${ar(RECITE_LIMIT)} مرات) — بكرة بيرجع يشتغل`, limit: RECITE_LIMIT, used: rused });
+  if (gused >= GLOBAL_LIMIT) return json({ ok: false, code: 'busy', message: `المساعد وصل حده اليومي (${ar(GLOBAL_LIMIT)} رسالة) — بيرجع يشتغل بكرة بإذن الله` });
+
+  let out;
+  try {
+    out = await callRecite(env, text, audio, mime);
+  } catch (e) {
+    const detail = String((e && e.message) || 'error');
+    const { code, message } = userError(detail);
+    return json({ ok: false, code, message, detail }, 502);
+  }
+
+  try {
+    await env.AI_LIMITS.put(rkey, String(rused + 1), { expirationTtl: 172800 });
+    await env.AI_LIMITS.put(gkey, String(gused + 1), { expirationTtl: 172800 });
+  } catch (e) { /* العدّاد مش حرج */ }
+
+  return json({ ok: true, score: out.score, note: out.note, fixes: out.fixes, remaining: Math.max(0, RECITE_LIMIT - rused - 1), limit: RECITE_LIMIT });
+}
+
+async function callRecite(env, text, audio, mime) {
+  let lastErr = null;
+  for (const model of MODELS) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: RECITE_PROMPT }] },
+          contents: [{ role: 'user', parts: [
+            { text: `النص الصحيح:\n${text}` },
+            { inline_data: { mime_type: mime, data: audio } },
+          ] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 400 },
+        }),
+      });
+      const data = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(((data && data.error && data.error.status) || `http_${r.status}`) + ' | ' + String((data && data.error && data.error.message) || '').slice(0, 120));
+      const t = (data && data.candidates && data.candidates[0] && data.candidates[0].content
+        && data.candidates[0].content.parts || []).map((x) => x.text || '').join('');
+      if (!t) throw new Error('empty');
+      let j = null;
+      const a0 = t.indexOf('{'), b0 = t.lastIndexOf('}');
+      try { j = JSON.parse(a0 >= 0 && b0 > a0 ? t.slice(a0, b0 + 1) : t); } catch (e) { j = null; }
+      const score = Math.max(0, Math.min(100, Math.round(Number(j && j.score)) || 0));
+      const note = arabicOnly((j && j.note) || '').slice(0, 200) || 'ما قدرت أقيّم التسجيل — جرّب تسجّل بصوت أوضح';
+      const fixes = Array.isArray(j && j.fixes) ? j.fixes.map((x) => arabicOnly(x).slice(0, 120)).filter(Boolean).slice(0, 3) : [];
+      return { score, note, fixes };
+    } catch (e) {
+      lastErr = e;
+      if (/RESOURCE_EXHAUSTED|http_429/.test(String(e && e.message))) throw e;
+    }
+  }
+  throw lastErr || new Error('error');
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === '/health') return json({ ok: true, model: MODEL, limit: DAILY_LIMIT, globalLimit: GLOBAL_LIMIT });
+    if (url.pathname === '/recite' && request.method === 'POST') return handleRecite(request, env);
     if (url.pathname !== '/chat' || request.method !== 'POST') return json({ ok: false, code: 'notfound', message: 'مسار غير معروف' }, 404);
 
     let body;

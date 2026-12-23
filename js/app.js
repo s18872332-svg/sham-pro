@@ -17,6 +17,7 @@ import * as Occasions from './occasions.js';
 import * as Insights from './insights.js';
 import * as Reminders from './reminders.js';
 import * as Ai from './ai.js';
+import * as Academy from './academy.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
@@ -876,6 +877,7 @@ function renderMore() {
       <a class="row" href="#/ramadan"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>وضع رمضان</b><small>${Ramadan.isRamadan() ? 'مفعّل — اليوم ' + toAr(Fasting.hijri().d) + ' من رمضان' : 'العدّاد والخطة والاستعداد'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/organizer"><span class="ico badge">${icon('bookmarks', 17)}</span><span class="txt"><b>المنظم</b><small>${state.organizer.items.length ? toAr(state.organizer.items.filter((i) => !i.done).length) + ' عنصر قادم' : 'ملاحظات ومواعيد وتذكيرات'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="goalsRow"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
+      <a class="row" href="#/academy"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>أكاديمية القرآن</b><small>${(() => { try { const ac = state.academy || {}; const pts = ac.points || 0; const st = ac.streak || 0; return pts ? 'حفظ وتلاوة · ' + toAr(pts) + ' نقطة · سلسلة ' + toAr(st) : 'حفظ متدرّج · تلاوة · شهادة'; } catch (e) { return 'حفظ متدرّج · تلاوة · شهادة'; } })()}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/ai"><span class="ico badge">${icon('spark', 17)}</span><span class="txt"><b>الذكاء الاصطناعي</b><small>${aiRowText()}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/insights"><span class="ico badge">${icon('chart', 17)}</span><span class="txt"><b>الإحصائيات</b><small>آخر ٧ أيام · صلواتك وأذكارك ووردك</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/reminders"><span class="ico badge">${icon('bell', 17)}</span><span class="txt"><b>التذكيرات</b><small>${Reminders.items(state).length ? toAr(Reminders.items(state).filter((x) => x.on).length) + ' مفعّلة من ' + toAr(Reminders.items(state).length) : 'ذكرني بوقت أو بمكان'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
@@ -1505,6 +1507,20 @@ async function route() {
         systemReminders,
         reschedule: () => { scheduleReminders(); },
       });
+    } else if (section === 'academy') {
+      setTab('more');
+      await Academy.loadQuran();
+      const m = /[?&]m=([a-z]+)/.exec(location.hash);
+      if (param === 'levels') Academy.renderLevels(view(), state, save);
+      else if (param === 'surahs') Academy.renderSurahs(view(), state, save);
+      else if (param === 'surah') {
+        const q = location.hash.split('/')[3] || '';
+        const num = parseInt(q, 10);
+        Academy.renderSurah(view(), state, save, {}, num, (m && m[1]) || 'read');
+      } else if (param === 'cert') {
+        const num = parseInt(location.hash.split('/')[3] || '1', 10);
+        Academy.renderCert(view(), state, save, {}, num);
+      } else Academy.render(view(), state, save, {});
     } else if (section === 'ai') {
       setTab('more');
       Ai.render(view(), state, save, { reschedule: () => { scheduleReminders(); } });
