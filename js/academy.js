@@ -3,7 +3,6 @@ import { $, $$, toAr, icon, toast, decorateFrames, todayKey, openSheet } from '.
 
 const ENDPOINT = 'https://sham-ai.sweets-subhi.workers.dev';
 const RECITER = 'https://everyayah.com/data/Alafasy_128kbps/';
-const MAX_AUDIO_MS = 20000;
 
 const NAMES = {
   67: 'الملك', 68: 'القلم', 69: 'الحاقة', 70: 'المعارج', 71: 'نوح', 72: 'الجن',
@@ -493,75 +492,232 @@ function gameOrder(gb, state, save, n, ayahs) {
   });
 }
 
-/* ---------------- تلاوة + تصحيح ---------------- */
+/* ---------------- تلاوة + تصحيح (تصميم ١: أعمدة حيّة + زر دائري) ---------------- */
+const REC_SAFE_MS = 5 * 60 * 1000;   /* سقف أمان مخفي — ما بينعرض للمستخدم */
+const BAR_N = 30;
+const PEAK_N = 26;
+
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const m = Math.floor(s / 60);
+  return `${toAr(String(m).padStart(2, '0'))}:${toAr(String(s % 60).padStart(2, '0'))}`;
+}
+
+function micMsg(e) {
+  const name = String((e && e.name) || '');
+  const msg = String((e && e.message) || '');
+  if (/NotAllowed|Permission/i.test(name) || /not allowed|denied/i.test(msg)) return 'ما في إذن للمايكروفون — اسمح للتطبيق من إعدادات الجوال';
+  if (/NotFound|Devices/i.test(name) || /device not found/i.test(msg)) return 'ما لقيت مايكروفون على الجهاز';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'الجهاز ما بيدعم التسجيل';
+  return 'تعذّر التسجيل — جرّب مرة ثانية';
+}
+
+/* إيقاف أي تسجيل شغّال لما نغادر الشاشة (المايك ما يضل مفتوح) */
+let ACTIVE_REC = null;
+function stopActiveRec() {
+  const r = ACTIVE_REC;
+  ACTIVE_REC = null;
+  if (!r) return;
+  try { cancelAnimationFrame(r.raf); } catch (e) { /* ignore */ }
+  try { clearTimeout(r.auto); } catch (e) { /* ignore */ }
+  try { r.stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
+  try { r.ctx.close(); } catch (e) { /* ignore */ }
+}
+if (typeof window !== 'undefined') window.addEventListener('hashchange', stopActiveRec);
+
 function bodyRecite(body, state, save, n, ayahs, a, deps) {
+  stopActiveRec();
   const p = a.plan;
   const from = Math.max(1, Math.min(p.from, ayahs.length));
   const to = Math.max(from, Math.min(p.to, ayahs.length));
+  const range = ayahs.slice(from - 1, to);
   body.innerHTML = `
-    <div class="frame ac-rec">
-      <div class="ac-rectop"><span class="badge-ico">${icon('mic', 17)}</span>
-        <div class="t"><small>تلاوتك · سورة ${surahName(n)}</small><b>الآيات ${toAr(from)}–${toAr(to)}</b></div></div>
-      <div class="ac-qtext small">${ayahs.slice(from - 1, to).map((t) => bare(t)).join(' ')}</div>
-      <div class="ac-recrow">
-        <button class="btn solid" id="acRec">${icon('mic', 16)} ابدأ التسجيل</button>
-        <button class="btn" id="acListen">${icon('play', 16)} اسمع القارئ</button>
+    <div class="frame ac-ay"><div class="ac-atxt">${range.map((t, i) => `${bare(t)} <span class="ac-mark">${toAr(from + i)}</span>`).join(' ')}</div></div>
+
+    <div class="frame ac-stage">
+      <div class="ac-live" id="acLive" hidden><span class="ac-dot"></span><span>عم يسجّل</span></div>
+      <div class="ac-time" id="acTime">٠٠:٠٠</div>
+      <div class="ac-bars" id="acBars">${'<i></i>'.repeat(BAR_N)}</div>
+      <button class="ac-big" id="acBig">${icon('mic', 26)}<span>سجّل</span></button>
+      <div class="ac-note" id="acNote">التسجيل بلا حد — اضغط «انتهيت» وقت ما تخلص</div>
+    </div>
+
+    <div class="frame ac-rec" id="acAfter" hidden>
+      <div class="ac-rectop">
+        <span class="badge-ico">${icon('mic', 16)}</span>
+        <div class="t"><small>تسجيلك</small><b>سورة ${surahName(n)} · الآيات ${toAr(from)}–${toAr(to)}</b></div>
+        <span class="ac-dur" id="acDur">٠٠:٠٠</span>
       </div>
-      <div class="ac-rechint" id="acRecHint">سجّل بصوتك (حتى ٢٠ ثانية) وبعدها اسمع حالك أو خلّي المساعد يصحّح.</div>
-      <audio id="acAudio" controls class="ac-audio hidden"></audio>
-      <div class="ac-recrow">
-        <button class="btn" id="acCheck" disabled>صحّح بالذكاء الاصطناعي</button>
+      <div class="ac-player">
+        <button class="pp" id="acPlay">${icon('play', 14)}</button>
+        <div class="ac-mini" id="acMini">${'<i></i>'.repeat(PEAK_N)}</div>
+        <span class="ac-seek" id="acSeek">٠٠:٠٠ / ٠٠:٠٠</span>
+      </div>
+      <div class="ac-recrow ac-recrow2">
+        <button class="btn solid" id="acCheck" disabled>${icon('spark', 15)} صحّح بالذكاء الاصطناعي</button>
+        <button class="btn" id="acListen">${icon('speaker', 15)} استمع للقارئ</button>
       </div>
       <div id="acCheckOut"></div>
     </div>`;
   decorateFrames(body);
 
-  let lastWav = null;
-  let media = null;
-  const recBtn = $('#acRec', body);
-  const hint = $('#acRecHint', body);
-  const audioEl = $('#acAudio', body);
+  const big = $('#acBig', body);
+  const timeEl = $('#acTime', body);
+  const liveEl = $('#acLive', body);
+  const noteEl = $('#acNote', body);
+  const bars = $$('#acBars i', body);
+  const after = $('#acAfter', body);
+  const durEl = $('#acDur', body);
+  const playBtn = $('#acPlay', body);
+  const mini = $('#acMini', body);
+  const miniBars = $$('#acMini i', body);
+  const seekEl = $('#acSeek', body);
   const checkBtn = $('#acCheck', body);
+  const out = $('#acCheckOut', body);
+  const audio = new Audio();
+  let rec = null;
+  let last = null;
 
-  $('#acListen', body).addEventListener('click', () => playRange(n, from, to, body));
-
-  recBtn.addEventListener('click', async () => {
-    if (media) { stopRec(); return; }
-    try {
-      const wav = await recordWav();
-      lastWav = wav;
-      const url = URL.createObjectURL(wav.blob);
-      audioEl.src = url;
-      audioEl.classList.remove('hidden');
-      hint.textContent = `تم التسجيل · ${toAr(Math.round(wav.seconds))} ثانية — اسمع حالك أو صحّح.`;
-      checkBtn.disabled = false;
-    } catch (e) {
-      const n = String((e && e.name) || '');
-      hint.textContent = /NotAllowed|Permission/i.test(n) || /not allowed/i.test(String(e && e.message))
-        ? 'ما في إذن للمايكروفون — اسمح للتطبيق من إعدادات الجوال'
-        : /NotFound|Devices/i.test(n) || /device not found/i.test(String(e && e.message))
-          ? 'ما لقيت مايكروفون على الجهاز'
-          : 'تعذّر التسجيل — جرّب مرة ثانية';
-    }
+  const setBars = (vals) => bars.forEach((el, i) => {
+    el.style.transform = `scaleY(${Math.max(0.08, Math.min(1, vals[i] || 0)).toFixed(3)})`;
   });
 
-  function stopRec() { try { media.stop(); } catch (e) { /* ignore */ } media = null; }
+  $('#acListen', body).addEventListener('click', () => playRange(n, from, to, body));
+  big.addEventListener('click', () => { if (rec) stopRec(); else startRec(); });
+
+  async function startRec() {
+    if (rec) return;
+    noteEl.textContent = 'عم نجهّز المايك…';
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    } catch (e) { noteEl.textContent = micMsg(e); return; }
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    try { await ctx.resume(); } catch (e) { /* ignore */ }
+    const src = ctx.createMediaStreamSource(stream);
+    let node;
+    try {
+      const code = `class PCM extends AudioWorkletProcessor { process(inputs){ const ch=inputs[0][0]; if(ch) this.port.postMessage(ch.slice(0)); return true; } } registerProcessor('pcm', PCM);`;
+      const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+      await ctx.audioWorklet.addModule(url);
+      node = new AudioWorkletNode(ctx, 'pcm');
+      src.connect(node);
+    } catch (e) {
+      try { stream.getTracks().forEach((t) => t.stop()); } catch (_) { /* ignore */ }
+      try { await ctx.close(); } catch (_) { /* ignore */ }
+      noteEl.textContent = 'التسجيل مش مدعوم بهالجهاز';
+      return;
+    }
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    analyser.smoothingTimeConstant = 0.72;
+    src.connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const chunks = [];
+    node.port.onmessage = (e) => chunks.push(new Float32Array(e.data));
+    rec = { ctx, stream, src, node, analyser, data, chunks, started: Date.now(), raf: 0, auto: 0 };
+    ACTIVE_REC = rec;
+    liveEl.hidden = false;
+    big.classList.add('on');
+    big.innerHTML = `${icon('stop', 24)}<span>انتهيت</span>`;
+    noteEl.textContent = 'عم يسجّل — اضغط «انتهيت» وقت ما تخلص';
+    after.hidden = true;
+    timeEl.textContent = '٠٠:٠٠';
+    const loop = () => {
+      if (!rec) return;
+      rec.analyser.getByteFrequencyData(rec.data);
+      /* نعرض نطاق الكلام (٠–٤ ك.هز) مو كل الطيف، وإلا الأعمدة كلها بتضل نازلة */
+      const nyq = rec.ctx.sampleRate / 2;
+      const top = Math.max(BAR_N, Math.min(rec.data.length, Math.round((4000 / nyq) * rec.data.length)));
+      const step = Math.max(1, top / BAR_N);
+      const vals = [];
+      for (let i = 0; i < BAR_N; i++) {
+        let v = 0;
+        for (let k = Math.floor(i * step); k < Math.min(top, Math.ceil((i + 1) * step)); k++) v = Math.max(v, rec.data[k]);
+        vals.push(Math.min(1, (v / 190) * 0.94 + 0.06));
+      }
+      setBars(vals);
+      const t = fmtTime((Date.now() - rec.started) / 1000);
+      if (timeEl.textContent !== t) timeEl.textContent = t;
+      rec.raf = requestAnimationFrame(loop);
+    };
+    rec.raf = requestAnimationFrame(loop);
+    rec.auto = setTimeout(() => { if (rec) stopRec(); }, REC_SAFE_MS);
+  }
+
+  async function stopRec() {
+    const r = rec;
+    if (!r) return;
+    rec = null;
+    if (ACTIVE_REC === r) ACTIVE_REC = null;
+    cancelAnimationFrame(r.raf);
+    clearTimeout(r.auto);
+    try { r.src.disconnect(); } catch (e) { /* ignore */ }
+    try { r.stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
+    const seconds = (Date.now() - r.started) / 1000;
+    const rate = r.ctx.sampleRate;
+    try { await r.ctx.close(); } catch (e) { /* ignore */ }
+    setBars([]);
+    liveEl.hidden = true;
+    big.classList.remove('on');
+    big.innerHTML = `${icon('mic', 26)}<span>سجّل</span>`;
+    const total = r.chunks.reduce((s, c) => s + c.length, 0);
+    if (seconds < 1.2 || total < rate) { noteEl.textContent = 'التسجيل قصير كتير — جرّب مرة ثانية'; return; }
+    const flat = new Float32Array(total);
+    let off = 0;
+    for (const c of r.chunks) { flat.set(c, off); off += c.length; }
+    const dst = seconds > 100 ? 8000 : 16000;   /* تسجيلات طويلة: ٨ كيلو لتوفير الحجم */
+    const wav = encodeWav(flat, rate, dst);
+    const peaks = peaksOf(wav.pcm, PEAK_N);
+    last = { b64: wav.b64, seconds };
+    timeEl.textContent = fmtTime(seconds);
+    durEl.textContent = fmtTime(seconds);
+    after.hidden = false;
+    miniBars.forEach((el, i) => {
+      el.style.height = `${Math.max(3, Math.round(peaks[i] * 22))}px`;
+      el.classList.remove('on');
+    });
+    seekEl.textContent = `٠٠:٠٠ / ${fmtTime(seconds)}`;
+    try { audio.src = URL.createObjectURL(wav.blob); } catch (e) { /* ignore */ }
+    checkBtn.disabled = false;
+    noteEl.textContent = `تم التسجيل · ${toAr(Math.round(seconds))} ثانية — اسمع حالك أو صحّح.`;
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (!last) return;
+    if (audio.paused) audio.play().catch(() => { /* ignore */ });
+    else audio.pause();
+  });
+  audio.addEventListener('play', () => { playBtn.innerHTML = icon('pause', 14); });
+  audio.addEventListener('pause', () => { playBtn.innerHTML = icon('play', 14); });
+  audio.addEventListener('timeupdate', () => {
+    const d = audio.duration || (last && last.seconds) || 0;
+    const pos = audio.currentTime || 0;
+    seekEl.textContent = `${fmtTime(pos)} / ${fmtTime(d)}`;
+    const k = d ? Math.round((pos / d) * PEAK_N) : 0;
+    miniBars.forEach((el, i) => el.classList.toggle('on', i < k));
+  });
+  mini.addEventListener('click', (e) => {
+    if (!last) return;
+    const rect = mini.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (rect.right - e.clientX) / rect.width));
+    audio.currentTime = ratio * (audio.duration || last.seconds);
+  });
 
   checkBtn.addEventListener('click', async () => {
-    if (!lastWav) return;
+    if (!last) return;
     checkBtn.disabled = true;
-    const out = $('#acCheckOut', body);
     out.innerHTML = '<div class="ac-verdict">عم يسمع التسجيل ويقارن…</div>';
     try {
-      const text = ayahs.slice(from - 1, to).map(bare).join('\n');
+      const text = range.map(bare).join('\n');
       const r = await fetch(`${ENDPOINT}/recite`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ deviceId: a.device, text, mime: 'audio/wav', audio: lastWav.b64 }),
+        body: JSON.stringify({ deviceId: a.device, text, mime: 'audio/wav', audio: last.b64 }),
       });
       const d = await r.json().catch(() => null);
       if (d && d.ok) {
-        out.innerHTML = `<div class="ac-verdict"><b>${toAr(d.score)}٪</b> · ${d.note}
+        out.innerHTML = `<div class="ac-verdict"><b><span class="ac-score"><span>${toAr(d.score)}</span><span>٪</span></span></b> · ${d.note}
           ${(d.fixes || []).map((f) => `<div class="ac-fix">• ${f}</div>`).join('')}
           <small>باقي ${toAr(d.remaining)} تصحيح اليوم</small></div>`;
         if (!a.plan.reciteDone) { a.plan.reciteDone = true; addPoints(a, 20); touchDay(a); save(); }
@@ -575,63 +731,45 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
   });
 }
 
-/* تسجيل WAV عبر AudioWorklet (PCM 16k) */
-async function recordWav() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('الجهاز ما بيدعم التسجيل');
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
-  const ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const src = ctx.createMediaStreamSource(stream);
-  const chunks = [];
-  let workletOk = true;
-  try {
-    const code = `class PCM extends AudioWorkletProcessor { process(inputs){ const ch=inputs[0][0]; if(ch) this.port.postMessage(ch.slice(0)); return true; } } registerProcessor('pcm', PCM);`;
-    const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
-    await ctx.audioWorklet.addModule(url);
-    const node = new AudioWorkletNode(ctx, 'pcm');
-    node.port.onmessage = (e) => chunks.push(new Float32Array(e.data));
-    src.connect(node);
-  } catch (e) {
-    workletOk = false;
-    throw new Error('التسجيل مش مدعوم بهالجهاز');
-  }
-  const started = Date.now();
-  await new Promise((res) => setTimeout(res, MAX_AUDIO_MS));
-  try { src.disconnect(); } catch (e) { /* ignore */ }
-  stream.getTracks().forEach((t) => t.stop());
-  const rate = ctx.sampleRate;
-  await ctx.close();
-  const total = chunks.reduce((n, c) => n + c.length, 0);
-  const flat = new Float32Array(total);
-  let off = 0;
-  for (const c of chunks) { flat.set(c, off); off += c.length; }
-  const wav = encodeWav(flat, rate, 16000);
-  return { blob: wav.blob, b64: wav.b64, seconds: (Date.now() - started) / 1000 };
-}
-
+/* تحويل PCM إلى WAV 16-bit mono + حساب قمم الموجة للعرض */
 function encodeWav(samples, srcRate, dstRate) {
   const ratio = srcRate / dstRate;
-  const len = Math.floor(samples.length / ratio);
-  const out = new Int16Array(len);
+  const len = Math.max(1, Math.floor(samples.length / ratio));
+  const pcm = new Int16Array(len);
   for (let i = 0; i < len; i++) {
-    let s = 0, c = 0;
-    const start = Math.floor(i * ratio), end = Math.min(samples.length, Math.floor((i + 1) * ratio));
+    let s = 0;
+    let c = 0;
+    const start = Math.floor(i * ratio);
+    const end = Math.min(samples.length, Math.floor((i + 1) * ratio));
     for (let j = start; j < end; j++) { s += samples[j]; c++; }
     const v = c ? s / c : 0;
-    out[i] = Math.max(-1, Math.min(1, v)) * 0x7fff;
+    pcm[i] = Math.max(-1, Math.min(1, v)) * 0x7fff;
   }
-  const buf = new ArrayBuffer(44 + out.length * 2);
+  const buf = new ArrayBuffer(44 + pcm.length * 2);
   const v = new DataView(buf);
   const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-  w(0, 'RIFF'); v.setUint32(4, 36 + out.length * 2, true); w(8, 'WAVE');
+  w(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE');
   w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, dstRate, true); v.setUint32(28, dstRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-  w(36, 'data'); v.setUint32(40, out.length * 2, true);
-  new Int16Array(buf, 44).set(out);
+  w(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+  new Int16Array(buf, 44).set(pcm);
   const blob = new Blob([buf], { type: 'audio/wav' });
   const bytes = new Uint8Array(buf);
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return { blob, b64: btoa(bin) };
+  return { blob, b64: btoa(bin), pcm };
+}
+
+function peaksOf(pcm, count) {
+  const out = new Array(count).fill(0);
+  const step = Math.max(1, Math.floor(pcm.length / count));
+  for (let i = 0; i < count; i++) {
+    let m = 0;
+    for (let j = i * step; j < (i + 1) * step && j < pcm.length; j++) m = Math.max(m, Math.abs(pcm[j]));
+    out[i] = Math.min(1, m / 22000);
+  }
+  const top = Math.max(0.15, ...out);
+  return out.map((v) => Math.min(1, v / top));
 }
 
 /* ------------------------------------------------------------------ */

@@ -6,7 +6,7 @@ const MODEL = MODELS[0];
 const DAILY_LIMIT = 10;
 const GLOBAL_LIMIT = 500;
 const RECITE_LIMIT = 50;
-const MAX_AUDIO_B64 = 4000000;
+const MAX_AUDIO_B64 = 9000000;
 const MAX_MSG = 900;
 const MAX_TURNS = 12;
 
@@ -239,7 +239,7 @@ async function handleRecite(request, env) {
   const mime = String((body && body.mime) || 'audio/wav').slice(0, 40);
   if (deviceId.length < 6) return json({ ok: false, code: 'bad', message: 'جهاز غير معروف' }, 400);
   if (!text) return json({ ok: false, code: 'bad', message: 'ما وصل النص' }, 400);
-  if (audio.length < 1000 || audio.length > MAX_AUDIO_B64) return json({ ok: false, code: 'audio', message: 'التسجيل قصير أو طويل — سجّل بين ٣ و٢٠ ثانية' }, 400);
+  if (audio.length < 1000 || audio.length > MAX_AUDIO_B64) return json({ ok: false, code: 'audio', message: 'التسجيل قصير كتير أو أطول من اللازم — سجّل تلاوتك كاملة' }, 400);
   if (!/^audio\/(wav|mp4|mpeg|aac|ogg|flac)$/.test(mime)) return json({ ok: false, code: 'audio', message: 'صيغة التسجيل مش مدعومة' }, 400);
 
   const day = new Date().toISOString().slice(0, 10);

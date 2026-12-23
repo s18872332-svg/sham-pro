@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.60';
+export const BUILD = 'shampro-v1.6.61';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -213,6 +213,10 @@ export const ICONS = {
   bell2: S('<path d="M12 3.6a5.8 5.8 0 0 0-5.8 5.8v4.2L4.6 17.2h14.8l-1.6-3.6V9.4A5.8 5.8 0 0 0 12 3.6z"/><path d="M10 19.8a2.1 2.1 0 0 0 4 0"/>'),
   speaker: S('<path d="M4.6 9.4h3.1L12 6v12l-4.3-3.4H4.6z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.8a7.6 7.6 0 0 1 0 10.4"/>'),
   palette: S('<circle cx="12" cy="12" r="8.6"/><path d="M12 3.4a8.6 8.6 0 0 1 0 17.2z" fill="currentColor" stroke="none"/>'),
+  mic: S('<rect x="9.2" y="3.4" width="5.6" height="10" rx="2.8"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.8V21"/>'),
+  stop: S('<rect x="7" y="7" width="10" height="10" rx="2.6" fill="currentColor" stroke="none"/>'),
+  pause: S('<path d="M9 5.5v13M15 5.5v13" stroke-width="2.4"/>'),
+  wave: S('<path d="M3 12h2l2-5 3 10 3-13 3 16 2.5-8H21"/>'),
 };
 
 /* ---------- إشعار داخل التطبيق (بيطلع من نفس محرّك التذكير لما يكون التطبيق مفتوح) ---------- */

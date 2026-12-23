@@ -1027,6 +1027,38 @@ button.back {
 .ac-pill { font-size: 10px; padding: 4px 8px; border-radius: 8px; background: var(--tint-soft); color: var(--gold); border: 1px solid var(--line); }
 
 /* تلاوة */
+/* تلاوة — تصميم ١: أعمدة حيّة + زر دائري */
+.ac-ay { padding: 11px 13px; margin-bottom: 10px; }
+.ac-ay .ac-atxt { font-size: 16px; line-height: 1.95; }
+.ac-stage { padding: 15px 14px 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ac-live { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 700; color: #E8A9A9; }
+.ac-live[hidden] { display: none !important; }
+.ac-dot { width: 7px; height: 7px; border-radius: 50%; background: #E05B5B; box-shadow: 0 0 0 4px rgba(224, 91, 91, .14);
+  animation: acBlink 1.1s ease-in-out infinite; }
+@keyframes acBlink { 50% { opacity: .35 } }
+.ac-time { font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 25px; font-weight: 700; color: var(--ivory);
+  direction: ltr; unicode-bidi: bidi-override; font-feature-settings: 'tnum'; }
+.ac-bars { display: flex; align-items: center; justify-content: center; gap: 3px; height: 108px; width: 100%; }
+.ac-bars i { flex: 1 1 0; max-width: 7px; height: 100%; border-radius: 3px; transform-origin: center;
+  transform: scaleY(.08); background: linear-gradient(180deg, #F0DCAE, #D9C18B 55%, #B99B5F); }
+.ac-big { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; gap: 3px; border: 0;
+  background: var(--grad-gold); color: #102D28; font-family: inherit; font-weight: 800; font-size: 13.5px; line-height: 1;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .35), 0 0 0 9px rgba(217, 193, 139, .09); }
+.ac-big span { font-size: 12px; line-height: 1.15; text-align: center; max-width: 78px; }
+.ac-big.on { box-shadow: 0 12px 26px rgba(0, 0, 0, .4), 0 0 0 9px rgba(224, 91, 91, .15); }
+.ac-note { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.7; }
+.ac-rec[hidden] { display: none !important; }
+.ac-dur { font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 11.5px; font-weight: 700; color: var(--gold);
+  direction: ltr; unicode-bidi: bidi-override; }
+.ac-player { display: flex; align-items: center; gap: 9px; margin-top: 11px; padding: 8px 10px; border-radius: 12px;
+  background: var(--tint-soft); border: 1px solid var(--line-soft); }
+.ac-player .pp { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  border: 0; background: var(--grad-gold); color: #102D28; }
+.ac-mini { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 2px; height: 26px; overflow: hidden; }
+.ac-mini i { flex: 1 1 0; min-width: 1px; height: 4px; border-radius: 2px; background: rgba(217, 193, 139, .35); }
+.ac-mini i.on { background: var(--gold); }
+.ac-seek { flex: 0 0 auto; width: 82px; text-align: center; white-space: nowrap; font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 9px; color: var(--muted);
+  direction: ltr; unicode-bidi: bidi-override; }
 .ac-rec { padding: 13px 14px; }
 .ac-rectop { display: flex; align-items: center; gap: 9px; }
 .ac-rectop .t { flex: 1; }
@@ -1034,10 +1066,13 @@ button.back {
 .ac-rectop .t b { font-size: 12.5px; color: var(--ivory); font-weight: 700; }
 .ac-recrow { display: flex; gap: 8px; margin-top: 11px; }
 .ac-recrow .btn { flex: 1; font-size: 11.5px; }
+.ac-recrow2 { display: grid; grid-template-columns: 1.4fr 1fr; }
+.ac-recrow2 .btn { font-size: 11px; white-space: nowrap; }
 .ac-rechint { font-size: 10.5px; color: var(--muted); margin-top: 9px; line-height: 1.7; }
 .ac-audio { width: 100%; margin-top: 10px; }
 .ac-verdict { margin-top: 10px; font-size: 11.5px; color: var(--ivory); line-height: 1.8; }
 .ac-verdict b { color: var(--gold); font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; }
+.ac-score { display: inline-flex; flex-direction: row; direction: ltr; unicode-bidi: bidi-override; align-items: baseline; gap: 1px; }
 .ac-verdict.bad { color: #F3C0C0; }
 .ac-verdict small { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
 .ac-fix { font-size: 11px; color: var(--muted); }
