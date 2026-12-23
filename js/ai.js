@@ -118,6 +118,9 @@ function bindActions(root, state, save, deps) {
       const act = last && last.actions[i];
       if (!act) return;
       Reminders.addItem(state, save, { title: act.title, time: act.time, before: act.before });
+      /* نفس مسار صفحة التذكيرات: الحفظ + الدفع للجافا حتى ينضبط المنبّه */
+      if (typeof save === 'function') save();
+      Reminders.push(state);
       if (deps && deps.reschedule) deps.reschedule();
       toast(`انضاف تذكير ${toAr(act.time)}`);
       el.disabled = true;
