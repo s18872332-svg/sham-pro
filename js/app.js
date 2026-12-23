@@ -807,7 +807,8 @@ function keepRows() {
 
 /* كل بند بيفتح شاشته بالضبط — وإذا الدالة الأصلية مش موجودة منرجع لشاشة إعدادات التطبيق */
 const KEEP_SCREENS = {
-  notif: ['openNotificationSettings', 'requestNotifPermission', 'openSettings'],
+  /* بند الإشعارات: شاشة إشعارات التطبيق بس — بلا طلب إذن صامت وبلا بديل غلط */
+  notif: ['openNotificationSettings'],
   exact: ['openExactAlarmSettings', 'openSettings'],
   battery: ['openBatterySettings', 'requestIgnoreBatteryOptimizations', 'openSettings'],
   autostart: ['openAutostartSettings', 'openSettings'],
@@ -828,7 +829,11 @@ function hasMethod(name) {
   return bridges().some((S) => { try { return typeof S[name] === 'function'; } catch (e) { return false; } });
 }
 
+let keepScrollY = 0;
+
 function renderKeepAdhan() {
+  /* منحفظ مكان السكرول بس إذا نحن أصلاً على هالشاشة (مش لما نجيها من «المزيد») */
+  try { keepScrollY = location.hash.includes('keep-adhan') ? Math.max(0, Math.round(window.scrollY || document.documentElement.scrollTop || 0)) : 0; } catch (e) { keepScrollY = 0; }
   syncNotifEnabled();
   const app = inApp();
   const supported = nativeCall('autostartSupported');
@@ -873,15 +878,21 @@ function renderKeepAdhan() {
     </div>`;
 
   decorateFrames(view());
+  if (keepScrollY) { window.scrollTo(0, keepScrollY); }
 
   const goKeep = (id) => {
     if (!id) return;
     const it = keepRows().find((x) => x.id === id);
     if (!it) return;
     const ok = openKeepScreen(id);
-    if (ok && it.manual) KEEP_TOUCHED[it.id] = true;
-    if (!ok) toast('ما قدرنا نفتح الشاشة — افتحها يدويًا من إعدادات النظام');
-    setTimeout(() => renderKeepAdhan(), 500);
+    if (!ok) {
+      /* ما فتحت الشاشة: ما منتحرّك من مكاننا ولا منعيد الرسم */
+      toast('ما قدرنا نفتح شاشة الإعدادات — افتحها من إعدادات النظام', 3200);
+      return;
+    }
+    if (it.manual) KEEP_TOUCHED[it.id] = true;
+    /* تحديث الحالة بعد الرجوع — بلا ما نضيّع مكان السكرول */
+    setTimeout(() => refreshSettingsStatus(), 600);
   };
   $$('.guide-btn', view()).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); goKeep(b.dataset.act); }));
   $$('.guide-row', view()).forEach((r) => r.addEventListener('click', () => goKeep(r.dataset.open)));
@@ -1602,7 +1613,24 @@ async function route() {
   }
   decorateFrames(view());
   window.scrollTo(0, 0);
+  /* الباني بيقدر يعرف الشاشة الحالية ويرجّعها بالضبط بعد الإعدادات */
+  try {
+    window.__shamRoute = location.hash || '#/';
+    document.dispatchEvent(new CustomEvent('shampro:route', { detail: { hash: window.__shamRoute } }));
+  } catch (e) { /* ignore */ }
 }
+
+/* للجسر الأصلي: الشاشة الحالية، والرجوع لشاشة محددة */
+window.shamproRoute = () => (location.hash || '#/');
+window.shamproRestore = (h) => {
+  try {
+    const want = String(h || '').trim();
+    if (!want) return false;
+    if (location.hash === want) { route(); return true; }
+    location.hash = want;
+    return true;
+  } catch (e) { return false; }
+};
 
 /* ------------------------------------------------------------------ */
 /* boot                                                               */
