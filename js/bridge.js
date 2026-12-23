@@ -1,5 +1,6 @@
 /* SHAM PRO — native bridge for the Android app (FCM token + reminder settings) */
 import * as Prayer from './prayer.js';
+import { ADHAN_VOICE_IDS, ADHAN_DEFAULT_VOICE } from './util.js';
 
 /* بالترتيب الزمني، والشروق معها: البطاقة الموسّعة تعرض الستة، فلا يحسبها التطبيق من عنده */
 const PRAYERS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -25,6 +26,18 @@ function prayerRow(t, k) {
   };
 }
 
+/* النغمة الاحتياطية العامة: من atTone.fajr (أو preTone.fajr)، وإلا الصوت المحفوظ، وإلا الافتراضي */
+function fallbackAdhan(state) {
+  const a = (state && state.alerts) || {};
+  const pick = (a.atTone && a.atTone.fajr) || (a.preTone && a.preTone.fajr) || '';
+  const [v, l] = String(pick).split(':');
+  const voice = ADHAN_VOICE_IDS.includes(v)
+    ? v
+    : (ADHAN_VOICE_IDS.includes(state && state.adhan && state.adhan.voice) ? state.adhan.voice : ADHAN_DEFAULT_VOICE);
+  const length = (l === 'short' || l === 'full') ? l : (state && state.adhan && state.adhan.length === 'short' ? 'short' : 'full');
+  return { voice, length };
+}
+
 export function initBridge(state, save, timesFor) {
   const readSettings = () => {
     const now = new Date();
@@ -44,7 +57,8 @@ export function initBridge(state, save, timesFor) {
         wird: state.notifications.wird !== false,
         organizer: state.notifications.organizer !== false,
       },
-      adhan: { voice: state.adhan.voice, length: state.adhan.length },
+      /* نغمة وقت الصلاة الفعلية هي atTone[fajr]؛ adhan احتياط عام بس */
+      adhan: fallbackAdhan(state),
       today: PRAYERS.map((k) => prayerRow(t, k)),
       /* غدًا كاملًا وبنفس الشكل، حتى تُبنى تنبيهات الغد من نفس المصدر (جدول ديانت للمدن التركية) */
       tomorrow: PRAYERS.map((k) => prayerRow(t2, k)),

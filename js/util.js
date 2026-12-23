@@ -70,6 +70,16 @@ export const todayKey = (d = new Date()) =>
 /* ---------- storage ---------- */
 const KEY = 'shampro.v1';
 
+/* معرّفات أصوات الأذان المسموحة — نفس أسماء ملفات res/raw بالتطبيق: adhan_<id>_<full|short>.mp3
+   أي معرّف قديم (makkah/madinah/aqsa) ما إله ملف، فبينزل للافتراضي */
+export const ADHAN_VOICE_IDS = ['ramadan_sed', 'bukhari', 'qazzaz', 'qatami', 'ismail', 'abdulbasit', 'alafasy', 'amadi'];
+export const ADHAN_DEFAULT_VOICE = 'ramadan_sed';
+const adhanLen = (l) => (l === 'short' ? 'short' : 'full');
+const toneParts = (t) => {
+  const [v, l] = String(t || '').split(':');
+  return { voice: ADHAN_VOICE_IDS.includes(v) ? v : ADHAN_DEFAULT_VOICE, len: adhanLen(l) };
+};
+
 export const DEFAULTS = {
   location: { lat: 38.7312, lng: 35.4787, city: 'قيصري', country: 'تركيا', source: 'default' },
   method: 'Diyanet',
@@ -121,6 +131,23 @@ export function loadState() {
   const t = todayKey();
   if (s.adhkar.date !== t) { s.adhkar = { date: t, done: {} }; }
   if (s.goals.date !== t) { s.goals = { date: t, prayers: {}, tasbih: 0, quran: false }; }
+
+  /* تصليح صوت الأذان: أي معرّف مش من الثمانية (makkah/madinah/aqsa أو غلط) بيرجع لصوت إله ملف فعلي */
+  let fixAdhan = false;
+  if (!s.adhan || typeof s.adhan !== 'object') { s.adhan = { voice: ADHAN_DEFAULT_VOICE, length: 'full' }; fixAdhan = true; }
+  if (!ADHAN_VOICE_IDS.includes(s.adhan.voice)) { s.adhan.voice = ADHAN_DEFAULT_VOICE; fixAdhan = true; }
+  if (s.adhan.length !== 'short' && s.adhan.length !== 'full') { s.adhan.length = 'full'; fixAdhan = true; }
+  /* نغمات الصلوات كمان: صيغة voice:full|short، وأي معرّف قديم بينبدل */
+  const fixTones = (obj) => {
+    if (!obj || typeof obj !== 'object') return;
+    for (const k of Object.keys(obj)) {
+      const p = toneParts(obj[k]);
+      const clean = `${p.voice}:${p.len}`;
+      if (clean !== obj[k]) { obj[k] = clean; fixAdhan = true; }
+    }
+  };
+  if (s.alerts && typeof s.alerts === 'object') { fixTones(s.alerts.atTone); fixTones(s.alerts.preTone); }
+  if (fixAdhan) saveState(s);
   return s;
 }
 

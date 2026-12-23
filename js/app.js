@@ -457,7 +457,14 @@ const adhanSrc = (id, len) => `assets/audio/adhan-${voiceOf(id).file}-${len === 
 /* التسمية اللي بتظهر تحت «صوت الأذان»: اسم المؤذن للكامل، و«أذان قصير» للقصير */
 /* القصّار مرقّمة: «أذان قصير ١» … «أذان قصير ٨» بترتيب الأصوات */
 const shortLabelFor = (id) => SHORT_LABEL + ' ' + toAr(ADHAN_VOICES.findIndex((v) => v.id === id) + 1);
-const adhanLabel = () => (state.adhan.length === 'short' ? shortLabelFor(state.adhan.voice) : voiceOf(state.adhan.voice).name);
+/* الاسم المعروض = النغمة اللي فعلاً بتشتغل بوقت الصلاة، مش الصوت العام القديم */
+const adhanLabel = () => {
+  const at = ALERT_PRAYERS.map(([k]) => toneOf('at', k));
+  const same = at.every((t) => t === at[0]);
+  if (!same) return 'نغمات مختلفة لكل صلاة';
+  const [v, l] = at[0].split(':');
+  return l === 'short' ? shortLabelFor(v) : voiceOf(v).name;
+};
 let adhanPreview = null;
 /* الوضع الصامت وعدم الإزعاج: نقرأ الحالة من التطبيق، ولا نشغّل صوت من داخل الصفحة إذا كان الجوال صامتًا */
 const quietState = () => {
@@ -511,9 +518,17 @@ const alertOn = (grp, key) => {
   const v = a[grp][key];
   return v === undefined ? grp === 'at' : !!v;
 };
+/* نغمة صالحة دايماً: معرّف موجود بالقائمة + full|short — وإلا بيرجع للصوت العام */
+const normTone = (t) => {
+  const [v, l] = String(t || '').split(':');
+  const voice = ADHAN_VOICES.some((x) => x.id === v)
+    ? v
+    : (ADHAN_VOICES.some((x) => x.id === state.adhan.voice) ? state.adhan.voice : ADHAN_VOICES[0].id);
+  return `${voice}:${l === 'short' ? 'short' : 'full'}`;
+};
 const toneOf = (grp, key) => {
   const a = alertsState();
-  return a[grp + 'Tone'][key] || `${state.adhan.voice || ADHAN_VOICES[0].id}:${state.adhan.length === 'short' ? 'short' : 'full'}`;
+  return normTone(a[grp + 'Tone'][key] || `${state.adhan.voice}:${state.adhan.length === 'short' ? 'short' : 'full'}`);
 };
 const toneLabel = (t) => (String(t).endsWith(':short') ? shortLabelFor(String(t).split(':')[0]) : voiceOf(String(t).split(':')[0]).name);
 /* آخر نتيجة لاختبار الأذان — بنخزّنها بالجهاز حتى تضل ظاهرة لو رجع للصفحة */
