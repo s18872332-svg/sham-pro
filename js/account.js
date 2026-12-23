@@ -5,6 +5,13 @@
 import { $, toAr, icon, openSheet, closeSheet, toast } from './util.js';
 
 const ENDPOINT = 'https://sham-sync.sweets-subhi.workers.dev';
+
+const G_LOGO = '<svg class="gmark" viewBox="0 0 48 48" aria-hidden="true" width="18" height="18">'
+  + '<path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.1 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.4 17.6 9.5 24 9.5z"/>'
+  + '<path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5z"/>'
+  + '<path fill="#FBBC05" d="M10.4 28.7A14.6 14.6 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8z"/>'
+  + '<path fill="#34A853" d="M24 48c6.1 0 11.3-2 15.5-5.9l-7.6-5.9c-2 1.4-4.7 2.4-7.9 2.4-6.4 0-11.7-3.9-13.6-9.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+
 const ITER = 150000;
 const NEVER = ['account', 'device', 'fired'];   /* جهازية أو خاصة بالجلسة */
 
@@ -151,7 +158,8 @@ const MSG = {
   net: 'ما في اتصال بالإنترنت — جرّب لما يرجع الشبك',
   auth: 'الجلسة انتهت — سجّل دخول من جديد',
   google_off: 'تسجيل Google مش مفعّل بعد',
-  google_token: 'تسجيل Google ما نجح — جرّب مرة ثانية',
+  google_token: 'تسجيل Google ما نجح — جرّب مرة ثانية أو سجّل بالإيميل',
+  google_cancel: 'ألغيت تسجيل Google — سجّل بالإيميل إذا بدك',
   bad_json: 'صار خطأ غير متوقع — جرّب مرة ثانية',
 };
 
@@ -180,14 +188,23 @@ export async function logout(state) {
 }
 
 /* ---------- Google (بيتفعّل لما يوصل توكن من النيتف) ---------- */
-export const hasGoogle = () => !!(window.ShamGoogle && typeof window.ShamGoogle.signIn === 'function');
+/* الجسر الأصلي (إس راء): window.ShamGoogle.signIn() — وبعدها إما
+   window.__shamGoogleToken(idToken) عند النجاح، أو window.__shamGoogleError('cancel') عند الإلغاء.
+   وبيقبل كمان نسخة بترجّع Promise<string> بالتوكن. */
+export const hasGoogle = () => !!(window.ShamGoogle && (typeof window.ShamGoogle.signIn === 'function' || typeof window.ShamGoogle.requestToken === 'function'));
 
 function googleToken() {
   return new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('timeout')), 120000);
-    window.__shamGoogleToken = (tok) => { clearTimeout(t); resolve(tok); };
-    window.__shamGoogleError = (m) => { clearTimeout(t); reject(new Error(m || 'fail')); };
-    try { window.ShamGoogle.signIn(); } catch (e) { clearTimeout(t); reject(e); }
+    let done = false;
+    const t = setTimeout(() => { if (!done) { done = true; reject(new Error('timeout')); } }, 120000);
+    const fin = (fn, v) => { if (done) return; done = true; clearTimeout(t); fn(v); };
+    window.__shamGoogleToken = (tok) => fin(resolve, tok);
+    window.__shamGoogleError = (m) => fin(reject, new Error(m || 'fail'));
+    try {
+      const api = window.ShamGoogle;
+      const r = (typeof api.signIn === 'function' ? api.signIn() : api.requestToken());
+      if (r && typeof r.then === 'function') r.then((tok) => fin(resolve, tok)).catch((e) => fin(reject, e));
+    } catch (e) { fin(reject, e); }
   });
 }
 
@@ -197,7 +214,10 @@ export async function googleAuth(state) {
     const r = await api('/google', { idToken });
     if (r.data && r.data.ok) return { ok: true, data: r.data };
     return { ok: false, code: (r.data && r.data.code) || 'google_token' };
-  } catch (e) { return { ok: false, code: 'google_token' }; }
+  } catch (e) {
+    const m = String((e && e.message) || '');
+    return { ok: false, code: /cancel|canceled|cancelled|12501/i.test(m) ? 'google_cancel' : 'google_token' };
+  }
 }
 
 /* ---------- تطبيق نتيجة الدخول ---------- */
@@ -280,7 +300,7 @@ function openForm(state, save, rerender, mode) {
   const g = hasGoogle();
   const body = `
     <div class="acct-lead">بياناتك بتنتقل معك: الورد، الحفظ، الملاحظات، التذكيرات والإحصائيات.</div>
-    ${g ? `<button class="gbtn" id="acctGoogle"><span class="gmark-slot"></span> المتابعة بحساب Google</button><div class="or">أو بالبريد</div>` : ''}
+    ${g ? `<button class="gbtn" id="acctGoogle">${G_LOGO} <span>المتابعة بحساب Google</span></button><div class="or">أو بالبريد</div>` : ''}
     <label class="acct-field"><input id="acctMail" type="email" inputmode="email" dir="ltr" autocomplete="email" placeholder="البريد الإلكتروني"></label>
     <label class="acct-field"><input id="acctPw" type="password" dir="ltr" autocomplete="current-password" placeholder="كلمة السر"></label>
     <div class="acct-err" id="acctErr" hidden></div>

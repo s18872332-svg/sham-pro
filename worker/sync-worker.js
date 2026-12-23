@@ -87,6 +87,14 @@ async function googleKeys() {
 }
 
 async function verifyGoogle(idToken, clientId) {
+  try {
+    return await verifyGoogleInner(idToken, clientId);
+  } catch (e) {
+    return null;
+  }
+}
+
+async function verifyGoogleInner(idToken, clientId) {
   const parts = String(idToken || '').split('.');
   if (parts.length !== 3) return null;
   const head = JSON.parse(new TextDecoder().decode(b64u(parts[0])));
