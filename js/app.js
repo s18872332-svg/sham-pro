@@ -880,7 +880,6 @@ function renderMore() {
       <a class="row" href="#/occasions" id="occRow"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>المناسبات الإسلامية</b><small>${Occasions.nextLine(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/studio"><span class="ico badge">${icon('card', 17)}</span><span class="txt"><b>استوديو البطاقات</b><small>قوالب جاهزة — بخطّك ولونك</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/ramadan"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>وضع رمضان</b><small>${Ramadan.isRamadan() ? 'مفعّل — اليوم ' + toAr(Fasting.hijri().d) + ' من رمضان' : 'العدّاد والخطة والاستعداد'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/organizer"><span class="ico badge">${icon('bookmarks', 17)}</span><span class="txt"><b>المنظم</b><small>${state.organizer.items.length ? toAr(state.organizer.items.filter((i) => !i.done).length) + ' عنصر قادم' : 'ملاحظات ومواعيد وتذكيرات'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="goalsRow"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
       <a class="row" href="#/academy"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>أكاديمية القرآن</b><small>${(() => { try { const ac = state.academy || {}; const pts = ac.points || 0; const st = ac.streak || 0; return pts ? 'حفظ وتلاوة · ' + toAr(pts) + ' نقطة · سلسلة ' + toAr(st) : 'حفظ متدرّج · تلاوة · شهادة'; } catch (e) { return 'حفظ متدرّج · تلاوة · شهادة'; } })()}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/ai"><span class="ico badge">${icon('spark', 17)}</span><span class="txt"><b>الذكاء الاصطناعي</b><small>${aiRowText()}</small></span><span class="val">${icon('chevron', 18)}</span></a>
@@ -1461,9 +1460,6 @@ async function route() {
       if (param === 'wird') Wird.render(view(), state, save, { nameOf: Quran.nameOf });
       else if (param) Quran.renderReader(view(), +param, state, save);
       else Quran.renderList(view(), state, save);
-    } else if (section === 'organizer') {
-      setTab('more');
-      Organizer.render(view(), state, save);
     } else if (section === 'notifications') {
       setTab('more');
       renderNotifications();
