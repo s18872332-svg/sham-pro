@@ -107,12 +107,6 @@ export function renderSection(root, state, save) {
         <span class="sp-badge">العب الآن</span>
       </div>
 
-      <div class="sp-row locked">
-        <span class="sp-ico">${icon('crescent', 20)}</span>
-        <span class="sp-rt"><b>لعبة جديدة قريبًا</b><small>نشتغل عليها</small></span>
-        <span class="sp-badge">🔒</span>
-      </div>
-
       <div class="sp-stats">
         <div><b>${toAr(s.best)}</b><small>أعلى نتيجة</small></div>
         <div><b>${toAr(s.bestLevel)}</b><small>أعلى مرحلة</small></div>

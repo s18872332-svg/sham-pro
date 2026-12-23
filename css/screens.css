@@ -684,7 +684,6 @@ button.back {
   border-radius: 22px; background: rgba(217,193,139,.09); border: 1px solid rgba(217,193,139,.3);
   cursor: pointer;
 }
-.sp-row.locked { opacity: .55; cursor: default; border-style: dashed; }
 .sp-ico { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at 40% 30%, #FFE6AE, #0C241F); color: #20160B; flex: none; }
 .sp-ico svg { color: #2A1B0B; }
