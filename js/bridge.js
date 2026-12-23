@@ -44,6 +44,7 @@ export function initBridge(state, save, timesFor) {
         wird: state.notifications.wird !== false,
         organizer: state.notifications.organizer !== false,
       },
+      adhan: { voice: state.adhan.voice, length: state.adhan.length },
       today: PRAYERS.map((k) => prayerRow(t, k)),
       /* غدًا كاملًا وبنفس الشكل، حتى تُبنى تنبيهات الغد من نفس المصدر (جدول ديانت للمدن التركية) */
       tomorrow: PRAYERS.map((k) => prayerRow(t2, k)),

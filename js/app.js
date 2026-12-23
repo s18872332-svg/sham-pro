@@ -478,6 +478,14 @@ const playPreview = (src, force) => {
     toast(quietState() === 'dnd' ? 'الجهاز في وضع عدم الإزعاج — اضغط مرة ثانية للتشغيل' : 'الجهاز صامت — اضغط مرة ثانية للتشغيل', 3400);
     return;
   }
+  /* داخل التطبيق: الأصوات بـres/raw وملفات assets/audio مش موجودة بالحزمة —
+     فالمعاينة بتمرق على الجسر الأصلي بنفس مسار الأذان الحقيقي */
+  const mm = /adhan-(.+)-(full|short)\.mp3$/.exec(src || '');
+  if (mm && hasMethod('testAdhan')) {
+    const vv = ADHAN_VOICES.find((v) => v.file === mm[1]);
+    nativeCall('testAdhan', vv ? vv.id : mm[1], mm[2]);
+    return;
+  }
   try {
     const a = new Audio(src);
     a.volume = 0.9;
@@ -523,7 +531,16 @@ const pullAlerts = () => {
 const pushAlerts = () => {
   try {
     if (window.ShamNative && typeof window.ShamNative.setPrayerAlerts === 'function') {
-      window.ShamNative.setPrayerAlerts(JSON.stringify(alertsState()));
+      const a = alertsState();
+      /* بنبعت نغمة محسومة لكل صلاة (وإلا التطبيق بيستعمل نغمته الافتراضية) */
+      const out = { preMinutes: a.preMinutes, pre: {}, at: {}, preTone: {}, atTone: {} };
+      ALERT_PRAYERS.forEach(([k]) => {
+        out.pre[k] = alertOn('pre', k);
+        out.at[k] = alertOn('at', k);
+        out.preTone[k] = toneOf('pre', k);
+        out.atTone[k] = toneOf('at', k);
+      });
+      window.ShamNative.setPrayerAlerts(JSON.stringify(out));
     }
   } catch (e) { /* bridge optional */ }
 };
@@ -544,6 +561,8 @@ function renderAlerts() {
       <div><h1>تنبيهات الصلاة</h1><div class="sub">تنبيه قبل كل وقت، وتنبيه عنده</div></div>
     </div>
     <div class="page stack">
+      <button class="btn solid" id="tryAdhan" style="width:100%">${icon('bellSound', 18)} جرّب الأذان الآن</button>
+      <div class="small muted" style="text-align:center;margin:-2px 0 6px">بيمرق من نفس مسار التنبيه الحقيقي — جرّبه والتطبيق مسكّر كمان</div>
       <div class="frame">
         <div class="alert-head">
           <b>تنبيهات ما قبل الأوقات</b>
@@ -559,6 +578,15 @@ function renderAlerts() {
     </div>`;
 
   decorateFrames(view());
+
+  const tryBtn = $('#tryAdhan');
+  if (tryBtn) tryBtn.addEventListener('click', () => {
+    if (!hasMethod('testAdhan')) { toast('جرّب الأذان متاح جوّا التطبيق'); return; }
+    const v = state.adhan.voice || ADHAN_VOICES[0].id;
+    const len = state.adhan.length === 'short' ? 'short' : 'full';
+    nativeCall('testAdhan', v, len);
+    toast('طلع الأذان — سكّر التطبيق وشوف إذا كمّل');
+  });
 
   $$('.alert-sw', view()).forEach((el) => el.addEventListener('click', () => {
     const [grp, key] = el.dataset.sw.split(':');
@@ -1038,6 +1066,15 @@ function syncNotifEnabled() {
   }
 }
 
+/* حالة قناة التذكيرات كما يبلّغها التطبيق: ps.channel === false يعني القناة مسكّرة/مسكّتة */
+function channelOff() {
+  const ps = permissionState();
+  if (!ps) return false;
+  if (typeof ps.channel === 'boolean') return ps.channel === false;
+  if (typeof ps.channelSound === 'boolean') return ps.channelSound === false;
+  return false;
+}
+
 function notifState() {
   if (inApp()) {
     const ps = permissionState();
@@ -1083,6 +1120,8 @@ function renderNotifications() {
           <small>${st.sub}</small>
         </div>
       </div>
+      ${channelOff() ? `<div class="frame notif-state off" style="margin-top:8px"><span class="dot"></span><div><b>قناة التذكيرات مسكّرة</b><small>الإشعار بيوصل بلا صوت — افتحها من إعدادات النظام</small></div></div>` : ''}
+      ${inApp() ? `<button class="btn" id="openSysNotif" style="width:100%;margin:12px 0 4px">${icon('bell', 18)} إعدادات إشعارات النظام</button>` : ''}
 
       ${st.key === 'off' && !inApp() ? `<button class="btn" id="enableBrowser" style="width:100%;margin:12px 0 4px">${icon('bell', 18)} تفعيل في المتصفح</button>` : ''}
       ${st.key === 'browser' ? `<button class="btn" id="disableBrowser" style="width:100%;margin:12px 0 4px">إيقاف تنبيهات المتصفح</button>` : ''}
@@ -1104,6 +1143,9 @@ function renderNotifications() {
     </div>`;
 
   decorateFrames(view());
+
+  const sysBtn = $('#openSysNotif');
+  if (sysBtn) sysBtn.addEventListener('click', () => { if (!nativeCall('openNotifSettings')) toast('افتحها من إعدادات النظام'); });
 
   const enableBtn = $('#enableBrowser');
   if (enableBtn) enableBtn.addEventListener('click', async () => {
