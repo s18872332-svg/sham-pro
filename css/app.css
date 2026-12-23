@@ -510,6 +510,25 @@ svg { display: block; }
 .tabbar a svg { opacity: .75; }
 .tabbar a.on { color: var(--gold); }
 .tabbar a.on svg { opacity: 1; filter: drop-shadow(0 0 10px rgba(217, 193, 139, .35)); }
+
+/* أول تشغيل — شريط سفلي ثابت فوق التبويبات بزرّين ظاهرين دايماً */
+.first-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  width: 100%;
+  max-width: 480px;
+  z-index: 41;
+  display: flex;
+  gap: 9px;
+  padding: 10px 16px 12px;
+  background: linear-gradient(180deg, rgba(9, 30, 26, .92), rgba(9, 30, 26, .99));
+  border-top: 1px solid var(--line-soft);
+  backdrop-filter: blur(12px);
+}
+.first-bar .btn { flex: 1; }
+.first-bar-spacer { height: calc(var(--tabbar-h) + 92px); }
 .tabbar a.on::after {
   content: '';
   position: absolute;

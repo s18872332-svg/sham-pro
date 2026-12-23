@@ -830,16 +830,18 @@ function renderKeepAdhan() {
         <div class="small" style="line-height:1.9">الأذان يطلع من جوالك نفسه، وبعض الجوالات توقف التطبيقات بالخلفية — فعّل الخمسة وخلّص.</div>
       </div>
       ${keepRows().map((it, i) => rowHtml(it, i)).join('')}
-      ${app && !firstAdhanDone() ? `<div class="frame" style="padding:14px 15px;margin-top:14px">
-        <div class="small" style="line-height:1.9;margin-bottom:10px">فعّل البنود فوق عشان يوصلك الأذان حتى والتطبيق مسكّر. بتقدر تتخطى هالخطوة وترجع إلها وقت ما بدك من «المزيد».</div>
-        <button class="btn solid" id="firstDone" style="width:100%">تم</button>
-        <button class="btn" id="firstSkip" style="width:100%;margin-top:8px">بعدين</button>
-      </div>` : ''}
+      ${app && !firstAdhanDone() ? `<div class="first-bar-spacer"></div>` : ''}
       ${app ? '' : `<div class="center small muted" style="margin-top:16px">هالإعدادات تنفتح من تطبيق أندرويد على جوالك.</div>`}
       <div class="center small muted" style="margin-top:14px">بعد ما ترجع من أي شاشة، الحالة بتتحدّث لحالها.</div>
     </div>`;
 
   decorateFrames(view());
+  if (app && !firstAdhanDone()) {
+    const bar = document.createElement('div');
+    bar.className = 'first-bar';
+    bar.innerHTML = `<button class="btn" id="firstSkip">بعدين</button><button class="btn solid" id="firstDone">تم</button>`;
+    view().appendChild(bar);
+  }
   if (keepScrollY) { window.scrollTo(0, keepScrollY); }
 
   const goKeep = (id) => {
