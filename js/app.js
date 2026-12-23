@@ -1388,8 +1388,8 @@ function systemReminders() {
     const t = timesFor(new Date());
     if (t.fajr != null) out.push({ title: 'أذكار الصباح', sub: `بعد الفجر ٤٥ د · ${fmtClock(t.fajr)}`, ico: 'sunrise', href: '#/adhkar/morning' });
   } catch (e) { /* بلا مواقيت */ }
-  out.push({ title: 'أذكار المساء', sub: 'كل يوم · ٩:٠٠ م', ico: 'sunset', href: '#/adhkar/evening' });
-  out.push({ title: 'ورد القرآن', sub: 'كل يوم · ٩:٠٠ م', ico: 'book', href: '#/quran/wird' });
+  out.push({ title: 'أذكار المساء', sub: `كل يوم · ${fmtClock(21)}`, ico: 'sunset', href: '#/adhkar/evening' });
+  out.push({ title: 'ورد القرآن', sub: `كل يوم · ${fmtClock(21)}`, ico: 'book', href: '#/quran/wird' });
   const a = alertsState();
   if (a && a.preMinutes) out.push({ title: 'تنبيه قبل كل صلاة', sub: `قبل ${toAr(a.preMinutes)} دقيقة من كل وقت`, ico: 'bell', href: '#/alerts' });
   try {

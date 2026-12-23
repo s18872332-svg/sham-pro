@@ -853,6 +853,14 @@ button.back {
 .rm-note { font-size: 11px; color: var(--muted); line-height: 1.8; margin: 8px 2px 0; }
 .rm-note.rm-warn { color: var(--gold); }
 .rm-perm { margin-top: 8px; width: 100%; }
+.rm-time-row { display: flex; align-items: center; gap: 8px; }
+.rm-time-row .rm-sel {
+  flex: 1; appearance: none; -webkit-appearance: none;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+  border-radius: 14px; color: var(--gold, #e8c47a); font-family: 'IBM Plex Sans Arabic', sans-serif;
+  font-size: 22px; font-weight: 600; text-align: center; padding: 12px 6px; direction: ltr;
+}
+.rm-time-row .rm-colon { font-size: 20px; color: var(--muted); font-weight: 700; }
 .rm-before button { padding: 8px 0; font-size: 11.5px; }
 .rm-before button.on { background: var(--grad-gold); color: #102D28; font-weight: 700; }
 .rm-days { display: flex; gap: 6px; margin: -2px 0 12px; }

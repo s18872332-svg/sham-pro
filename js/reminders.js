@@ -38,11 +38,19 @@ const parseTime = (t) => {
   return { h: Math.min(23, +m[1]), m: Math.min(59, +m[2]) };
 };
 
+/* الوقت بأرقام عربية-هندية و٢٤ ساعة: ٢١:٠٠ */
 export const timeLabel = (t) => {
   const { h, m } = parseTime(t);
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${toAr(h12)}:${toAr(pad2(m))} ${h < 12 ? 'ص' : 'م'}`;
+  return `${toAr(pad2(h))}:${toAr(pad2(m))}`;
 };
+
+const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+const minuteOptions = (m) => {
+  const set = MINUTES.includes(m) ? MINUTES : MINUTES.concat(m).sort((a, b) => a - b);
+  return set.map((x) => `<option value="${x}" ${x === m ? 'selected' : ''}>${toAr(pad2(x))}</option>`).join('');
+};
+const hourOptions = (h) => Array.from({ length: 24 }, (_, i) =>
+  `<option value="${i}" ${i === h ? 'selected' : ''}>${toAr(pad2(i))}</option>`).join('');
 
 export function repeatLabel(it) {
   if (it.place) return it.place.mode === 'leave' ? 'حسب المكان · لما أطلع' : 'حسب المكان · لما أوصل';
@@ -287,7 +295,13 @@ export function openEditor(state, save, id, refresh, deps = {}) {
     <label class="field"><span>العنوان</span>
       <input id="rmTitle" type="text" value="${esc(it.title)}" placeholder="مثال: ذكرني بورد القرآن" />
     </label>
-    <label class="field"><span>الوقت</span><input id="rmTime" type="time" value="${it.time}" /></label>
+    <div class="field"><span>الوقت</span>
+      <div class="rm-time-row">
+        <select id="rmHour" class="rm-sel">${hourOptions(parseTime(it.time).h)}</select>
+        <span class="rm-colon">:</span>
+        <select id="rmMin" class="rm-sel">${minuteOptions(parseTime(it.time).m)}</select>
+      </div>
+    </div>
     <div class="field"><span>تنبيه قبل الوقت</span>
       <div class="seg rm-before" id="rmBefore">${BEFORE.map((b) => `<button data-b="${b}" class="${it.before === b ? 'on' : ''}">${b ? toAr(b) : 'بدون'}</button>`).join('')}</div>
     </div>
@@ -376,7 +390,9 @@ export function openEditor(state, save, id, refresh, deps = {}) {
       const title = ($('#rmTitle', sheet).value || '').trim();
       if (!title) { toast('اكتب عنوان التذكير'); return; }
       if (repeat === 'days' && !days.length) { toast('اختر يومًا واحدًا على الأقل'); return; }
-      const time = $('#rmTime', sheet).value || it.time;
+      const hh = +($('#rmHour', sheet) || {}).value;
+      const mm = +($('#rmMin', sheet) || {}).value;
+      const time = (Number.isFinite(hh) && Number.isFinite(mm)) ? `${pad2(hh)}:${pad2(mm)}` : it.time;
       const label = ($('#rmPlaceLabel', sheet) || {}).value;
       if (place) {
         place.label = (label || home).trim();
