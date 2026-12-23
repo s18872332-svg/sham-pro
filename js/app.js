@@ -18,6 +18,7 @@ import * as Insights from './insights.js';
 import * as Reminders from './reminders.js';
 import * as Ai from './ai.js';
 import * as Academy from './academy.js';
+import * as Account from './account.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
@@ -25,7 +26,7 @@ import {
 } from './util.js';
 
 let state = loadState();
-const save = () => { Insights.snapshot(state, goalsScore); saveState(state); };
+const save = () => { Insights.snapshot(state, goalsScore); saveState(state); Account.schedule(state); };
 const view = () => document.getElementById('view');
 
 /* ------------------------------------------------------------------ */
@@ -869,6 +870,8 @@ function renderMore() {
       <div><h1>المزيد</h1><div class="sub">الإعدادات والمصادر</div></div>
     </div>
     <div class="page">
+      <div class="section-title">الحساب</div>
+      ${Account.moreRow(state)}
       <div class="section-title">العبادة</div>
       <a class="row row-round" href="#/games"><span class="ico badge">${icon('gamepad', 17)}</span><span class="txt"><b>SHAM PLAY · الألعاب</b><small>برج الفوانيس · المسابقات</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/fasting"><span class="ico badge">${icon('crescent', 17)}</span><span class="txt"><b>تقويم الصيام</b><small>الاثنين والخميس · الأيام البيض · القضاء</small></span><span class="val">${icon('chevron', 18)}</span></a>
@@ -896,6 +899,7 @@ function renderMore() {
     </div>`;
 
   decorateFrames(view());
+  $('#acctRow').addEventListener('click', () => Account.openAccount(state, save, renderMore));
   $('#goalsRow').addEventListener('click', openGoals);
   checkBuildNote();
 
@@ -1563,6 +1567,8 @@ function boot() {
 
   route();
   window.addEventListener('hashchange', route);
+  /* الحساب: إذا في جلسة محفوظة، نسحب من السحابة وندمج قبل أي شي تاني */
+  Account.boot(state, save, route);
 
   /* زر الرجوع بالأندرويد: بيرجّع خطوة وحدة لورا. بيرجّع true إذا استهلك الحدث،
      وfalse بس لما نكون بالرئيسية — ساعتها التطبيق بيطلع (السلوك الطبيعي). */

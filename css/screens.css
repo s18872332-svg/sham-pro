@@ -1101,3 +1101,33 @@ button.back {
 .ac-cert b { color: var(--gold); }
 .ac-name { display: block; font-family: 'Amiri', serif; font-size: 24px; color: var(--gold); margin: 8px 0; }
 .ac-cert-date { font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif; font-size: 11px; color: var(--muted); margin: 10px 0 16px; }
+
+/* ---------- الحساب والمزامنة (ورقة «حسابي») ---------- */
+.acct-lead { font-size: 11.5px; line-height: 1.75; color: var(--muted); margin: 0 2px 12px; }
+.acct-field { display: block; margin-bottom: 9px; }
+.acct-field input { width: 100%; box-sizing: border-box; padding: 13px 14px; border-radius: 14px;
+  background: rgba(255, 255, 255, .045); border: 1px solid var(--line-soft); color: var(--ivory);
+  font-family: inherit; font-size: 13px; }
+.acct-field input::placeholder { color: rgba(245, 242, 233, .38); }
+.acct-field input:focus { outline: none; border-color: rgba(217, 193, 139, .55); background: rgba(217, 193, 139, .07); }
+.acct-err { font-size: 11.5px; line-height: 1.6; color: #F7C3C3; background: rgba(224, 91, 91, .18);
+  border: 1px solid rgba(224, 91, 91, .48); border-radius: 12px; padding: 9px 12px; margin: 2px 0 10px; }
+.acct-main { width: 100%; margin-top: 3px; }
+.acct-switch { display: block; width: 100%; background: none; border: 0; color: var(--gold);
+  font-family: inherit; font-size: 12px; font-weight: 700; padding: 11px 0 4px; }
+.acct-guest { display: block; width: 100%; background: none; border: 0; font-family: inherit;
+  font-size: 12px; font-weight: 700; color: rgba(245, 242, 233, .72); padding: 11px; margin-top: 6px;
+  border-radius: 13px; border: 1px dashed rgba(217, 193, 139, .26); text-align: center; }
+.acct-note { font-size: 10.5px; line-height: 1.75; color: rgba(245, 242, 233, .45); text-align: center; margin-top: 10px; }
+.acct-box { border: 1px solid var(--line-soft); border-radius: 16px; padding: 14px; text-align: center; margin-bottom: 12px;
+  background: rgba(217, 193, 139, .05); }
+.acct-mail { font-size: 13.5px; font-weight: 700; color: var(--ivory); direction: ltr; unicode-bidi: isolate; }
+.acct-when { font-size: 10.5px; color: var(--muted); margin-top: 5px; }
+.acct-acts { display: flex; flex-direction: column; gap: 9px; }
+.acct-acts .btn { width: 100%; }
+.sheet .or { display: flex; align-items: center; gap: 10px; margin: 12px 0 10px; font-size: 10.5px;
+  font-weight: 700; color: rgba(217, 193, 139, .75); }
+.sheet .or:before, .sheet .or:after { content: ''; height: 1px; flex: 1; background: rgba(217, 193, 139, .18); }
+.sheet .gbtn { width: 100%; border-radius: 15px; padding: 12.5px; background: #F7F6F2; color: #1F1F1F;
+  border: 1px solid rgba(0, 0, 0, .08); font-family: inherit; font-weight: 700; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; gap: 9px; }
