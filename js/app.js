@@ -1650,7 +1650,7 @@ function boot() {
     return !!curSection();
   };
 
-  /* رجوع خطوة وحدة بالتاريخ — بيرجّع true إذا نفّذ */
+  /* الرجوع: من أي شاشة داخلية → الرئيسية فوراً. ومن الرئيسية → false (التطبيق بيطلع) */
   window.shamproBack = function () {
     try {
       if (window.ShamAyah && window.ShamAyah.isOpen && window.ShamAyah.isOpen()) {
@@ -1658,9 +1658,10 @@ function boot() {
         window.ShamAyah.close(); return true;
       }
     } catch (e) { /* ignore */ }
-    if (!curSection()) return false;                 /* على الرئيسية — التطبيق بيطلع */
-    if (history.length > 1) { history.back(); return true; }
-    location.hash = '#/';
+    if (!curSection()) return false;                 /* على الرئيسية */
+    /* منستبدل الهاش بدل ما نضيف خطوة — حتى ضغطة تانية تطلع من التطبيق */
+    try { history.replaceState(null, '', '#/'); } catch (e) { /* ignore */ }
+    route();
     return true;
   };
 
