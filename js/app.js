@@ -780,6 +780,8 @@ function hasMethod(name) {
 let keepScrollY = 0;
 
 /* أول تشغيل: شاشة الأذان اختيارية — بتنعرض مرة وحدة وبعدها ما بترجع */
+/* شاشة أول تشغيل للتطبيق الأصلي بس — بالويب ما تطلع */
+const inNativeApp = () => { try { return !!(window.ShamNative && typeof window.ShamNative === 'object'); } catch (e) { return false; } };
 const FIRST_ADHAN_KEY = 'sham.firstRun.adhan';
 const firstAdhanDone = () => { try { return localStorage.getItem(FIRST_ADHAN_KEY) === '1'; } catch (e) { return true; } };
 const markFirstAdhan = () => { try { localStorage.setItem(FIRST_ADHAN_KEY, '1'); } catch (e) { /* ignore */ } };
@@ -830,13 +832,16 @@ function renderKeepAdhan() {
         <div class="small" style="line-height:1.9">الأذان يطلع من جوالك نفسه، وبعض الجوالات توقف التطبيقات بالخلفية — فعّل الخمسة وخلّص.</div>
       </div>
       ${keepRows().map((it, i) => rowHtml(it, i)).join('')}
-      ${app && !firstAdhanDone() ? `<div class="first-bar-spacer"></div>` : ''}
+
       ${app ? '' : `<div class="center small muted" style="margin-top:16px">هالإعدادات تنفتح من تطبيق أندرويد على جوالك.</div>`}
       <div class="center small muted" style="margin-top:14px">بعد ما ترجع من أي شاشة، الحالة بتتحدّث لحالها.</div>
     </div>`;
 
   decorateFrames(view());
   if (app && !firstAdhanDone()) {
+    /* مساحة تحت المحتوى قد الشريط الثابت حتى ما ينغطي شي */
+    const pg = view().querySelector('.page');
+    if (pg) pg.style.paddingBottom = 'calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 104px)';
     const bar = document.createElement('div');
     bar.className = 'first-bar';
     bar.innerHTML = `<button class="btn" id="firstSkip">بعدين</button><button class="btn solid" id="firstDone">تم</button>`;
@@ -1770,7 +1775,7 @@ function boot() {
   syncDiyanet(false);
   refreshAdhanSchedule(true);   /* جدولة الأذان عند الإقلاع */
   /* أول تشغيل: شاشة الأذان مرة وحدة (اختيارية — فيها «بعدين») */
-  if (inApp() && !firstAdhanDone()) {
+  if (inNativeApp() && !firstAdhanDone()) {
     setTimeout(() => {
       try {
         if (!location.hash || location.hash === '#/' || location.hash === '#') location.hash = '#/keep-adhan';
