@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.55';
+export const BUILD = 'shampro-v1.6.56';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -96,6 +96,7 @@ export const DEFAULTS = {
   goals: { date: '', prayers: {}, tasbih: 0, quran: false },
   stats: { days: {} },
   reminders: { items: [] },
+  ai: { device: '', messages: [] },
   fired: {},
 };
 
@@ -197,6 +198,9 @@ export const ICONS = {
   ayah: S('<path d="M5 4.6A1.6 1.6 0 0 1 6.6 3H19v18H6.6A1.6 1.6 0 0 1 5 19.4z"/><path d="M8.4 8.4h7.2M8.4 15.6h7.2"/><path d="M8.4 12h2.4M14 12h1.6"/>'),
   close: S('<path d="M6.6 6.6l10.8 10.8M17.4 6.6L6.6 17.4"/>'),
   lantern: S('<circle cx="12" cy="3.3" r="1.35"/><path d="M8.5 6.5h7l-1.1 2.1h-4.8z" fill="currentColor"/><path d="M9.4 8.6h5.2a1.1 1.1 0 0 1 1.1 1.1v5.4a1.1 1.1 0 0 1-1.1 1.1H9.4a1.1 1.1 0 0 1-1.1-1.1V9.7a1.1 1.1 0 0 1 1.1-1.1z"/><path d="M12 10.9c1 1 1.5 1.8 1.5 2.5a1.5 1.5 0 0 1-3 0c0-.7.5-1.5 1.5-2.5z"/><path d="M10.2 16.2h3.6l-.5 2.6h-2.6z" fill="currentColor"/><path d="M12 18.8v1.5"/>'),
+  spark: S('<path d="M12 3.2l1.7 4.6 4.6 1.7-4.6 1.7L12 15.8l-1.7-4.6L5.7 9.5l4.6-1.7z"/><path d="M18.4 15.4l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z" stroke-width="1"/>'),
+  send: S('<path d="M4 12l16-8-6.4 16-2.6-6.2z"/><path d="M11 13.8 20 4"/>'),
+  help: S('<circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .9-1 1.7"/><circle cx="12" cy="16.6" r=".9" fill="currentColor" stroke="none"/>'),
   star: S('<path d="M12 3.6l2.2 4.9 5.3.5-4 3.6 1.1 5.3-4.6-2.7-4.6 2.7L8.5 12.6l-4-3.6 5.3-.5z"/>'),
   download: S('<path d="M12 4v10M8 11l4 4 4-4"/><path d="M5 19h14"/>'),
   battery: S('<rect x="2.6" y="7.4" width="15.2" height="9.2" rx="2.6"/><path d="M21.2 10.4v3.2"/><path d="M10.6 9.4l-2.2 4.1h2.9l-1.1 3.4 3.3-4.6h-2.7l1-2.9z"/>'),

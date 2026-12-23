@@ -124,6 +124,15 @@ export function events(state, now = new Date()) {
   return out;
 }
 
+/* إضافة تذكير برمجياً (من المساعد مثلاً) */
+export function addItem(state, save, rec) {
+  const list = items(state);
+  const it = normalize(Object.assign({ id: uid() }, rec || {}));
+  list.push(it);
+  if (typeof save === 'function') save();
+  return it;
+}
+
 /* بعد ما ينضرب تذكير «مرة واحدة» بينطفي */
 export function markFired(state, id) {
   const it = items(state).find((x) => x.id === id);
