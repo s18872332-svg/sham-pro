@@ -3,8 +3,8 @@
 
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
 const MODEL = MODELS[0];
-const DAILY_LIMIT = 40;
-const GLOBAL_LIMIT = 300;
+const DAILY_LIMIT = 10;
+const GLOBAL_LIMIT = 500;
 const MAX_MSG = 900;
 const MAX_TURNS = 12;
 
@@ -68,10 +68,30 @@ function arabicOnly(text) {
   return s.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/* رسالة عربية مفهومة لكل حالة خطأ — بلا مصطلحات تقنية */
+function userError(detail) {
+  const d = String(detail || '');
+  if (/RESOURCE_EXHAUSTED|http_429|quota|rate limit/i.test(d)) {
+    return { code: 'quota', message: 'خلص سقف المساعد اليوم عند مزوّد الخدمة — بيرجع يشتغل بكرة بإذن الله' };
+  }
+  if (/UNAUTHENTICATED|PERMISSION_DENIED|API key|http_401|http_403/i.test(d)) {
+    return { code: 'setup', message: 'المساعد مش مضبوط على السيرفر — بلّغني وأنا بصلّحها' };
+  }
+  if (/UNAVAILABLE|http_50[0234]|overloaded/i.test(d)) {
+    return { code: 'busy', message: 'المساعد مشغول هلق — جرّب بعد شوي' };
+  }
+  if (/TimeoutError|timeout|network|fetch failed/i.test(d)) {
+    return { code: 'net', message: 'الاتصال بطيء — جرّب مرة ثانية' };
+  }
+  return { code: 'error', message: 'ما قدرت أوصل للمساعد — جرّب مرة ثانية' };
+}
+
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS },
 });
+
+const ar = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
 
 const clean = (s) => String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, MAX_MSG);
 
@@ -123,7 +143,8 @@ async function askGemini(env, messages) {
       } catch (e) {
         lastErr = e;
         const code = String((e && e.message) || '');
-        if (!/UNAVAILABLE|RESOURCE_EXHAUSTED|http_5/.test(code)) throw e;
+        if (/RESOURCE_EXHAUSTED|http_429/.test(code)) throw e;
+        if (!/UNAVAILABLE|http_5/.test(code)) throw e;
         await new Promise((res) => setTimeout(res, 450 + attempt * 900));
       }
     }
@@ -222,25 +243,21 @@ export default {
     let gused = 0;
     try { gused = Number(await env.AI_LIMITS.get(gkey)) || 0; } catch (e) { gused = 0; }
     if (gused >= GLOBAL_LIMIT) {
-      return json({ ok: false, code: 'busy', message: 'المساعد وصل حده اليومي — بيرجع يشتغل بكرة بإذن الله', limit: GLOBAL_LIMIT });
+      return json({ ok: false, code: 'busy', message: `المساعد وصل حده اليومي (${ar(GLOBAL_LIMIT)} رسالة) — بيرجع يشتغل بكرة بإذن الله`, limit: GLOBAL_LIMIT, used: gused });
     }
     let used = 0;
     try { used = Number(await env.AI_LIMITS.get(key)) || 0; } catch (e) { used = 0; }
     if (used >= DAILY_LIMIT) {
-      return json({ ok: false, code: 'limit', message: `وصلت حد اليوم (${DAILY_LIMIT} رسالة) — بكرة بيرجع يشتغل`, limit: DAILY_LIMIT, used });
+      return json({ ok: false, code: 'limit', message: `وصلت حد اليوم (${ar(DAILY_LIMIT)} رسائل) — بكرة بيرجع يشتغل`, limit: DAILY_LIMIT, used });
     }
 
     let out;
     try {
       out = await askGemini(env, messages);
     } catch (e) {
-      const code = String((e && e.message) || 'error');
-      const msg = code === 'RESOURCE_EXHAUSTED'
-        ? 'المساعد مشغول هلق — جرّب بعد شوي'
-        : code === 'UNAUTHENTICATED' || code === 'PERMISSION_DENIED'
-          ? 'المساعد مش مضبوط على السيرفر — بلّغني'
-          : 'ما قدرت أوصل للمساعد — جرّب مرة ثانية';
-      return json({ ok: false, code: 'error', message: msg, detail: code }, 502);
+      const detail = String((e && e.message) || 'error');
+      const { code, message } = userError(detail);
+      return json({ ok: false, code, message, detail }, 502);
     }
 
     used += 1;
