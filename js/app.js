@@ -779,6 +779,11 @@ function hasMethod(name) {
 
 let keepScrollY = 0;
 
+/* أول تشغيل: شاشة الأذان اختيارية — بتنعرض مرة وحدة وبعدها ما بترجع */
+const FIRST_ADHAN_KEY = 'sham.firstRun.adhan';
+const firstAdhanDone = () => { try { return localStorage.getItem(FIRST_ADHAN_KEY) === '1'; } catch (e) { return true; } };
+const markFirstAdhan = () => { try { localStorage.setItem(FIRST_ADHAN_KEY, '1'); } catch (e) { /* ignore */ } };
+
 function renderKeepAdhan() {
   /* منحفظ مكان السكرول بس إذا نحن أصلاً على هالشاشة (مش لما نجيها من «المزيد») */
   try { keepScrollY = location.hash.includes('keep-adhan') ? Math.max(0, Math.round(window.scrollY || document.documentElement.scrollTop || 0)) : 0; } catch (e) { keepScrollY = 0; }
@@ -825,6 +830,11 @@ function renderKeepAdhan() {
         <div class="small" style="line-height:1.9">الأذان يطلع من جوالك نفسه، وبعض الجوالات توقف التطبيقات بالخلفية — فعّل الخمسة وخلّص.</div>
       </div>
       ${keepRows().map((it, i) => rowHtml(it, i)).join('')}
+      ${app && !firstAdhanDone() ? `<div class="frame" style="padding:14px 15px;margin-top:14px">
+        <div class="small" style="line-height:1.9;margin-bottom:10px">فعّل البنود فوق عشان يوصلك الأذان حتى والتطبيق مسكّر. بتقدر تتخطى هالخطوة وترجع إلها وقت ما بدك من «المزيد».</div>
+        <button class="btn solid" id="firstDone" style="width:100%">تم</button>
+        <button class="btn" id="firstSkip" style="width:100%;margin-top:8px">بعدين</button>
+      </div>` : ''}
       ${app ? '' : `<div class="center small muted" style="margin-top:16px">هالإعدادات تنفتح من تطبيق أندرويد على جوالك.</div>`}
       <div class="center small muted" style="margin-top:14px">بعد ما ترجع من أي شاشة، الحالة بتتحدّث لحالها.</div>
     </div>`;
@@ -848,6 +858,15 @@ function renderKeepAdhan() {
   };
   $$('.guide-btn', view()).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); goKeep(b.dataset.act); }));
   refreshAdhanSchedule(false);
+  const finishFirst = () => {
+    markFirstAdhan();
+    try { history.replaceState(null, '', '#/'); } catch (e) { /* ignore */ }
+    route();
+  };
+  const fd = $('#firstDone');
+  if (fd) fd.addEventListener('click', () => { toast('تمام — إذا احتجت شي راجع «المزيد»', 2600); finishFirst(); });
+  const fs2 = $('#firstSkip');
+  if (fs2) fs2.addEventListener('click', () => { finishFirst(); });
   $$('.guide-mini', view()).forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation();
     if (b.dataset.confirm === 'autostart') { confirmAutostart(); toast('سجّلنا إنك فعّلت التشغيل التلقائي', 2400); }
@@ -1748,6 +1767,14 @@ function boot() {
   initBridge(state, save, timesFor);
   syncDiyanet(false);
   refreshAdhanSchedule(true);   /* جدولة الأذان عند الإقلاع */
+  /* أول تشغيل: شاشة الأذان مرة وحدة (اختيارية — فيها «بعدين») */
+  if (inApp() && !firstAdhanDone()) {
+    setTimeout(() => {
+      try {
+        if (!location.hash || location.hash === '#/' || location.hash === '#') location.hash = '#/keep-adhan';
+      } catch (e) { /* ignore */ }
+    }, 1200);
+  }
 
   if ('serviceWorker' in navigator) {
     /* التحديث بالخلفية بلا أي إعادة تحميل:
