@@ -1357,6 +1357,18 @@ function boot() {
   document.getElementById('app').appendChild(Object.assign(document.createElement('main'), { id: 'view' }));
   route();
   window.addEventListener('hashchange', route);
+
+  /* زر الرجوع بالأندرويد: بيرجّع خطوة وحدة لورا. بيرجّع true إذا استهلك الحدث،
+     وfalse بس لما نكون بالرئيسية — ساعتها التطبيق بيطلع (السلوك الطبيعي). */
+  window.ShamBack = function () {
+    try {
+      if (window.ShamAyah && window.ShamAyah.isOpen && window.ShamAyah.isOpen()) { window.ShamAyah.close(); return true; }
+    } catch (e) {}
+    const sec = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
+    if (!sec) return false;
+    if (history.length > 1) history.back(); else location.hash = '#/';
+    return true;
+  };
   initBridge(state, save, timesFor);
   syncDiyanet(false);
 

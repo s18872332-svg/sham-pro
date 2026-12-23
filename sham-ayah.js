@@ -5,6 +5,8 @@
 (function () {
   'use strict';
   var NS = 'shampro.ayah.v1.';
+  /* زر الرجوع: اللعبة بتاخد خطوة بالتاريخ حتى الرجوع يرجّعها لشاشة الألعاب */
+  var histPushed = false;
   var BASE = (function () {
     var s = (document.currentScript && document.currentScript.src) || '';
     return s ? s.replace(/[^\/]*$/, '') : '';
@@ -102,6 +104,7 @@
     if (root) { root.classList.add('sa-hidden'); root.innerHTML = ''; }
     document.documentElement.style.overflow = '';
     clearInterval(timerId);
+    if (histPushed) { histPushed = false; try { history.back(); } catch (e) {} return; }
     if (location.hash === '#/ayah' || location.hash === '#/games/ayah') history.replaceState(null, '', location.pathname + location.search);
   }
   function head(title, sub, right) {
@@ -478,6 +481,9 @@
   function open(opts) {
     opts = opts || {};
     if (opts.mode) mode = opts.mode;
+    if (!histPushed && location.hash !== '#/ayah' && location.hash !== '#/games/ayah') {
+      try { history.pushState({ saAyah: 1 }, '', location.pathname + location.search + '#/ayah'); histPushed = true; } catch (e) {}
+    }
     ensureData(function () {
       if (opts.level) { startLevel(opts.level); }
       else if (opts.challenge) { startChallenge(opts.challenge); }
@@ -488,6 +494,7 @@
     version: VERSION,
     open: open,
     close: close,
+    isOpen: function () { return !!root && !root.classList.contains('sa-hidden'); },
     openMode: function (m) { open({ mode: m }); },
     playLevel: function (n) { open({ level: n }); },
     joinChallenge: function (c) { open({ challenge: c }); },
@@ -499,5 +506,8 @@
     if (location.hash === '#/ayah' || location.hash === '#/games/ayah') open();
   }
   window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', function () {
+    if (histPushed) { histPushed = false; close(); }
+  });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', route); else route();
 })();
