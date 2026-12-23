@@ -62,6 +62,7 @@ export function render(root, state, save, deps = {}) {
       <div class="ai-chat" id="aiChat">${ai.messages.length ? ai.messages.map((m) => bubble(m, state, save, root, deps)).join('') : intro()}</div>
       ${busy ? '<div class="ai-typing" id="aiTyping"><i></i><i></i><i></i> المساعد عم يكتب…</div>' : ''}
       <div class="ai-disclaim">${icon('help', 13)}<span>المساعد للتطبيق والمعلومات العامة — للعلم الشرعي راجع أهل العلم</span></div>
+      <div class="ai-privacy">أسئلتك بتنبعث لخدمة ذكاء اصطناعي (Gemini) لترجع الجواب، وما بتنحفظ عندنا.</div>
     </div>
     <div class="ai-composer">
       <input id="aiInput" type="text" placeholder="اكتب سؤالك…" autocomplete="off" enterkeyhint="send" ${busy ? 'disabled' : ''} />
@@ -100,11 +101,28 @@ function bubble(m, state, save, root, deps) {
   return `<div class="ai-bub bot"><div class="bubble">${esc(m.text)}${acts.length ? actionsHtml(acts) : ''}</div></div>`;
 }
 
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const BEFORE_OK = [0, 5, 10, 15, 30, 60];
+
+/* فحص ثاني بالواجهة: ما بينرسم زر إلا لفعل معروف وسليم */
+function safeAction(a) {
+  if (!a || typeof a !== 'object') return null;
+  if (a.type === 'open') return OPEN[a.target] ? { type: 'open', target: a.target } : null;
+  if (a.type === 'reminder') {
+    const time = String(a.time || '').trim();
+    const title = String(a.title || '').trim().slice(0, 60);
+    if (!TIME_RE.test(time) || title.length < 2) return null;
+    return { type: 'reminder', title, time, before: BEFORE_OK.includes(+a.before) ? +a.before : 0 };
+  }
+  return null;
+}
+
 function actionsHtml(acts) {
-  return `<div class="ai-actions">${acts.map((a, i) => {
-    if (a.type === 'open' && OPEN[a.target]) return `<button class="ai-act solid" data-act="open" data-href="${OPEN[a.target].href}">${OPEN[a.target].label}</button>`;
-    if (a.type === 'reminder') return `<button class="ai-act" data-act="rem" data-i="${i}">ذكّرني ${toAr(a.time)}</button>`;
-    return '';
+  return `<div class="ai-actions">${acts.map((raw, i) => {
+    const a = safeAction(raw);
+    if (!a) return '';
+    if (a.type === 'open') return `<button class="ai-act solid" data-act="open" data-href="${OPEN[a.target].href}">${OPEN[a.target].label}</button>`;
+    return `<button class="ai-act" data-act="rem" data-i="${i}">ذكّرني ${toAr(a.time)}</button>`;
   }).join('')}</div>`;
 }
 
@@ -115,8 +133,8 @@ function bindActions(root, state, save, deps) {
     if (el.dataset.act === 'rem') {
       const i = +el.dataset.i;
       const last = ai.messages.slice().reverse().find((m) => Array.isArray(m.actions));
-      const act = last && last.actions[i];
-      if (!act) return;
+      const act = last && safeAction(last.actions[i]);
+      if (!act || act.type !== 'reminder') return;
       Reminders.addItem(state, save, { title: act.title, time: act.time, before: act.before });
       /* نفس مسار صفحة التذكيرات: الحفظ + الدفع للجافا حتى ينضبط المنبّه */
       if (typeof save === 'function') save();

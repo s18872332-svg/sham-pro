@@ -4,6 +4,7 @@
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
 const MODEL = MODELS[0];
 const DAILY_LIMIT = 40;
+const GLOBAL_LIMIT = 300;
 const MAX_MSG = 900;
 const MAX_TURNS = 12;
 
@@ -32,7 +33,7 @@ const PROMPT = `أنت «مساعد شام برو» — مساعد عربي دا
   [[reminder:عنوان قصير|HH:MM|before]]
   حيث before واحد من 0 أو 5 أو 10 أو 15 أو 30 أو 60، والوقت ٢٤ ساعة بصيغة HH:MM.
 - التذكير بس إذا طلب صراحةً وحدد الوقت. إذا ما حدد وقت، اسأله عن الوقت وبلا وسم.
-- الـbefore لازم يطابق التنبيه يلي ذكرته بالرد (إذا ما ذكرت تنبيه خليه 0).
+- الـbefore لازم يطابق التنبيه يلي ذكرته بالرد بالضبط (إذا ما ذكرت تنبيه خليه 0، وإذا قلت «قبلها عشر دقائق» لازم يكون 10).
 - ممنوع تكتب أي شي بعد الوسم.`;
 
 const SCHEMA = {
@@ -76,21 +77,35 @@ const clean = (s) => String(s == null ? '' : s).replace(/[\u0000-\u001f]+/g, ' '
 
 const ALLOWED_OPEN = ['adhkar-morning', 'adhkar-evening', 'adhkar-sleep', 'quran', 'wird', 'qibla', 'prayer-times', 'reminders', 'occasions'];
 const ALLOWED_BEFORE = [0, 5, 10, 15, 30, 60];
+const ALLOWED_REPEAT = ['once', 'daily', 'days'];
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/* ما بينفّذ إلا أفعال بقائمة بيضاء، وأي وسم غريب أو ناقص بينشال */
 function sanitizeActions(list) {
   if (!Array.isArray(list)) return [];
   const out = [];
   for (const a of list.slice(0, 3)) {
     if (!a || typeof a !== 'object') continue;
-    if (a.type === 'open' && ALLOWED_OPEN.includes(a.target)) out.push({ type: 'open', target: a.target });
+    if (a.type === 'open') {
+      const target = String(a.target || '').trim();
+      if (ALLOWED_OPEN.includes(target)) out.push({ type: 'open', target });
+      continue;
+    }
     if (a.type === 'reminder') {
       const time = String(a.time || '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
-      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) continue;
-      const before = ALLOWED_BEFORE.includes(Number(a.before)) ? Number(a.before) : 0;
+      if (!TIME_RE.test(time)) continue;
       const title = arabicOnly(clean(a.title)).slice(0, 60);
-      if (!title) continue;
-      out.push({ type: 'reminder', title, time, before });
+      if (title.length < 2) continue;
+      const before = ALLOWED_BEFORE.includes(Number(a.before)) ? Number(a.before) : 0;
+      const repeat = ALLOWED_REPEAT.includes(String(a.repeat || '')) ? String(a.repeat) : 'daily';
+      const days = Array.isArray(a.days) ? a.days.map(Number).filter((d) => d >= 0 && d <= 6) : [];
+      const rec = { type: 'reminder', title, time, before };
+      if (repeat !== 'daily') rec.repeat = repeat;
+      if (repeat === 'days' && days.length) rec.days = days;
+      out.push(rec);
+      continue;
     }
+    /* أي نوع تاني: بينشال */
   }
   return out;
 }
@@ -143,13 +158,35 @@ async function callModel(env, MODEL, contents) {
 }
 
 /* الرد: نص + وسوم أفعال بسطر لحاله */
+const BEFORE_WORDS = [
+  [/قبلها\s*(بعشر|عشر)\s*دقا(ئ|ي)ق/, 10],
+  [/قبلها\s*(بخمس(ة)?\s*عشر|خمس(ة)?\s*عشر)\s*دقا(ئ|ي)ق/, 15],
+  [/قبلها\s*(بخمس|خمس)\s*دقا(ئ|ي)ق/, 5],
+  [/قبلها\s*(بثلاثين|ثلاثين)\s*دقا(ئ|ي)ق/, 30],
+  [/قبلها\s*(بستين|ستين)\s*دقا(ئ|ي)ق/, 60],
+];
+
+function syncBefore(reply, actions) {
+  for (const a of actions) {
+    if (a.type !== 'reminder' || a.before) continue;
+    for (const [re, val] of BEFORE_WORDS) {
+      if (re.test(reply)) { a.before = val; break; }
+    }
+  }
+  return actions;
+}
+
 function parseAnswer(text) {
   const raw = String(text || '');
   const actions = [];
   const lines = [];
   for (const line of raw.split(/\r?\n/)) {
     const tag = /^\s*\[\[(open|reminder):([^\]]*)\]\]\s*$/.exec(line);
-    if (!tag) { lines.push(line); continue; }
+    if (!tag) {
+      /* أي وسم ناقص أو غريب بينشال من النص بلا تنفيذ */
+      lines.push(line.includes('[[') ? line.slice(0, line.indexOf('[[')) : line);
+      continue;
+    }
     if (tag[1] === 'open') actions.push({ type: 'open', target: tag[2].trim() });
     if (tag[1] === 'reminder') {
       const parts = tag[2].split('|').map((x) => x.trim());
@@ -157,14 +194,15 @@ function parseAnswer(text) {
     }
   }
   const reply = arabicOnly(lines.join('\n')).replace(/\n{3,}/g, '\n\n').trim();
-  return { reply: reply.slice(0, 1400) || 'ما وصلني جواب واضح — جرّب تسأل بطريقة تانية', actions: sanitizeActions(actions) };
+  const clean_reply = reply.slice(0, 1400) || 'ما وصلني جواب واضح — جرّب تسأل بطريقة تانية';
+  return { reply: clean_reply, actions: syncBefore(clean_reply, sanitizeActions(actions)) };
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (url.pathname === '/health') return json({ ok: true, model: MODEL, limit: DAILY_LIMIT });
+    if (url.pathname === '/health') return json({ ok: true, model: MODEL, limit: DAILY_LIMIT, globalLimit: GLOBAL_LIMIT });
     if (url.pathname !== '/chat' || request.method !== 'POST') return json({ ok: false, code: 'notfound', message: 'مسار غير معروف' }, 404);
 
     let body;
@@ -177,9 +215,15 @@ export default {
       return json({ ok: false, code: 'bad', message: 'اكتب سؤالك أولاً' }, 400);
     }
 
-    /* حد يومي بسيط لكل جهاز */
+    /* حد يومي لكل جهاز + حد عام للتطبيق كله */
     const day = new Date().toISOString().slice(0, 10);
     const key = `d:${deviceId}:${day}`;
+    const gkey = `g:${day}`;
+    let gused = 0;
+    try { gused = Number(await env.AI_LIMITS.get(gkey)) || 0; } catch (e) { gused = 0; }
+    if (gused >= GLOBAL_LIMIT) {
+      return json({ ok: false, code: 'busy', message: 'المساعد وصل حده اليومي — بيرجع يشتغل بكرة بإذن الله', limit: GLOBAL_LIMIT });
+    }
     let used = 0;
     try { used = Number(await env.AI_LIMITS.get(key)) || 0; } catch (e) { used = 0; }
     if (used >= DAILY_LIMIT) {
@@ -200,7 +244,11 @@ export default {
     }
 
     used += 1;
-    try { await env.AI_LIMITS.put(key, String(used), { expirationTtl: 172800 }); } catch (e) { /* العدّاد مش حرج */ }
+    gused += 1;
+    try {
+      await env.AI_LIMITS.put(key, String(used), { expirationTtl: 172800 });
+      await env.AI_LIMITS.put(gkey, String(gused), { expirationTtl: 172800 });
+    } catch (e) { /* العدّاد مش حرج */ }
 
     return json({ ok: true, reply: out.reply, actions: out.actions, used, limit: DAILY_LIMIT, remaining: Math.max(0, DAILY_LIMIT - used) });
   },

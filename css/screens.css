@@ -907,3 +907,5 @@ button.back {
 .ai-send { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; border: 0;
   background: var(--grad-gold); color: #102D28; flex: none; }
 .ai-send[disabled] { opacity: .55; }
+
+.ai-privacy { font-size: 10px; color: var(--muted); opacity: .85; margin: 8px 4px 0; line-height: 1.7; text-align: center; }
