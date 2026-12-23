@@ -887,15 +887,23 @@ function renderKeepAdhan() {
   $$('.guide-row', view()).forEach((r) => r.addEventListener('click', () => goKeep(r.dataset.open)));
 }
 
-function refreshKeepAdhan() {
+/* إعادة قراءة حالة البنود — بينادى من الجسر عند رجوع التطبيق، ومن المتصفح كمان */
+function refreshSettingsStatus() {
   if (location.hash.replace(/^#\/?/, '').split('/')[0] === 'keep-adhan') renderKeepAdhan();
 }
+/* الاسم القديم — منخلّيه حتى ما ينكسر شي */
+const refreshKeepAdhan = refreshSettingsStatus;
+
+/* الباني بينادي window.onNativeResume() من onResume */
+window.onNativeResume = refreshSettingsStatus;
 window.ShamProNative = window.ShamProNative || {};
-window.ShamProNative.onResume = refreshKeepAdhan;
-window.shamproRefreshPermissions = refreshKeepAdhan;
-document.addEventListener('shampro:resume', refreshKeepAdhan);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshKeepAdhan(); });
-window.addEventListener('focus', refreshKeepAdhan);
+window.ShamProNative.onResume = refreshSettingsStatus;
+window.shamproRefreshPermissions = refreshSettingsStatus;
+document.addEventListener('shampro:resume', refreshSettingsStatus);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshSettingsStatus(); });
+window.addEventListener('focus', refreshSettingsStatus);
+window.addEventListener('pageshow', refreshSettingsStatus);
+window.addEventListener('load', () => { if (location.hash.includes('keep-adhan')) refreshSettingsStatus(); });
 
 function aiRowText() {
   const ai = state.ai || {};
