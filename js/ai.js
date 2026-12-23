@@ -64,8 +64,6 @@ export function render(root, state, save, deps = {}) {
       </div>
       <div class="ai-chat" id="aiChat">${ai.messages.length ? ai.messages.map((m) => bubble(m, state, save, root, deps)).join('') : intro()}</div>
       ${busy ? '<div class="ai-typing" id="aiTyping"><i></i><i></i><i></i> المساعد عم يكتب…</div>' : ''}
-      <div class="ai-disclaim">${icon('help', 13)}<span>المساعد للتطبيق والمعلومات العامة — للعلم الشرعي راجع أهل العلم</span></div>
-      <div class="ai-privacy">أسئلتك بتنبعث لخدمة ذكاء اصطناعي (Gemini) لترجع الجواب، وما بتنحفظ عندنا.</div>
     </div>
     <div class="ai-composer">
       <input id="aiInput" type="text" placeholder="اكتب سؤالك…" autocomplete="off" enterkeyhint="send" ${busy ? 'disabled' : ''} />
