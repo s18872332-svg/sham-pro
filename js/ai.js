@@ -1,5 +1,5 @@
 /* SHAM PRO — المساعد الذكي: محادثة عربية مع أفعال حقيقية داخل التطبيق */
-import { $, $$, toAr, icon, toast, decorateFrames } from './util.js';
+import { $, $$, toAr, icon, toast, decorateFrames, todayKey } from './util.js';
 import * as Reminders from './reminders.js';
 
 const ENDPOINT = 'https://sham-ai.sweets-subhi.workers.dev';
@@ -19,6 +19,9 @@ export function ensure(state) {
   if (!state.ai || typeof state.ai !== 'object') state.ai = { device: '', messages: [] };
   if (typeof state.ai.device !== 'string' || state.ai.device.length < 6) state.ai.device = newDevice();
   if (!Array.isArray(state.ai.messages)) state.ai.messages = [];
+  if (typeof state.ai.remaining !== 'number') state.ai.remaining = null;
+  if (typeof state.ai.limit !== 'number') state.ai.limit = 10;
+  if (typeof state.ai.remainingDay !== 'string') state.ai.remainingDay = '';
   return state.ai;
 }
 
@@ -170,6 +173,7 @@ async function ask(root, state, save, deps, text) {
     });
     const data = await r.json().catch(() => null);
     if (data && data.ok && data.reply) {
+      if (typeof data.remaining === 'number') { ai.remaining = data.remaining; ai.limit = data.limit || ai.limit; ai.remainingDay = todayKey(); }
       reply = { role: 'model', text: data.reply, actions: Array.isArray(data.actions) ? data.actions : [] };
     } else {
       const msg = (data && data.message) || 'ما قدرت أوصل للمساعد — جرّب مرة ثانية';

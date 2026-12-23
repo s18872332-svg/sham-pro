@@ -853,6 +853,14 @@ window.shamproRefreshPermissions = refreshKeepAdhan;
 document.addEventListener('shampro:resume', refreshKeepAdhan);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshKeepAdhan(); });
 
+function aiRowText() {
+  const ai = state.ai || {};
+  const fresh = ai.remainingDay === todayKey() && typeof ai.remaining === 'number';
+  if (fresh && ai.remaining <= 0) return 'خلص حد اليوم — بيرجع يشتغل بكرة';
+  if (fresh) return `باقي ${toAr(ai.remaining)} من ${toAr(ai.limit || 10)} سؤال اليوم`;
+  return 'اسأل عن التطبيق وأذكارك وبرنامجك';
+}
+
 function renderMore() {
   const loc = state.location;
   view().innerHTML = `
@@ -868,7 +876,7 @@ function renderMore() {
       <a class="row" href="#/ramadan"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>وضع رمضان</b><small>${Ramadan.isRamadan() ? 'مفعّل — اليوم ' + toAr(Fasting.hijri().d) + ' من رمضان' : 'العدّاد والخطة والاستعداد'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/organizer"><span class="ico badge">${icon('bookmarks', 17)}</span><span class="txt"><b>المنظم</b><small>${state.organizer.items.length ? toAr(state.organizer.items.filter((i) => !i.done).length) + ' عنصر قادم' : 'ملاحظات ومواعيد وتذكيرات'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="goalsRow"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
-      <a class="row" href="#/ai"><span class="ico badge">${icon('spark', 17)}</span><span class="txt"><b>الذكاء الاصطناعي</b><small>${(state.ai && state.ai.messages && state.ai.messages.length) ? 'مساعدك · ' + toAr(state.ai.messages.filter((m) => m.role === 'user').length) + ' سؤال' : 'اسأل عن التطبيق وأذكارك وبرنامجك'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/ai"><span class="ico badge">${icon('spark', 17)}</span><span class="txt"><b>الذكاء الاصطناعي</b><small>${aiRowText()}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/insights"><span class="ico badge">${icon('chart', 17)}</span><span class="txt"><b>الإحصائيات</b><small>آخر ٧ أيام · صلواتك وأذكارك ووردك</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/reminders"><span class="ico badge">${icon('bell', 17)}</span><span class="txt"><b>التذكيرات</b><small>${Reminders.items(state).length ? toAr(Reminders.items(state).filter((x) => x.on).length) + ' مفعّلة من ' + toAr(Reminders.items(state).length) : 'ذكرني بوقت أو بمكان'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
 
