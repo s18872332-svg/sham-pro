@@ -479,6 +479,11 @@ let previewForceUntil = 0;
 const stopPreview = () => {
   if (adhanPreview) { try { adhanPreview.pause(); } catch (e) { /* ignore */ } adhanPreview = null; }
 };
+/* وقف صوت المعاينة بالجسر الأصلي — يُنادى لما نطلع من اختيار الصوت أو من الشاشة */
+const stopToneNative = () => {
+  try { if (hasMethod('stopTone')) nativeCall('stopTone'); } catch (e) { /* bridge optional */ }
+};
+const stopAllTone = () => { stopPreview(); stopToneNative(); };
 const playPreview = (src, force) => {
   stopPreview();
   if (!force && isQuiet() && Date.now() > previewForceUntil) {
@@ -617,6 +622,8 @@ const pushAlerts = () => {
 };
 
 function renderAlerts() {
+  /* أي خروج من هالشاشة بيوقف الصوت */
+  window.__screenCleanup = () => { stopAllTone(); };
   const a = alertsState();
   const row = (grp, key, name) => `
     <div class="row alert-row" data-g="${grp}" data-k="${key}">
@@ -712,7 +719,7 @@ function openTonePicker(grp, key) {
       playPreview(adhanSrc(parts[0], parts[1]), true);
     }));
     $$('.opt[data-v]', sheet).forEach((el) => el.addEventListener('click', () => {
-      stopPreview();
+      stopAllTone();
       playing = null;
       const a2 = alertsState();
       a2[grp + 'Tone'][key] = el.dataset.v;
@@ -723,8 +730,9 @@ function openTonePicker(grp, key) {
       toast(`النغمة: ${toneLabel(el.dataset.v)}`);
     }));
     const closeWatcher = setInterval(() => {
-      if (!sheet.classList.contains('on')) { stopPreview(); playing = null; clearInterval(closeWatcher); }
+      if (!sheet.classList.contains('on')) { stopAllTone(); playing = null; clearInterval(closeWatcher); }
     }, 400);
+    /* تسكير فوري بالضغط على الخلفية أو زر الرجوع كمان بيمرق من نفس الفحص */
   });
 }
 
@@ -1536,7 +1544,9 @@ function boot() {
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) { scheduleReminders(); if (!location.hash || location.hash === '#/') route(); }
+    else stopAllTone();
   });
+  window.addEventListener('pagehide', () => stopAllTone());
   setTimeout(() => { scheduleReminders(); }, 1200);
   Adhkar.ensure().then(() => updateCounters()).catch(() => {});
 }
