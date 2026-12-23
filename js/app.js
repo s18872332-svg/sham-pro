@@ -922,22 +922,29 @@ function renderMore() {
       const inputEl = $('#locQuery', sheet);
       const stateNote = $('#gpsState', sheet);
 
-      const rowHtml = (c, extra = '') => `
-        <button class="opt ${c.city === loc.city && Math.abs(c.lat - loc.lat) < 0.02 ? 'on' : ''}" data-lat="${c.lat}" data-lng="${c.lng}" style="width:100%;text-align:right">
+      /* كل صف بيحمل مفتاح مدينته، والاختيار بيرجّع نفس الكائن يلي رسم الصف —
+         بلا مطابقة إحداثيات دقيقة (قائمة CITIES المدمجة وملف المدن إحداثياتهم مختلفة). */
+      const rowKey = (c) => `${c.lat}|${c.lng}|${c.city}`;
+      const lookup = new Map();
+
+      const rowHtml = (c, extra = '') => {
+        lookup.set(rowKey(c), c);
+        return `
+        <button class="opt ${c.city === loc.city && Math.abs(c.lat - loc.lat) < 0.02 ? 'on' : ''}" data-k="${rowKey(c)}" data-lat="${c.lat}" data-lng="${c.lng}" style="width:100%;text-align:right">
           <span class="check">${icon('check', 16)}</span>
           <span style="flex:1">${c.city}${extra}</span>
         </button>`;
+      };
 
       const pick = (c) => { close(); applyCity(c, 'manual'); };
 
       const bindRows = (container) => {
-        $$('.opt[data-lat]', container).forEach((el) => {
+        $$('.opt[data-k]', container).forEach((el) => {
           el.addEventListener('click', () => {
-            const lat = +el.dataset.lat;
-            const lng = +el.dataset.lng;
-            const pool = data ? data.cities : CITIES;
-            const hit = pool.find((c) => Math.abs(c.lat - lat) < 1e-9 && Math.abs(c.lng - lng) < 1e-9);
+            const hit = lookup.get(el.dataset.k)
+              || (data ? data.cities : CITIES).find((c) => `${c.lat}|${c.lng}|${c.city}` === el.dataset.k);
             if (hit) pick(hit);
+            else toast('تعذّر اختيار المدينة — جرّب من البحث');
           });
         });
       };
