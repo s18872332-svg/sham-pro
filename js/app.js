@@ -1652,14 +1652,22 @@ function boot() {
 
   /* الرجوع: من أي شاشة داخلية → الرئيسية فوراً. ومن الرئيسية → false (التطبيق بيطلع) */
   window.shamproBack = function () {
+    /* إذا في نافذة آية مفتوحة: بنسكّرها وما منوقف الضغطة — بيكمّل للرئيسية */
     try {
       if (window.ShamAyah && window.ShamAyah.isOpen && window.ShamAyah.isOpen()) {
-        if (window.ShamAyah.back && window.ShamAyah.back()) return true;
-        window.ShamAyah.close(); return true;
+        if (window.ShamAyah.close) window.ShamAyah.close();
       }
     } catch (e) { /* ignore */ }
-    if (!curSection()) return false;                 /* على الرئيسية */
-    /* منستبدل الهاش بدل ما نضيف خطوة — حتى ضغطة تانية تطلع من التطبيق */
+    const parts = (location.hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
+    if (!parts.length) return false;                 /* على الرئيسية — التطبيق بيطلع */
+    if (parts.length > 1) {
+      /* صفحة فرعية: رجوع خطوة وحدة للصفحة الأب */
+      if (history.length > 1) { history.back(); return true; }
+      try { history.replaceState(null, '', '#/' + parts[0]); } catch (e) { /* ignore */ }
+      route();
+      return true;
+    }
+    /* تبويب رئيسي: رجوع فوراً للرئيسية */
     try { history.replaceState(null, '', '#/'); } catch (e) { /* ignore */ }
     route();
     return true;
