@@ -1362,7 +1362,10 @@ function boot() {
      وfalse بس لما نكون بالرئيسية — ساعتها التطبيق بيطلع (السلوك الطبيعي). */
   window.ShamBack = function () {
     try {
-      if (window.ShamAyah && window.ShamAyah.isOpen && window.ShamAyah.isOpen()) { window.ShamAyah.close(); return true; }
+      if (window.ShamAyah && window.ShamAyah.isOpen && window.ShamAyah.isOpen()) {
+        if (window.ShamAyah.back && window.ShamAyah.back()) return true;
+        window.ShamAyah.close(); return true;
+      }
     } catch (e) {}
     const sec = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
     if (!sec) return false;

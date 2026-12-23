@@ -5,8 +5,9 @@
 (function () {
   'use strict';
   var NS = 'shampro.ayah.v1.';
-  /* زر الرجوع: اللعبة بتاخد خطوة بالتاريخ حتى الرجوع يرجّعها لشاشة الألعاب */
-  var histPushed = false;
+  /* زر الرجوع: اللعبة بتاخد خطوة بالتاريخ، والسؤال بياخد خطوة فوقها.
+     سلسلة الرجوع: السؤال → خريطة العوالم (واللعبة مفتوحة) → شاشة شام بلاي → المزيد → الرئيسية → خروج. */
+  var histPushed = false, qPushed = false;
   var BASE = (function () {
     var s = (document.currentScript && document.currentScript.src) || '';
     return s ? s.replace(/[^\/]*$/, '') : '';
@@ -65,7 +66,7 @@
     var s = {
       v: 1, mode: mode, qIdx: qIdx, level: levelNo, qid: qs[qIdx].id, ts: Date.now(),
       assigned: sess ? sess.assigned : {}, used: sess ? sess.used : {},
-      hidden: sess ? sess.hidden : {}, hints: sess ? sess.hints : {},
+      hidden: sess ? sess.hidden : {}, hints: sess ? sess.hints : {}, helps: sess ? (sess.helps || {}) : {},
       checked: sess ? !!sess.checked : false, helpUsed: sess ? !!sess.helpUsed : false,
       levelWrong: levelWrong
     };
@@ -115,8 +116,10 @@
     if (!sess) { restoring = false; return false; }
     sess.assigned = s.assigned || {}; sess.used = s.used || {};
     sess.hidden = s.hidden || {}; sess.hints = s.hints || {};
+    sess.helps = s.helps || {};
     sess.helpUsed = !!s.helpUsed; sess.checked = !!s.checked;
     paint();
+    refreshHelps();
     if (sess.checked) {
       var q = current();
       applyChecked(q);
@@ -178,13 +181,27 @@
     root.classList.remove('sa-hidden');
     document.documentElement.style.overflow = 'hidden';
   }
-  function close() {
+  function close(opts) {
+    opts = opts || {};
     saveSession();
     if (root) { root.classList.add('sa-hidden'); root.innerHTML = ''; }
     document.documentElement.style.overflow = '';
     clearInterval(timerId);
-    if (histPushed) { histPushed = false; try { history.back(); } catch (e) {} return; }
+    var n = (qPushed ? 1 : 0) + (histPushed ? 1 : 0);
+    qPushed = false; histPushed = false;
+    if (opts.fromPop) return;
+    if (n) { try { history.go(-n); } catch (e) {} return; }
     if (location.hash === '#/ayah' || location.hash === '#/games/ayah') history.replaceState(null, '', location.pathname + location.search);
+  }
+  /* خطوة تاريخ للسؤال فوق خطوة اللعبة — بنفس الرابط حتى ما ينطلق hashchange */
+  function pushQ() {
+    if (qPushed) return;
+    try { history.pushState({ saAyahQ: 1 }, '', location.href); qPushed = true; } catch (e) { qPushed = false; }
+  }
+  function dropQEntry() {
+    if (!qPushed) return;
+    qPushed = false;
+    try { history.back(); } catch (e) {}
   }
   function head(title, sub, right) {
     return '<div class="sa-top"><div><div class="sa-title">' + title + '</div><div class="sa-sub">' + sub + '</div></div>' +
@@ -200,6 +217,7 @@
 
   /* ---------- map ---------- */
   function renderMap() {
+    dropQEntry();
     var w = worldOf(P.progress.last), pct = Math.round((P.progress.last - 1) / 100 * 100);
     var h = '<div class="sa-scr"><div class="sa-glow"></div>' + head('خريطة العوالم', '٥ عوالم · ١٠٠ مرحلة') +
       '<div class="sa-modes">' + ['levels', 'speed', 'focus', 'challenge'].map(function (m) {
@@ -247,13 +265,20 @@
 
   /* ---------- play ---------- */
   function startLevel(n) {
-    finished = false;
     if (!unlocked(n)) { n = P.progress.last; }
+    /* إذا في جلسة محفوظة لنفس المرحلة ونفس الوضع، نكمّل من نفس السؤال بلا ما نبلّش من الأول */
+    var sv = LS('session', null);
+    if (sv && sv.v === 1 && sv.level === n && sv.mode === 'levels' && mode === 'levels') { if (restoreSession()) return; }
+    finished = false;
     levelNo = n; qIdx = 0; levelWrong = 0; mode = 'levels';
     qs = levelData(n).qs.slice();
     renderQuestion();
   }
-  function startFocus() { finished = false; mode = 'focus'; levelNo = P.progress.last; qs = levelData(levelNo).qs.slice(); qIdx = 0; levelWrong = 0; renderQuestion(); }
+  function startFocus() {
+    var sv = LS('session', null);
+    if (sv && sv.v === 1 && sv.mode === 'focus' && mode === 'focus') { if (restoreSession()) return; }
+    finished = false; mode = 'focus'; levelNo = P.progress.last; qs = levelData(levelNo).qs.slice(); qIdx = 0; levelWrong = 0; renderQuestion();
+  }
   function startSpeedTimer() {
     clearInterval(timerId);
     timerId = setInterval(function () {
@@ -290,7 +315,7 @@
   function renderQuestion() {
     var q = current();
     if (!q) { return mode === 'speed' ? speedEnd() : levelDone(); }
-    sess = { assigned: {}, used: {}, hints: {}, hidden: {}, helpUsed: false, checked: false };
+    sess = { assigned: {}, used: {}, hints: {}, hidden: {}, helps: {}, helpUsed: false, checked: false };
     var isP = q.ty === 'p';
     var sub = mode === 'speed' ? 'وضع السرعة · ٦٠ ثانية'
       : mode === 'focus' ? 'وضع التركيز · بدون مؤقت'
@@ -323,6 +348,7 @@
     h += '</div>';
     show(h);
     saveSession();
+    pushQ();
   }
   function ayahHTML(q) {
     var out = [];
@@ -348,12 +374,17 @@
     return '<div class="sa-passage">' + out + '</div>';
   }
   function helpsHTML() {
-    var off = (P.stats.points || 0) < 50 ? ' sa-off' : '';
-    return '<div class="sa-helps">' +
-      '<div class="sa-help' + off + '" data-act="help" data-h="remove">حذف خيارين<b>٥٠</b></div>' +
-      '<div class="sa-help' + off + '" data-act="help" data-h="letter">أول حرف<b>٥٠</b></div>' +
-      '<div class="sa-help' + off + '" data-act="help" data-h="skip">تخطي<b>٥٠</b></div>' +
-      (off ? '<div class="sa-need">بدك ٥٠ نقطة</div>' : '') + '</div>';
+    var poor = (P.stats.points || 0) < 50, hs = (sess && sess.helps) || {};
+    function one(k, label) {
+      var off = poor || !!hs[k];
+      return '<div class="sa-help' + (off ? ' sa-off' : '') + '" data-act="help" data-h="' + k + '">' + label + '<b>٥٠</b></div>';
+    }
+    return '<div class="sa-helps">' + one('remove', 'حذف خيارين') + one('letter', 'أول حرف') + one('skip', 'تخطي') +
+      (poor ? '<div class="sa-need">بدك ٥٠ نقطة</div>' : '') + '</div>';
+  }
+  function refreshHelps() {
+    var box = document.querySelector('#shamAyah .sa-helps');
+    if (box) box.outerHTML = helpsHTML();
   }
   var ICON = {
     pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5.5" width="3.4" height="13" rx="1.2"/><rect x="13.6" y="5.5" width="3.4" height="13" rx="1.2"/></svg>',
@@ -506,8 +537,11 @@
   /* ---------- helps ---------- */
   function useHelp(kind) {
     var q = current(); if (!q || sess.checked) return;
+    sess.helps = sess.helps || {};
+    if (sess.helps[kind]) return;                 /* كل مساعدة مرة وحدة بالسؤال الواحد */
     if ((P.stats.points || 0) < 50) return;
     spendPoints();
+    sess.helps[kind] = 1;
     if (kind === 'skip') {
       sess.helpUsed = true; save();
       sess.checked = true;
@@ -516,6 +550,8 @@
         if (el) { el.textContent = q.co[k]; el.classList.add('sa-on'); }
       });
       P.stats.wrong++; P.stats.streak = 0; levelWrong++; save();
+      refreshHelps();
+      saveSession();
       resultSheet(false, 0);
       return;
     }
@@ -539,7 +575,6 @@
     if (box) box.outerHTML = helpsHTML();
     saveSession();
   }
-
   /* ---------- events ---------- */
   function onClick(e) {
     var t = e.target.closest('[data-act]');
@@ -591,6 +626,11 @@
     open: open,
     close: close,
     isOpen: function () { return !!root && !root.classList.contains('sa-hidden'); },
+    back: function () {
+      if (!root || root.classList.contains('sa-hidden')) return false;
+      if (qPushed || histPushed) { try { history.back(); return true; } catch (e) {} }
+      close(); return true;
+    },
     openMode: function (m) { open({ mode: m }); },
     playLevel: function (n) { open({ level: n }); },
     joinChallenge: function (c) { open({ challenge: c }); },
@@ -602,8 +642,14 @@
     if (location.hash === '#/ayah' || location.hash === '#/games/ayah') open();
   }
   window.addEventListener('hashchange', route);
-  window.addEventListener('popstate', function () {
-    if (histPushed) { histPushed = false; close(); }
+  window.addEventListener('popstate', function (e) {
+    var st = e.state || {};
+    if (st.saAyahQ) return;                       /* رجعنا لخطوة السؤال (تقدّم) — ما في شي نعمله */
+    if (st.saAyah) {                              /* من السؤال لخطوة اللعبة → خريطة العوالم واللعبة مفتوحة */
+      if (qPushed) { qPushed = false; saveSession(); renderMap(); }
+      return;
+    }
+    if (histPushed) { qPushed = false; histPushed = false; close({ fromPop: true }); }
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', route); else route();
 })();
