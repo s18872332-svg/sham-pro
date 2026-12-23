@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.91';
+export const BUILD = 'shampro-v1.6.92';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -322,11 +322,14 @@ export function openSheet(title, bodyHtml, onMount) {
     document.body.appendChild(sheet);
   }
   sheet.innerHTML = `<div class="handle"></div><h3>${title}</h3>${bodyHtml}`;
+  /* قفل سكرول الصفحة وقت الشيت مع حفظ مكانه، ويفك بنفس المكان بلا قفزة */
+  const lockY = Math.max(0, Math.round(window.scrollY || document.documentElement.scrollTop || 0));
   document.body.classList.add('sheet-open');
   requestAnimationFrame(() => { bg.classList.add('on'); sheet.classList.add('on'); });
   const close = () => {
     bg.classList.remove('on'); sheet.classList.remove('on');
     document.body.classList.remove('sheet-open');
+    try { window.scrollTo(0, lockY); } catch (e) { /* ignore */ }
   };
   bg.onclick = close;
   sheet._close = close;

@@ -1519,20 +1519,14 @@ function saveScroll(hash) {
     sessionStorage.setItem(SCROLL_KEY, JSON.stringify(m));
   } catch (e) { /* ignore */ }
 }
+/* إرجاع مرة وحدة وبشكل متزامن — بلا مؤقتات ولا محاولات متكررة (كانت تعمل رجفة) */
 function restoreScroll(hash) {
   if (!hash) return;
   const y = Number(scrollMap()[hash] || 0);
   if (!y) return;
-  const apply = () => {
-    if ((location.hash || '#/') !== hash) return;
-    const max = Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight);
-    if (max < 20) return;
-    window.scrollTo(0, Math.min(y, max));
-  };
-  apply();
-  setTimeout(apply, 120);
-  setTimeout(apply, 400);
-  setTimeout(apply, 900);
+  const max = Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight);
+  if (max < 20) return;
+  window.scrollTo(0, Math.min(y, max));
 }
 
 async function route() {
@@ -1645,9 +1639,11 @@ async function route() {
     if (rb) rb.addEventListener('click', () => route());
   }
   decorateFrames(view());
-  lastRoute = location.hash || '#/';
-  /* رجّع مكان السكرول إذا رجعنا لصفحة كنا فيها */
-  restoreScroll(lastRoute);
+  const newRoute = location.hash || '#/';
+  const moved = lastRoute !== newRoute;
+  lastRoute = newRoute;
+  /* رجّع مكان السكرول بس عند تنقّل حقيقي بين صفحتين — مو عند إعادة رسم نفس الصفحة */
+  if (moved) restoreScroll(newRoute);
   /* تسجيل الشاشة الحالية بس — بلا أي حدث وبلا أي اعتراض للتنقّل */
   try { window.__shamRoute = lastRoute; } catch (e) { /* ignore */ }
 }
