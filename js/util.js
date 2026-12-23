@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.70';
+export const BUILD = 'shampro-v1.6.71';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -217,6 +217,9 @@ export const ICONS = {
   mic: S('<rect x="9.2" y="3.4" width="5.6" height="10" rx="2.8"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.8V21"/>'),
   stop: S('<rect x="7" y="7" width="10" height="10" rx="2.6" fill="currentColor" stroke="none"/>'),
   pause: S('<path d="M9 5.5v13M15 5.5v13" stroke-width="2.4"/>'),
+  utensils: S('<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10"/><path d="M16.5 3c2 1.6 2.8 3.6 2.8 5.6 0 1.6-1 2.6-2.8 2.6s-2.8-1-2.8-2.6c0-2 .8-4 2.8-5.6zM16.5 11.2V21"/>'),
+  phone: S('<path d="M6.5 4h3l1.5 4-2 1.5a10 10 0 0 0 5.5 5.5L16 13l4 1.5v3A2.5 2.5 0 0 1 17.5 20C10.6 19.4 4.6 13.4 4 6.5A2.5 2.5 0 0 1 6.5 4z"/>'),
+  nav: S('<path d="M12 3 21 21l-9-4-9 4z"/>'),
   wave: S('<path d="M3 12h2l2-5 3 10 3-13 3 16 2.5-8H21"/>'),
 };
 
