@@ -1651,13 +1651,28 @@ function boot() {
   };
 
   /* الرجوع: من أي شاشة داخلية → الرئيسية فوراً. ومن الرئيسية → false (التطبيق بيطلع) */
+  /* في نافذة/شيت مفتوح فوق الشاشة؟ (المصادر، أي تفاصيل، أي مودال) */
+  const overlayOpen = () => {
+    try {
+      if (document.body.classList.contains('sheet-open')) return true;
+      if (document.querySelector('.sheet.on, .sheet-bg.on')) return true;
+    } catch (e) { /* ignore */ }
+    return false;
+  };
+
   window.shamproBack = function () {
-    /* إذا في نافذة آية مفتوحة: بنسكّرها وما منوقف الضغطة — بيكمّل للرئيسية */
+    /* ١) أي نافذة مفتوحة بتنسكّر أول وبتاكل الضغطة */
     try {
       if (window.ShamAyah && window.ShamAyah.isOpen && window.ShamAyah.isOpen()) {
         if (window.ShamAyah.close) window.ShamAyah.close();
+        return true;
       }
     } catch (e) { /* ignore */ }
+    if (overlayOpen()) {
+      try { closeSheet(); } catch (e) { /* ignore */ }
+      try { document.body.classList.remove('sheet-open'); } catch (e) { /* ignore */ }
+      return true;
+    }
     const parts = (location.hash || '').replace(/^#\/?/, '').split('/').filter(Boolean);
     if (!parts.length) return false;                 /* على الرئيسية — التطبيق بيطلع */
     if (parts.length > 1) {
