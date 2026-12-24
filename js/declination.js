@@ -132,8 +132,8 @@ export function decimalYear(date = new Date()) {
   return y + (date.getTime() - start) / (end - start);
 }
 
-/** Declination in degrees, east positive, for a geodetic position at sea level. */
-export function declination(latDeg, lonDeg, date = new Date(), altKm = 0) {
+/** Core WMM evaluation: declination (deg) and total intensity F (µT). */
+function fieldCore(latDeg, lonDeg, date = new Date(), altKm = 0) {
   const dt = Math.min(Math.max(decimalYear(date), 2025.0), 2030.0) - EPOCH;
   const lat = latDeg * RAD;
   const lon = lonDeg * RAD;
@@ -186,7 +186,17 @@ export function declination(latDeg, lonDeg, date = new Date(), altKm = 0) {
   if (st > 1e-9) yp /= st;
   const delta = lat - phip;
   const x = xp * Math.cos(delta) + zp * Math.sin(delta);
-  return Math.atan2(yp, x) / RAD;
+  return { decl: Math.atan2(yp, x) / RAD, f: Math.hypot(xp, yp, zp) / 1000 };
+}
+
+/** Declination in degrees, east positive, for a geodetic position at sea level. */
+export function declination(latDeg, lonDeg, date = new Date(), altKm = 0) {
+  return fieldCore(latDeg, lonDeg, date, altKm).decl;
+}
+
+/** Total geomagnetic field intensity in µT (WMM-2025) at a position. */
+export function fieldStrength(latDeg, lonDeg, date = new Date(), altKm = 0) {
+  return fieldCore(latDeg, lonDeg, date, altKm).f;
 }
 
 /** Cache the declination per location and per day, as asked. */

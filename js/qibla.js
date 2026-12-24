@@ -1,7 +1,7 @@
 /* SHAM PRO — qibla compass */
 import { $, toAr, icon, toast } from './util.js';
 import { qiblaBearing, distanceToKaaba } from './prayer.js';
-import { declinationFor } from './declination.js';
+import { declinationFor, fieldStrength } from './declination.js';
 import { openSunCamera } from './suncam.js';
 
 const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
@@ -152,9 +152,12 @@ function qiblaSunMoment(lat, lng, bearing, now = new Date()) {
 }
 
 export function render(root, state) {
-  const { lat, lng, city, country, source } = state.location;
-  const bearing = qiblaBearing(lat, lng);
-  const km = distanceToKaaba(lat, lng);
+  const { city, country, source } = state.location;
+  let lat = state.location.lat;
+  let lng = state.location.lng;
+  let gpsAcc = Number.isFinite(state.location.acc) ? state.location.acc : null;
+  let bearing = qiblaBearing(lat, lng);
+  let km = distanceToKaaba(lat, lng);
   const fromGps = source === 'gps';
   const decl = declinationFor(lat, lng);
   const sunMoment = qiblaSunMoment(lat, lng, bearing);
@@ -189,7 +192,34 @@ export function render(root, state) {
         <div class="q-row"><span>مسافة القبلة</span><b>${toAr(Math.round(km).toLocaleString('en-US').replace(/,/g, '٬'))} كم</b></div>
         <div class="q-row"><span>ساعة القبلة</span><b>${sunText}</b></div>
         <div class="q-row"><span>الانحراف المغناطيسي</span><b>${toAr(Math.abs(decl).toFixed(1))}° ${decl >= 0 ? 'شرقًا' : 'غربًا'}</b></div>
+        <div class="q-row"><span>دقة الموقع</span><b id="qGpsAcc">${gpsAcc != null ? '±' + toAr(Math.round(gpsAcc)) + ' م' : 'غير معروفة'}</b></div>
+        <div class="q-row"><span>حالة الحساسات</span><b id="qSens">جارٍ القياس…</b></div>
         <div class="q-row"><span>الدولة</span><b>${country || city}</b></div>
+      </div>
+      <div class="q-actions">
+        <button class="q-refresh" id="qLocBtn" type="button">${icon('pin', 15)}<span>تحديث الموقع</span></button>
+        <button class="q-refresh" id="qCalBtn" type="button">${icon('compass', 15)}<span>معايرة البوصلة</span></button>
+      </div>
+
+      <div class="q-cal" id="qCalSheet" hidden>
+        <div class="q-cal-card">
+          <div class="q-cal-title">معايرة البوصلة</div>
+          <div class="q-cal-8">
+            <svg viewBox="0 0 120 80" aria-hidden="true">
+              <path class="cal-path" d="M60 40 C60 18 34 8 24 20 C12 34 24 58 60 40 C96 22 108 46 96 60 C84 72 60 62 60 40"
+                fill="none" stroke-width="3" stroke-linecap="round"/>
+              <circle class="cal-dot" r="4.6" cx="60" cy="40"/>
+            </svg>
+          </div>
+          <div class="q-cal-text">حرّك الهاتف على شكل ٨ ببطء لمدة ثانيتين.</div>
+          <div class="q-cal-text sub">وابعد الهاتف عن المعادن والمغناطيس والأجهزة الإلكترونية.</div>
+          <div class="q-cal-ring" id="qCalRing">${Array.from({ length: 12 }, () => '<i></i>').join('')}</div>
+          <div class="q-cal-state" id="qCalState">٠ / ١٢ — لسا ما بلشنا</div>
+          <div class="q-cal-btns">
+            <button class="btn" id="qCalDone" type="button">تم</button>
+            <button class="q-cal-close" id="qCalClose" type="button">إغلاق</button>
+          </div>
+        </div>
       </div>
 
       <div class="qibla-meta" id="compassState">جارٍ تشغيل البوصلة…</div>
@@ -219,6 +249,129 @@ export function render(root, state) {
   const guideText = $('#guideText', root);
   const headEl = $('#qHeading', root);
   const capEl = $('#qCap', root);
+
+  /* ---------- الموقع: دقة GPS + متابعة أثناء الحركة + تحديث يدوي ---------- */
+  const accEl = $('#qGpsAcc', root);
+  const sensEl = $('#qSens', root);
+  const locBtn = $('#qLocBtn', root);
+  const rowsEl = root.querySelector('.q-rows');
+  const bearingRow = rowsEl ? rowsEl.querySelector('.q-row b') : null;
+  const kmRow = rowsEl && rowsEl.children[1] ? rowsEl.children[1].querySelector('b') : null;
+
+  const gpsWord = () => {
+    if (gpsAcc == null) return 'غير معروفة';
+    return '±' + toAr(Math.round(gpsAcc)) + ' م';
+  };
+
+  const applyLocation = (nlat, nlng, acc) => {
+    if (!Number.isFinite(nlat) || !Number.isFinite(nlng)) return;
+    if (Math.abs(nlat - lat) < 1e-7 && Math.abs(nlng - lng) < 1e-7 && acc === gpsAcc) return;
+    lat = nlat; lng = nlng;
+    if (Number.isFinite(acc)) gpsAcc = acc;
+    bearing = qiblaBearing(lat, lng);
+    km = distanceToKaaba(lat, lng);
+    if (bearingRow) bearingRow.textContent = toAr(bearing.toFixed(1)) + '°';
+    if (kmRow) kmRow.textContent = toAr(Math.round(km).toLocaleString('en-US').replace(/,/g, '٬')) + ' كم';
+    if (accEl) accEl.textContent = gpsWord();
+    paintTrust();
+    paint();
+  };
+
+  const readLoc = (manual) => {
+    if (!navigator.geolocation) { if (manual) toast('الجهاز ما بيدعم تحديد الموقع'); return; }
+    if (manual && locBtn) locBtn.classList.add('busy');
+    navigator.geolocation.getCurrentPosition((p) => {
+      if (locBtn) locBtn.classList.remove('busy');
+      applyLocation(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
+      if (manual) toast('تم تحديث الموقع');
+    }, () => {
+      if (locBtn) locBtn.classList.remove('busy');
+      if (manual) toast('ما قدرنا نقرأ الموقع — تأكد من إذن الموقع');
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+  };
+
+  let watchId = null;
+  let lastWatch = 0;
+  if (locBtn) {
+    locBtn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); readLoc(true); });
+  }
+  if (navigator.geolocation && typeof navigator.geolocation.watchPosition === 'function') {
+    try {
+      watchId = navigator.geolocation.watchPosition((p) => {
+        const now = Date.now();
+        if (now - lastWatch < 5000) return;
+        lastWatch = now;
+        applyLocation(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
+      }, () => { /* بلا إذن: منضل على موقع الصفحة */ }, { enableHighAccuracy: true, maximumAge: 5000 });
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- المعايرة: تغطية حقيقية للدائرة (١٢ قطاع) + إعادة تشغيل الحساس ---------- */
+  const calEl = $('#qCalSheet', root);
+  const calBtn = $('#qCalBtn', root);
+  const calState = $('#qCalState', root);
+  const calRing = $('#qCalRing', root);
+  const calDoneBtn = $('#qCalDone', root);
+  const calCloseBtn = $('#qCalClose', root);
+
+  const paintCal = () => {
+    if (!calEl || !calState) return;
+    const n = S.calSeen.length;
+    if (calRing) {
+      Array.from(calRing.children).forEach((el, i) => el.classList.toggle('on', S.calSeen.includes(i)));
+    }
+    if (n >= 11) calState.textContent = 'تمت المعايرة — الحساسات رجعت من جديد';
+    else if (n === 0) calState.textContent = '٠ / ١٢ — لسا ما بلشنا';
+    else calState.textContent = `${toAr(n)} / ١٢ — كمّل اللف ببطء`;
+    if (calDoneBtn) calDoneBtn.disabled = n < 11;
+  };
+
+  const noteCoverage = () => {
+    if (!S.calOn || S.true0 == null) return;
+    const b = Math.floor(wrap360(S.true0) / 30);
+    if (!S.calSeen.includes(b)) {
+      S.calSeen.push(b);
+      paintCal();
+      if (S.calSeen.length === 11) {
+        /* المعايرة الحقيقية: نطلب من النيتف يعيد معايرة الحساس، وبعدها نعيد التشغيل */
+        try { if (bridge && typeof bridge.compassCalibrate === 'function') bridge.compassCalibrate(); } catch (e) { /* ignore */ }
+        S.deltas = [];
+        S.lastGood = null;
+        S.needle = null;
+        try {
+          if (bridge && typeof bridge.compassStop === 'function') bridge.compassStop();
+          if (bridge && typeof bridge.compassStart === 'function') bridge.compassStart();
+        } catch (e) { /* ignore */ }
+        S.disp = null;
+        if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+      }
+    }
+  };
+
+  const openCal = (ev) => {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    if (!calEl) return;
+    S.calSeen = [];
+    S.calOn = true;
+    calEl.hidden = false;
+    paintCal();
+  };
+
+  const closeCal = (ev) => {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    if (!calEl) return;
+    S.calOn = false;
+    calEl.hidden = true;
+  };
+
+  if (calBtn) calBtn.addEventListener('click', openCal);
+  if (calCloseBtn) calCloseBtn.addEventListener('click', closeCal);
+  if (calDoneBtn) calDoneBtn.addEventListener('click', (ev) => {
+    if (S.calSeen.length >= 11) { S.calSeen = []; closeCal(ev); toast('تمت المعايرة'); }
+  });
+
+  /* أول ما تفتح الشاشة: نجيب قراءة GPS حقيقية (مع الدقة) حتى لو الموقع محفوظ من قبل */
+  if (fromGps || gpsAcc == null) setTimeout(() => { if (gpsAcc == null) readLoc(false); }, 350);
 
   const wrap180 = (d) => ((d + 540) % 360) - 180;
   const wrap360 = (d) => ((d % 360) + 360) % 360;
@@ -266,6 +419,10 @@ export function render(root, state) {
     useAim: false,      // نستعمل محور الكاميرا (−Z) بدل الحد الأعلى
     aligned: false,
     lastSide: null,
+    mag: null,          // شدة المجال المغناطيسي µT من الجسر (اختياري)
+    dist: false,        // الجسر قال تشويش (اختياري)
+    calOn: false,       // نافذة المعايرة مفتوحة
+    calSeen: [],        // قطاعات الاتجاه اللي مرقنا عليها أثناء المعايرة
   };
 
   /* الزاوية اللي بتنعرض: عدد صحيح دايماناً بين ٠ و٣٥٩ — بلا تراكم وبلا ٣٦٠ */
@@ -336,6 +493,35 @@ export function render(root, state) {
     return [[R[0][0], R[1][0], R[2][0]], [R[0][1], R[1][1], R[2][1]], [R[0][2], R[1][2], R[2][2]]];
   };
 
+  /* ---------- كشف اضطراب المجال: شدة µT من الجسر مقابل WMM للموقع نفسه ---------- */
+  const fieldBad = () => {
+    if (S.dist) return true;
+    if (S.mag == null) return false;
+    const expect = fieldStrength(lat, lng);   /* µT من نموذج WMM-2025 */
+    if (!Number.isFinite(expect) || expect <= 0) return false;
+    return S.mag < expect * 0.65 || S.mag > expect * 1.6;
+  };
+
+  /* ---------- نظام الثقة: كلمات حقيقية، بلا نسبة مئوية ---------- */
+  const sensState = () => {
+    const l = accLevel();
+    if (S.src === 'none' && !bridge) return 'unavailable';
+    if (S.unreliable || fieldBad() || l === 'low') return 'bad';
+    if (l === 'mid') return 'mid';
+    if (l === 'high') return 'good';
+    return 'wait';
+  };
+
+  const SENS_WORD = { good: 'مستقرة', mid: 'متوسطة', bad: 'تشويش مغناطيسي', unavailable: 'غير متوفرة', wait: 'جارٍ القياس…' };
+
+  const paintTrust = () => {
+    if (!sensEl) return;
+    const st = sensState();
+    sensEl.textContent = SENS_WORD[st];
+    sensEl.classList.toggle('warn', st === 'bad' || st === 'unavailable');
+    if (calEl) paintCal();
+  };
+
   const setWaiting = () => {
     if (S.aligned) {
       S.aligned = false;
@@ -378,8 +564,18 @@ export function render(root, state) {
     else if (S.aligned && Math.abs(off) > 6) { S.aligned = false; setAligned(false); }
     if (!S.aligned) {
       setGuide(off > 0 ? 'right' : 'left');
-      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(shownDeg(S.disp))}°${accWord()}`;
+      const st = sensState();
+      const gpsPart = gpsAcc != null && gpsAcc > 50
+        ? ' · الموقع غير دقيق — انتظر تحسين تحديد الموقع'
+        : '';
+      let trust;
+      if (st === 'bad') trust = 'تشويش مغناطيسي — لا تعتمد على الاتجاه الحالي · ابعد الهاتف عن المعادن والمغناطيس';
+      else if (st === 'mid') trust = `قراءة متوسطة — يُصح بالمعايرة · اتجاه الجهاز ${toAr(shownDeg(S.disp))}°`;
+      else trust = `الاتجاه متاح · اتجاه الجهاز ${toAr(shownDeg(S.disp))}°${accWord()}`;
+      stateEl.textContent = trust + gpsPart;
     }
+    paintTrust();
+    noteCoverage();
   };
 
   const setGuide = (side) => {
@@ -504,6 +700,9 @@ export function render(root, state) {
     if (h == null) return;
     S.lastBridgeT = at;
     S.src = 'bridge';
+    const mg = Number(m.mag);
+    if (Number.isFinite(mg) && mg > 0) S.mag = mg;
+    if (typeof m.dist === 'boolean') S.dist = m.dist;
     S.waiting = false;
     if (!S.webOff) stopWeb();
     const acc = Number(m.acc);
@@ -628,6 +827,7 @@ export function render(root, state) {
       }
     } catch (e) { /* ignore */ }
     clearTimeout(settleTimer);
+    if (watchId != null) { try { navigator.geolocation.clearWatch(watchId); } catch (e) { /* ignore */ } }
     if (bridge) { try { if (typeof bridge.compassStop === 'function') bridge.compassStop(); } catch (e) { /* ignore */ } }
     if (aosSensor) { try { aosSensor.stop(); } catch (e) { /* ignore */ } }
     try { delete window.ShamCompass; } catch (e) { window.ShamCompass = undefined; }
