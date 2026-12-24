@@ -160,7 +160,7 @@ export function render(root, state) {
 
       <div class="frame" style="margin-top:20px;padding:14px 16px;width:100%">
         <div class="small muted" style="line-height:1.9">
-          وجّه هاتفك أفقيًا على راحة يدك بعيدًا عن المعادن، ثم دوّره حتى يشير السهم إلى الأعلى.
+          امسك هاتفك بالوضع اللي بيريّحك — عمودي متل ما بتمسك كاميرا، أو مسطّح — وبعّده عن المعادن، ثم دوّره حتى يشير السهم إلى الأعلى.
           الشمال في القرص هو الشمال الحقيقي، ويُضاف الانحراف المغناطيسي (${toAr(Math.abs(decl).toFixed(1))}° ${decl >= 0 ? 'شرقًا' : 'غربًا'} في ${city}) تلقائيًا إلى قراءة المستشعر.
           الزاوية محسوبة من إحداثيات موقعك إلى الكعبة (${toAr('21.4225')}° شمالًا، ${toAr('39.8262')}° شرقًا).
           ${sunMoment ? `ووقت ساعة القبلة اليوم ${sunText} — تكون الشمس فيه في اتجاه القبلة، فتحقّق من ظلّك.` : ''}
@@ -207,6 +207,7 @@ export function render(root, state) {
     unreliable: false,  // acc=0 من النظام: ما منعرض زاوية غلط
     waiting: false,     // الجسر موجود وما بعت بعد: «جارٍ تحديد الاتجاه» بلا مؤقّت
     webOff: false,      // الجسر هو المصدر — مستشعر الويب ممنوع نهائياً
+    useAim: false,      // نستعمل محور الكاميرا (−Z) بدل الحد الأعلى
     aligned: false,
     lastSide: null,
   };
@@ -239,6 +240,44 @@ export function render(root, state) {
   const accWord = () => {
     const l = accLevel();
     return l ? ` · ${ACC_WORD[l]}` : '';
+  };
+
+  /* ---------- الاتجاه: محور الكاميرا (−Z) أو الحد الأعلى، حسب وضع الإمساك ---------- */
+  const bearingOf = (e, n) => {
+    const b = Math.atan2(e, n) / rad;
+    return Number.isFinite(b) ? wrap360(b) : null;
+  };
+
+  /* X, Y, Z: محاور الجهاز معبّرة بالإحداثيات العالمية (شرق، شمال، فوق) */
+  const headingFromAxes = (X, Y, Z, ang) => {
+    const neg = (v) => [-v[0], -v[1], -v[2]];
+    const top = ang === 90 ? neg(X) : ang === 180 ? neg(Y) : ang === 270 ? X : Y;
+    const bTop = bearingOf(top[0], top[1]);
+    const bAim = bearingOf(-Z[0], -Z[1]);
+    const zh = Math.hypot(Z[0], Z[1]);          /* مسقط محور الكاميرا على الأفق: ٠ مسطّح، ١ عمودي */
+    /* هايستيريسيس ±٥° حول ٤٥° حتى ما يرفرف بين الطريقتين */
+    if (!S.useAim && zh > Math.sin(50 * rad)) S.useAim = true;
+    else if (S.useAim && zh < Math.sin(40 * rad)) S.useAim = false;
+    const b = S.useAim ? bAim : bTop;
+    if (b == null) return S.useAim ? bTop : bAim;
+    return b;
+  };
+
+  /* مصفوفة الدوران من alpha/beta/gamma (Rz·Rx·Ry) — نفس قاعدة النيتف */
+  const axesFromEuler = (alpha, beta, gamma) => {
+    const a = alpha * rad;
+    const b = beta * rad;
+    const g = gamma * rad;
+    const ca = Math.cos(a); const sa = Math.sin(a);
+    const cb = Math.cos(b); const sb = Math.sin(b);
+    const cg = Math.cos(g); const sg = Math.sin(g);
+    /* R = Rz(a)·Rx(b)·Ry(g) — الأعمدة هي محاور الجهاز بالإحداثيات العالمية */
+    const Ry = [[cg, 0, sg], [0, 1, 0], [-sg, 0, cg]];
+    const Rx = [[1, 0, 0], [0, cb, -sb], [0, sb, cb]];
+    const Rz = [[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]];
+    const mul = (A, B) => A.map((row) => B[0].map((_, j) => row.reduce((sum, _, k) => sum + row[k] * B[k][j], 0)));
+    const R = mul(mul(Rz, Rx), Ry);
+    return [[R[0][0], R[1][0], R[2][0]], [R[0][1], R[1][1], R[2][1]], [R[0][2], R[1][2], R[2][2]]];
   };
 
   const setWaiting = () => {
@@ -384,18 +423,32 @@ export function render(root, state) {
       try { m = JSON.parse(m); } catch (e) { return; }
     }
     if (!m || typeof m !== 'object') return;
-    const hRaw = Number(m.h);
     const t = Number(m.t);
-    if (!Number.isFinite(hRaw)) return;
-    const h = wrap360(hRaw);   /* لو وصل رقم متراكم (٨٧٠ مثلاً) بينلتف لـ٠-٣٦٠ بدل ما ينعرض */
     const at = Number.isFinite(t) ? t : Date.now();
     if (S.lastBridgeT && at <= S.lastBridgeT) return;
+
+    /* العقد ٢: مصفوفة الدوران (٩ أرقام، صفوف: شرق/شمال/فوق، بعد remap دوران الشاشة) */
+    let h = null;
+    let northTrue = m.north === 'true';
+    const M = Array.isArray(m.m) && m.m.length === 9 ? m.m.map(Number) : null;
+    if (M && M.every((v) => Number.isFinite(v))) {
+      const X = [M[0], M[3], M[6]];
+      const Y = [M[1], M[4], M[7]];
+      const Z = [M[2], M[5], M[8]];
+      h = headingFromAxes(X, Y, Z, 0);       /* النيتف بيعمل remap لدوران الشاشة قبل ما يبعت */
+      northTrue = false;                      /* المصفوفة مغناطيسية: الويب بيضيف الانحراف */
+    } else {
+      const hRaw = Number(m.h);
+      if (!Number.isFinite(hRaw)) return;
+      h = wrap360(hRaw);   /* عقد ١: لو وصل رقم متراكم (٨٧٠ مثلاً) بينلتف لـ٠-٣٦٠ */
+    }
+    if (h == null) return;
     S.lastBridgeT = at;
     S.src = 'bridge';
     S.waiting = false;
     if (!S.webOff) stopWeb();
     const acc = Number(m.acc);
-    feed(h, at, m.north === 'true', Number.isFinite(acc) ? acc : null, null);
+    feed(h, at, northTrue, Number.isFinite(acc) ? acc : null, null);
   };
 
   const startBridge = () => {
@@ -432,7 +485,9 @@ export function render(root, state) {
       return;
     }
     S.src = 'do';
-    feed(wrap360(360 - e.alpha + screenAngle()), performance.now(), false, null, null);
+    const ax = axesFromEuler(e.alpha, typeof e.beta === 'number' ? e.beta : 0, typeof e.gamma === 'number' ? e.gamma : 0);
+    const h = headingFromAxes(ax[0], ax[1], ax[2], screenAngle());
+    if (h != null) feed(h, performance.now(), false, null, null);
   };
 
   /* آخر خيار: AbsoluteOrientationSensor — ما منستعمله إلا إذا ما في جسر ولا deviceorientationabsolute */
