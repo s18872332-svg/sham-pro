@@ -868,6 +868,7 @@ function makkahSheet() {
 let lastT = 0;
 function loop(t) {
   requestAnimationFrame(loop);
+  if (stOn) return;
   const dt = Math.min(64, t - lastT || 16);
   lastT = t;
   if (!renderer) { draw2d(); return; }
@@ -994,6 +995,110 @@ async function boot() {
   requestAnimationFrame(loop);
   setTimeout(refreshPrayerMap, 900);
   setInterval(() => { if (state.layers.prayermap) refreshPrayerMap(); }, 60000);
-  window.__earth = { state, flyTo, selectCity, qiblaMode, locate, prayerTable, setUser, layers3d, refreshPrayerMap, KAABA };
+  
+/* ================= وضع الاستوديو: رندر حتمي للإطارات (للفيديو) ================= */
+const PHASES = [
+  { name: 'spin', dur: 4.2 },
+  { name: 'zoomin', dur: 4.0 },
+  { name: 'zoomout', dur: 3.0 },
+  { name: 'city', dur: 4.6 },
+  { name: 'qibla', dur: 4.2 },
+  { name: 'makkah', dur: 5.0 },
+];
+const STUDIO_TOTAL = PHASES.reduce((a, b) => a + b.dur, 0);
+let stOn = false;
+let stSheet = '';
+
+const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const quatTo = (lat, lng) => new THREE.Quaternion().setFromUnitVectors(latLngToVec(lat, lng, 1).normalize(), new THREE.Vector3(0, 0, 1));
+const spinBase = () => {
+  const q = quatTo(KAABA.lat, KAABA.lng);
+  q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.30));
+  return q;
+};
+const spinAt = (p) => {
+  const q = spinBase();
+  q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.42 * Math.sin(p * Math.PI) - 0.21));
+  return q;
+};
+function studioPhaseAt(t) {
+  let acc = 0;
+  for (let i = 0; i < PHASES.length; i++) {
+    if (t < acc + PHASES[i].dur || i === PHASES.length - 1) {
+      return { i, p: Math.min(1, Math.max(0, (t - acc) / PHASES[i].dur)), name: PHASES[i].name };
+    }
+    acc += PHASES[i].dur;
+  }
+  return { i: 0, p: 0, name: 'spin' };
+}
+function studioSetSheet(which) {
+  if (stSheet === which) return;
+  stSheet = which;
+  if (!which) { closeSheet(); return; }
+  const dam = state.cities.find((c) => c.city === 'دمشق');
+  if (which === 'city' && dam) citySheet(dam);
+  else if (which === 'makkah') makkahSheet();
+}
+function studioFrame(t) {
+  const { p, name } = studioPhaseAt(t);
+  const e = easeInOut(p);
+  const fit = fitDist();
+  const dam = state.cities.find((c) => c.city === 'دمشق');
+  const u = state.user || { lat: 38.7345, lng: 35.4582 };
+  const mid = { lat: (u.lat + KAABA.lat) / 2, lng: shortestLngMid(u.lng, KAABA.lng) };
+  const qDam = quatTo(dam ? dam.lat : 33.5138, dam ? dam.lng : 36.2765);
+  const qMid = quatTo(mid.lat, mid.lng);
+  const qKaaba = quatTo(KAABA.lat, KAABA.lng);
+  const qSpinEnd = spinAt(1);
+
+  if (name === 'spin') {
+    globe.quaternion.copy(spinAt(p));
+    camera.position.z = fit;
+    setInfo('الأرض الإسلامية', 'من موقعك إلى قبلة المسلمين، العالم بين يديك');
+    studioSetSheet('');
+  } else if (name === 'zoomin') {
+    globe.quaternion.copy(qSpinEnd);
+    camera.position.z = fit + (fit * 0.52 - fit) * e;
+    setInfo('الأرض الإسلامية', 'اقتراب على الشرق الأوسط');
+    studioSetSheet('');
+  } else if (name === 'zoomout') {
+    globe.quaternion.copy(qSpinEnd);
+    camera.position.z = fit * 0.52 + (fit - fit * 0.52) * e;
+    setInfo('الأرض الإسلامية', '٣١٬٧٢٩ مدينة — اضغط أي مدينة لمواقيتها');
+    studioSetSheet('');
+  } else if (name === 'city') {
+    globe.quaternion.slerpQuaternions(qSpinEnd, qDam, e);
+    camera.position.z = fit + (fit * 0.42 - fit) * e;
+    setInfo('دمشق', 'مواقيت محسوبة لمحرك شام برو — توقيت المدينة المحلي');
+    studioSetSheet(p > 0.34 ? 'city' : '');
+  } else if (name === 'qibla') {
+    globe.quaternion.slerpQuaternions(qDam, qMid, e);
+    camera.position.z = fit * 0.42 + (fit * 0.62 - fit * 0.42) * e;
+    state.qiblaOn = true;
+    if (arcLine) arcLine.visible = true;
+    const b = bearingTo(u.lat, u.lng);
+    setInfo('اتجاه القبلة', `من موقعك إلى الكعبة ${toAr(b.toFixed(1))}° · ${toAr(Math.round(kmTo(u.lat, u.lng)).toLocaleString('en-US'))} كم`);
+    studioSetSheet('');
+  } else if (name === 'makkah') {
+    globe.quaternion.slerpQuaternions(qMid, qKaaba, e);
+    camera.position.z = fit * 0.62 + (fit * 0.34 - fit * 0.62) * e;
+    setInfo('رحلة إلى مكة', 'المسجد الحرام · الكعبة المشرفة');
+    studioSetSheet(p > 0.55 ? 'makkah' : '');
+  }
+  renderer.render(scene, camera);
+  return { name, p };
+}
+function studioOn() {
+  stOn = true;
+  state.auto = false;
+  stSheet = '';
+  closeSheet();
+  globe.quaternion.copy(spinAt(0));
+  camera.position.z = fitDist();
+  renderer.render(scene, camera);
+}
+window.__studio = { on: studioOn, frame: studioFrame, total: STUDIO_TOTAL, phase: studioPhaseAt };
+
+window.__earth = { state, flyTo, selectCity, qiblaMode, locate, prayerTable, setUser, layers3d, refreshPrayerMap, KAABA };
 }
 boot();
