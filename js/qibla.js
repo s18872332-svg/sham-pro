@@ -75,6 +75,7 @@ const ARROW = `<svg viewBox="0 0 48 48" width="50" height="50" aria-hidden="true
 </svg>`;
 
 const rad = Math.PI / 180;
+const wrap360b = (d) => ((d % 360) + 360) % 360;
 
 function solarAzAlt(date, lat, lng) {
   const jd = date.getTime() / 86400000 + 2440587.5;
@@ -92,6 +93,43 @@ function solarAzAlt(date, lat, lng) {
   let az = Math.atan2(-Math.sin(H), Math.tan(dec) * Math.cos(latR) - Math.sin(latR) * Math.cos(H)) / rad;
   az = (az + 360) % 360;
   return { az, alt: alt / rad };
+}
+
+/* موضع الشمس (NOAA) — دقة أفضل من ٠.١° بالزاوية */
+export function solarPosition(date, lat, lng) {
+  const jd = date.getTime() / 86400000 + 2440587.5;
+  const T = (jd - 2451545.0) / 36525;
+  const L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360;
+  const M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
+  const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+  const Mr = M * rad;
+  const C = Math.sin(Mr) * (1.914602 - T * (0.004817 + 0.000014 * T))
+    + Math.sin(2 * Mr) * (0.019993 - 0.000101 * T) + Math.sin(3 * Mr) * 0.000289;
+  const omega = 125.04 - 1934.136 * T;
+  const lambda = L0 + C - 0.00569 - 0.00478 * Math.sin(omega * rad);
+  const sec = 21.448 - T * (46.815 + T * (0.00059 - T * 0.001813));
+  const eps = (23 + (26 + sec / 60) / 60) + 0.00256 * Math.cos(omega * rad);
+  const decl = Math.asin(Math.sin(eps * rad) * Math.sin(lambda * rad)) / rad;
+  const y = Math.tan((eps * rad) / 2) ** 2;
+  const eqTime = 4 / rad * (y * Math.sin(2 * L0 * rad) - 2 * e * Math.sin(Mr)
+    + 4 * e * y * Math.sin(Mr) * Math.cos(2 * L0 * rad)
+    - 0.5 * y * y * Math.sin(4 * L0 * rad) - 1.25 * e * e * Math.sin(2 * Mr));
+  const tzMin = -date.getTimezoneOffset();
+  const minutes = date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+  let tst = (minutes + eqTime + 4 * lng - tzMin) % 1440;
+  if (tst < 0) tst += 1440;
+  let H = tst / 4;
+  H = H < 0 ? H + 180 : H - 180;
+  const Hr = H * rad;
+  const phi = lat * rad;
+  const d = decl * rad;
+  const cosZ = Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(Hr);
+  const zen = Math.acos(Math.min(1, Math.max(-1, cosZ)));
+  const alt = 90 - zen / rad;
+  const cosAz = (Math.sin(phi) * Math.cos(zen) - Math.sin(d)) / (Math.cos(phi) * Math.sin(zen));
+  const azA = Math.acos(Math.min(1, Math.max(-1, cosAz))) / rad;
+  const az = H > 0 ? (azA + 180) % 360 : (540 - azA) % 360;
+  return { az: wrap360b(az), alt };
 }
 
 function qiblaSunMoment(lat, lng, bearing, now = new Date()) {
@@ -137,6 +175,7 @@ export function render(root, state) {
       </div>
 
       <div class="dial no-compass" id="dial">${dialSvg(bearing)}</div>
+      <div class="q-sun" id="qSun"></div>
 
 
       <div class="q-head">
@@ -182,6 +221,26 @@ export function render(root, state) {
 
   const wrap180 = (d) => ((d + 540) % 360) - 180;
   const wrap360 = (d) => ((d % 360) + 360) % 360;
+
+  /* سطر الشمس: معلومات بس — ما بيمس القرص ولا الإبرة */
+  const sunEl = $('#qSun', root);
+  const num = (v, d = 1) => `<span dir="ltr" style="unicode-bidi:isolate">${toAr(v.toFixed(d))}°</span>`;
+  const paintSun = () => {
+    if (!sunEl) return;
+    const sun = solarPosition(new Date(), lat, lng);
+    if (sun.alt < -0.833) {
+      sunEl.innerHTML = 'الشمس غايبة — جرّب وقت النهار';
+      sunEl.classList.add('off');
+      return;
+    }
+    sunEl.classList.remove('off');
+    const diff = wrap180(bearing - sun.az);
+    const side = diff < 0 ? 'يسارك' : 'يمينك';
+    sunEl.innerHTML = `الشمس الآن على ${num(sun.az)}<br>القبلة على ${side} ${num(Math.abs(diff))} من الشمس`;
+  };
+  paintSun();
+  const sunTimer = setInterval(paintSun, 30000);
+
 
   /* اتجاه أعلى الشاشة (portrait/landscape) — أندرويد بيبعت alpha نسبةً لاتجاه الجهاز الطبيعي */
   const screenAngle = () => {
@@ -361,6 +420,7 @@ export function render(root, state) {
   let settleTimer = null;
   const scheduleSettle = () => {
     clearTimeout(settleTimer);
+    clearInterval(sunTimer);
     settleTimer = setTimeout(() => {
       if (S.disp == null) return;
       S.disp = S.true0 == null ? S.disp : wrap360(S.true0);
