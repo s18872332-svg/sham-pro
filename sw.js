@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.6.121';
+const VERSION = 'shampro-v1.6.122';
 const CORE = [
   './',
   'index.html',
@@ -9,6 +9,14 @@ const CORE = [
   'css/themes.css',
   'js/app.js',
   'js/util.js',
+  'earth3d.html',
+  'js/earth3d.js',
+  'vendor/earth/earth.jpg',
+  'vendor/earth/countries.geojson',
+  'vendor/earth/kaaba-card.jpg',
+  'vendor/earth/maplibre-gl.js',
+  'vendor/earth/maplibre-gl.css',
+  'vendor/earth/three.module.js',
   'js/prayer.js',
   'js/quran.js',
   'js/adhkar.js',

@@ -699,6 +699,19 @@ svg { display: block; }
   border-radius: 999px; padding: 9px 16px; margin: 0 auto 8px;
 }
 .q-map-btn:active { transform: scale(.97); }
+/* كارت «الأرض الإسلامية» — البوابة لصفحة الأرض */
+.q-earth { display: flex; align-items: center; gap: 11px; width: 100%; margin: 12px 0 6px;
+  padding: 12px 13px; font-family: inherit; text-align: right; cursor: pointer;
+  background: linear-gradient(135deg, rgba(217,193,139,.17), rgba(217,193,139,.045));
+  border: 1px solid rgba(217,193,139,.55); border-radius: 16px; color: var(--ivory);
+  box-shadow: 0 10px 26px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.05); }
+.q-earth:active { transform: scale(.985); }
+.q-earth .qe-ico { flex: 0 0 auto; width: 40px; height: 40px; display: grid; place-items: center;
+  border-radius: 12px; background: rgba(217,193,139,.15); border: 1px solid rgba(217,193,139,.45); color: var(--gold); }
+.q-earth .qe-txt { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.q-earth .qe-txt b { font-size: 13.5px; font-weight: 700; color: var(--gold); }
+.q-earth .qe-txt i { font-style: normal; font-size: 10.5px; line-height: 1.55; color: rgba(245,242,233,.72); }
+.q-earth .qe-go { flex: 0 0 auto; color: var(--gold); opacity: .85; transform: scaleX(-1); }
 .q-map-btn svg { color: var(--gold); }
 
 /* خريطة القبلة */
