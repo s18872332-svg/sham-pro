@@ -1,0 +1,271 @@
+/* SHAM PRO — الشمس بالكاميرا: اتجاه القبلة بلا أي حسّاس */
+import { icon, toAr } from './util.js';
+import { solarPosition } from './qibla.js';
+
+const rad = Math.PI / 180;
+const wrap180 = (d) => ((d + 540) % 360) - 180;
+const wrap360 = (d) => ((d % 360) + 360) % 360;
+
+/* مجال الرؤية الأفقي التقديري لكاميرا خلفية (درجات) */
+const HFOV = 66;
+
+export function openSunCamera({ lat, lng, bearing, city }) {
+  if (document.querySelector('#sunCam')) return;
+
+  const sun = solarPosition(new Date(), lat, lng);
+  if (sun.alt < -0.833) {
+    return { error: 'sun-down' };
+  }
+
+  const wrap = document.createElement('div');
+  wrap.className = 'suncam';
+  wrap.id = 'sunCam';
+  wrap.innerHTML = `
+    <video id="sunVideo" playsinline muted autoplay></video>
+    <canvas id="sunOverlay"></canvas>
+    <div class="suncam-top">
+      <div class="suncam-title">الشمس بالكاميرا</div>
+      <button class="suncam-close" id="sunClose" type="button" aria-label="إغلاق">${icon('close', 20)}</button>
+    </div>
+    <div class="suncam-foot">
+      <div class="suncam-big" id="sunBig">وجّه الكميرة عالشمس</div>
+      <div class="suncam-sub" id="sunSub"></div>
+    </div>`;
+  document.body.appendChild(wrap);
+  document.body.classList.add('sheet-open');
+
+  const video = wrap.querySelector('#sunVideo');
+  const cv = wrap.querySelector('#sunOverlay');
+  const ctx = cv.getContext('2d');
+  const bigEl = wrap.querySelector('#sunBig');
+  const subEl = wrap.querySelector('#sunSub');
+
+  const an = document.createElement('canvas');
+  an.width = 128;
+  an.height = 96;
+  const actx = an.getContext('2d', { willReadFrequently: true });
+
+  let stream = null;
+  let raf = 0;
+  let prevCols = null;
+  let cameraAz = null;       /* اتجاه منتصف الكاميرا */
+  let sunSeen = false;
+  let lastSunAt = 0;
+  let openedAt = Date.now();
+  let wanted = true;
+
+  const prevBack = window.shamproBack;
+  const backWrap = function sunCamBack() {
+    if (document.getElementById('sunCam')) { close(); return true; }
+    return typeof prevBack === 'function' ? prevBack.apply(this, arguments) : false;
+  };
+
+  function close() {
+    if (Date.now() - openedAt < 250) return;
+    wanted = false;
+    cancelAnimationFrame(raf);
+    try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
+    wrap.remove();
+    document.body.classList.remove('sheet-open');
+    if (window.__closeSunCam === close) window.__closeSunCam = null;
+    if (window.shamproBack === backWrap) {
+      if (typeof prevBack === 'function') window.shamproBack = prevBack;
+      else { try { delete window.shamproBack; } catch (e) { window.shamproBack = undefined; } }
+    }
+  }
+  window.__closeSunCam = close;
+  if (typeof prevBack === 'function') window.shamproBack = backWrap;
+  wrap.querySelector('#sunClose').addEventListener('click', (ev) => { ev.stopPropagation(); close(); });
+
+  const fitCanvas = () => {
+    const r = wrap.getBoundingClientRect();
+    cv.width = Math.round(r.width * (window.devicePixelRatio || 1));
+    cv.height = Math.round(r.height * (window.devicePixelRatio || 1));
+    cv.style.width = `${r.width}px`;
+    cv.style.height = `${r.height}px`;
+  };
+  fitCanvas();
+
+  /* الشمس: أسطع بقعة + أعلى بكثير من الوسط */
+  const findSun = () => {
+    const w = an.width;
+    const h = an.height;
+    const img = actx.getImageData(0, 0, w, h).data;
+    let max = 0;
+    const lum = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < img.length; i += 4, p++) {
+      const l = (img[i] * 299 + img[i + 1] * 587 + img[i + 2] * 114) / 1000;
+      lum[p] = l;
+      if (l > max) max = l;
+    }
+    if (max < 235) return null;
+    const thr = Math.max(225, max * 0.92);
+    let sx = 0;
+    let sy = 0;
+    let n = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (lum[y * w + x] >= thr) { sx += x; sy += y; n++; }
+      }
+    }
+    if (n < 4 || n > w * h * 0.35) return null;    /* صغير كتير أو صفحة بيضا */
+    /* لازم تكون البقعة أسطع بكتير من وسيط الصورة */
+    const mid = Array.from(lum).sort((a, b) => a - b)[Math.floor(lum.length / 2)];
+    if (max - mid < 45) return null;
+    return { x: sx / n / w, y: sy / n / h, n };
+  };
+
+  /* تتبّع حركة الصورة أفقياً (بصمات الأعمدة) لتحديث زاوية الكاميرا بلا حسّاس */
+  const trackShift = () => {
+    const w = an.width;
+    const h = an.height;
+    const img = actx.getImageData(0, 0, w, h).data;
+    const cols = new Float32Array(w);
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      for (let y = 0; y < h; y += 2) {
+        const i = (y * w + x) * 4;
+        s += (img[i] * 299 + img[i + 1] * 587 + img[i + 2] * 114) / 1000;
+      }
+      cols[x] = s / (h / 2);
+    }
+    if (!prevCols) { prevCols = cols; return 0; }
+    const maxShift = 22;
+    let best = 0;
+    let bestErr = Infinity;
+    for (let sh = -maxShift; sh <= maxShift; sh++) {
+      let err = 0;
+      let cnt = 0;
+      for (let x = maxShift; x < w - maxShift; x++) {
+        const d = cols[x] - prevCols[x - sh];
+        err += d * d;
+        cnt++;
+      }
+      err /= cnt;
+      if (err < bestErr) { bestErr = err; best = sh; }
+    }
+    prevCols = cols;
+    return best;
+  };
+
+  const degPerPx = () => HFOV / an.width;
+
+  const draw = (sunHit) => {
+    const W = cv.width;
+    const H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+
+    /* الفيديو معروض بـobject-fit: cover — لازم نحسب الاقتصاص */
+    const vw = video.videoWidth || 640;
+    const vh = video.videoHeight || 480;
+    const scale = Math.max(W / vw, H / vh);
+    const offX = (W - vw * scale) / 2;
+    const offY = (H - vh * scale) / 2;
+
+    if (sunHit) {
+      const sx = offX + sunHit.x * vw * scale;
+      const sy = offY + sunHit.y * vh * scale;
+      ctx.strokeStyle = '#FFE9A8';
+      ctx.lineWidth = 3 * (window.devicePixelRatio || 1);
+      ctx.beginPath();
+      ctx.arc(sx, sy, 26 * (window.devicePixelRatio || 1), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (cameraAz == null) return;
+    const off = wrap180(bearing - cameraAz);
+    const x = W / 2 + (off / HFOV) * W;
+    const y = H * 0.62;
+    const dpr0 = window.devicePixelRatio || 1;
+    const clampX = Math.max(74 * dpr0, Math.min(W - 74 * dpr0, x));
+    const dpr = window.devicePixelRatio || 1;
+
+    ctx.strokeStyle = '#F0DCAE';
+    ctx.fillStyle = '#F0DCAE';
+    ctx.lineWidth = 6 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, y);
+    ctx.lineTo(clampX, y);
+    ctx.stroke();
+    /* رأس السهم */
+    const dir = clampX >= W / 2 ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(clampX + dir * 16 * dpr, y);
+    ctx.lineTo(clampX, y - 12 * dpr);
+    ctx.lineTo(clampX, y + 12 * dpr);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.font = `700 ${15 * dpr}px Cairo, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText('القبلة').width + 20 * dpr;
+    ctx.fillStyle = 'rgba(10,33,28,.72)';
+    ctx.beginPath();
+    const lx = clampX;
+    const ly = y - 30 * dpr;
+    const r = 10 * dpr;
+    ctx.moveTo(lx - tw / 2 + r, ly - 13 * dpr);
+    ctx.arcTo(lx + tw / 2, ly - 13 * dpr, lx + tw / 2, ly + 13 * dpr, r);
+    ctx.arcTo(lx + tw / 2, ly + 13 * dpr, lx - tw / 2, ly + 13 * dpr, r);
+    ctx.arcTo(lx - tw / 2, ly + 13 * dpr, lx - tw / 2, ly - 13 * dpr, r);
+    ctx.arcTo(lx - tw / 2, ly - 13 * dpr, lx + tw / 2, ly - 13 * dpr, r);
+    ctx.fill();
+    ctx.fillStyle = '#F0DCAE';
+    ctx.fillText('القبلة', lx, ly);
+  };
+
+  const tick = () => {
+    if (!wanted) return;
+    raf = requestAnimationFrame(tick);
+    if (video.readyState < 2) return;
+    actx.drawImage(video, 0, 0, an.width, an.height);
+
+    const hit = findSun();
+    const shift = trackShift();
+    if (shift) {
+      if (cameraAz != null) cameraAz = wrap360(cameraAz - shift * degPerPx());
+    }
+    if (hit) {
+      sunSeen = true;
+      lastSunAt = Date.now();
+      cameraAz = wrap360(sun.az - (hit.x - 0.5) * HFOV);
+    }
+
+    draw(hit);
+
+    if (cameraAz == null) {
+      bigEl.textContent = 'وجّه الكميرة عالشمس';
+      subEl.textContent = '';
+      return;
+    }
+    const off = wrap180(bearing - cameraAz);
+    const a = Math.abs(off);
+    if (a <= 4) {
+      bigEl.textContent = 'أنت على القبلة ✓';
+      bigEl.classList.add('ok');
+      subEl.textContent = '';
+    } else {
+      bigEl.classList.remove('ok');
+      bigEl.textContent = `لف ${off < 0 ? 'يسار' : 'يمين'} ${toAr(a.toFixed(0))}°`;
+      subEl.textContent = sunSeen && Date.now() - lastSunAt > 4000
+        ? 'الشمس مش بالصورة — عم نمشي على حركة الصورة'
+        : 'القبلة على ' + (off < 0 ? 'يسار' : 'يمين') + ' الشمس ' + toAr(Math.abs(wrap180(bearing - sun.az)).toFixed(1)) + '°';
+    }
+  };
+
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false })
+    .then((s) => {
+      if (!wanted) { s.getTracks().forEach((t) => t.stop()); return; }
+      stream = s;
+      video.srcObject = s;
+      video.play().catch(() => { /* ignore */ });
+      tick();
+    })
+    .catch(() => {
+      bigEl.textContent = 'الكاميرا ما فتحت';
+      subEl.textContent = 'اسمح بالكاميرا من إعدادات التطبيق';
+    });
+
+  return { error: null };
+}

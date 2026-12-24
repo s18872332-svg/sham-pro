@@ -2,7 +2,7 @@
 import { $, toAr, icon, toast } from './util.js';
 import { qiblaBearing, distanceToKaaba } from './prayer.js';
 import { declinationFor } from './declination.js';
-import { openQiblaMap } from './map.js';
+import { openSunCamera } from './suncam.js';
 
 const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
 
@@ -176,8 +176,7 @@ export function render(root, state) {
       </div>
 
       <div class="dial no-compass" id="dial">${dialSvg(bearing)}</div>
-      <div class="q-sun" id="qSun"></div>
-      <button class="q-map-btn" id="qMapBtn">${icon('pin', 16)}<span>الخريطة</span></button>
+      <button class="q-map-btn" id="qSunCamBtn">${icon('sun', 16)}<span>الشمس بالكاميرا</span></button>
 
 
       <div class="q-head">
@@ -224,35 +223,16 @@ export function render(root, state) {
   const wrap180 = (d) => ((d + 540) % 360) - 180;
   const wrap360 = (d) => ((d % 360) + 360) % 360;
 
-  /* سطر الشمس: معلومات بس — ما بيمس القرص ولا الإبرة */
-  const sunEl = $('#qSun', root);
-  const num = (v, d = 1) => `<span dir="ltr" style="unicode-bidi:isolate">${toAr(v.toFixed(d))}°</span>`;
-  const paintSun = () => {
-    if (!sunEl) return;
-    const sun = solarPosition(new Date(), lat, lng);
-    if (sun.alt < -0.833) {
-      sunEl.innerHTML = 'الشمس غايبة — جرّب وقت النهار';
-      sunEl.classList.add('off');
-      return;
-    }
-    sunEl.classList.remove('off');
-    const diff = wrap180(bearing - sun.az);
-    const side = diff < 0 ? 'يسارك' : 'يمينك';
-    sunEl.innerHTML = `الشمس الآن على ${num(sun.az)}<br>القبلة على ${side} ${num(Math.abs(diff))} من الشمس`;
-  };
-  paintSun();
-  const sunTimer = setInterval(paintSun, 30000);
-
-  const mapBtn = $('#qMapBtn', root);
-  if (mapBtn) {
-    mapBtn.setAttribute('type', 'button');
-    mapBtn.addEventListener('click', (ev) => {
+  const sunBtn = $('#qSunCamBtn', root);
+  if (sunBtn) {
+    sunBtn.setAttribute('type', 'button');
+    sunBtn.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       try {
-        openQiblaMap({ lat, lng, bearing, city });
+        openSunCamera({ lat, lng, bearing, city });
       } catch (e) {
-        try { toast('الخريطة ما فتحت'); } catch (e2) { /* ignore */ }
+        try { toast('الكاميرا ما فتحت'); } catch (e2) { /* ignore */ }
       }
     });
   }
@@ -279,7 +259,8 @@ export function render(root, state) {
     deltas: [],
     accClass: null,     // 0..3 من الجسر النيتف
     accDeg: null,       // درجات (iOS) أو تقدير من الاهتزاز
-    unreliable: false,  // acc=0 من النظام: ما منعرض زاوية غلط
+    unreliable: false,  // acc=0 من النظام
+    lastGood: null,     // آخر زاوية معقولة — منضل عليها وقت الدقة الضعيفة
     waiting: false,     // الجسر موجود وما بعت بعد: «جارٍ تحديد الاتجاه» بلا مؤقّت
     webOff: false,      // الجسر هو المصدر — مستشعر الويب ممنوع نهائياً
     useAim: false,      // نستعمل محور الكاميرا (−Z) بدل الحد الأعلى
@@ -372,10 +353,9 @@ export function render(root, state) {
 
   const paint = () => {
     if (S.disp == null) { if (S.waiting) setWaiting(); return; }
-    if (S.unreliable) {
-      /* النظام بيقول القراءة غير موثوقة (acc=0): ما منعرض رقم ولا إبرة */
-      setWaiting();
-      return;
+    if (S.unreliable && S.lastGood != null) {
+      /* دقة منخفضة: ما منطلع رسالة ولا بادج — بيلف بسلاسة على آخر قراءة معقولة */
+      S.disp = wrap360(S.disp == null ? S.lastGood : S.disp);
     }
     dialEl.classList.remove('no-compass');
     guideEl.classList.remove('no-compass');
@@ -436,10 +416,9 @@ export function render(root, state) {
   let settleTimer = null;
   const scheduleSettle = () => {
     clearTimeout(settleTimer);
-    clearInterval(sunTimer);
-    /* الخريطة ما بتنسكّر عند إعادة رسم نفس الشاشة — بس عند تنقّل حقيقي */
+    /* كاميرا الشمس ما بتنسكّر عند إعادة رسم نفس الشاشة — بس عند تنقّل حقيقي */
     const h = (location.hash || '#/').replace(/^#\/?/, '').split('/')[0];
-    if (h !== 'qibla' && typeof window.__closeQiblaMap === 'function') window.__closeQiblaMap();
+    if (h !== 'qibla' && typeof window.__closeSunCam === 'function') window.__closeSunCam();
     settleTimer = setTimeout(() => {
       if (S.disp == null) return;
       S.disp = S.true0 == null ? S.disp : wrap360(S.true0);
@@ -469,6 +448,7 @@ export function render(root, state) {
 
     S.raw = h;
     S.true0 = true0;
+    if (!S.unreliable) S.lastGood = hh;
     S.lastAt = at;
 
     if (S.disp == null || dt <= 0 || rate > 600) {
