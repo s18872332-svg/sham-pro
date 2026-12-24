@@ -699,7 +699,9 @@ function paintColor(layer) {
 }
 function shamDarkStyle(style) {
   const out = JSON.parse(JSON.stringify(style));
-  out.layers = (out.layers || []).map((l) => {
+  /* بلا أي نصوص أو أيقونات من OSM — التسميات عندنا بالعربي */
+  out.layers = (out.layers || []).filter((l) => l.type !== 'symbol');
+  out.layers = out.layers.map((l) => {
     const add = paintColor(l);
     if (!add) return l;
     l.paint = Object.assign({}, l.paint || {}, add);
@@ -793,6 +795,7 @@ async function showMap(lat, lng, zoom, dur = 0) {
   try {
     await ensureMap(lat, lng, zoom);
   } catch (e) { toast('الخريطة ما حمّلت — تحقّق من الإنترنت'); return; }
+  mlMap.on('render', updateLabels);
   mlMap.resize();
   if (dur > 0) {
     mlMap.flyTo({ center: [lng, lat], zoom, pitch: 58, bearing: 0, duration: dur, essential: true });
@@ -805,7 +808,45 @@ async function showMap(lat, lng, zoom, dur = 0) {
     $('#mapFade').classList.add('on');
     $('#mapNote').classList.add('on');
     if (renderer) renderer.domElement.style.opacity = '0';
+    $('#mapLabels').classList.add('on');
+    if (!labelEls) buildLabels();
+    updateLabels();
     state.auto = false;
+  }
+}
+/* تسمياتنا: HTML فوق الخريطة، بخط شام برو، عربي مضبوط */
+const MAP_LABELS = [
+  { name: 'الكعبة المشرفة', lat: 21.42251, lng: 39.82616, cls: 'gold big', maxZoom: 99, minZoom: 15.4 },
+  { name: 'المسجد الحرام', lat: 21.42280, lng: 39.82590, cls: '', maxZoom: 99, minZoom: 15.4 },
+  { name: 'المطاف', lat: 21.42210, lng: 39.82655, cls: '', maxZoom: 99, minZoom: 16.4 },
+  { name: 'مكة المكرمة', lat: 21.3891, lng: 39.8579, cls: 'gold', maxZoom: 15.4, minZoom: 9 },
+];
+let labelEls = null;
+function buildLabels() {
+  const box = $('#mapLabels');
+  if (!box) return;
+  box.innerHTML = '';
+  labelEls = MAP_LABELS.map((l) => {
+    const el = document.createElement('div');
+    el.className = 'mlabel ' + (l.cls || '');
+    el.textContent = l.name;
+    el.style.display = 'none';
+    box.appendChild(el);
+    return { el, l };
+  });
+}
+function updateLabels() {
+  if (!mlMap || !labelEls) return;
+  const z = mlMap.getZoom();
+  const w = innerWidth;
+  const h = innerHeight;
+  for (const { el, l } of labelEls) {
+    if (z < l.minZoom || z > l.maxZoom) { el.style.display = 'none'; continue; }
+    const p = mlMap.project([l.lng, l.lat]);
+    if (p.x < -60 || p.x > w + 60 || p.y < -40 || p.y > h + 40) { el.style.display = 'none'; continue; }
+    el.style.display = 'block';
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
   }
 }
 function hideMap() {
@@ -814,6 +855,7 @@ function hideMap() {
   $('#map3d').classList.remove('on');
   $('#mapFade').classList.remove('on');
   $('#mapNote').classList.remove('on');
+  $('#mapLabels').classList.remove('on');
   if (renderer) renderer.domElement.style.opacity = '1';
 }
 

@@ -98,6 +98,13 @@ body{position:fixed;inset:0}
 #map3d{position:absolute;inset:0;z-index:2;opacity:0;transition:opacity .9s ease;pointer-events:none}
 #map3d.on{opacity:1;pointer-events:auto}
 #map3d .maplibregl-canvas{outline:none}
+#mapLabels{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .9s ease}
+#mapLabels.on{opacity:1}
+.mlabel{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:'IBM Plex Sans Arabic',Cairo,sans-serif;
+  font-size:11px;font-weight:600;color:#F5F2E9;text-shadow:0 1px 4px rgba(0,0,0,.85),0 0 12px rgba(0,0,0,.6);letter-spacing:.2px}
+.mlabel.gold{color:#D9C18B}
+.mlabel.big{font-size:12.5px;font-weight:700}
+.mlabel::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:8px;background:linear-gradient(#D9C18B,transparent);transform:translateX(-50%)}
 #mapFade{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .9s ease;
   background:radial-gradient(80% 70% at 50% 45%,rgba(16,45,40,0) 40%,rgba(8,19,15,.85) 100%)}
 #mapFade.on{opacity:1}
@@ -116,6 +123,7 @@ body.flat #gl{display:none}
 <canvas id="cv2d"></canvas>
 <div id="map3d"></div>
 <div id="mapFade"></div>
+<div id="mapLabels"></div>
 
 <header class="top">
   <div class="brand">
