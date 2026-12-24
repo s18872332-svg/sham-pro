@@ -105,10 +105,17 @@ body{position:fixed;inset:0}
 .mlabel.gold{color:#D9C18B}
 .mlabel.big{font-size:12.5px;font-weight:700}
 .mlabel::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:8px;background:linear-gradient(#D9C18B,transparent);transform:translateX(-50%)}
-.mlabel.big{margin-top:-74px}
-.mlabel.big::after{height:16px}
-.mlabel.big::before{content:'';position:absolute;left:50%;top:calc(100% + 11px);width:6px;height:6px;border-radius:50%;
-  background:#D9C18B;box-shadow:0 0 9px rgba(217,193,139,.95),0 0 2px rgba(255,255,255,.8);transform:translate(-50%,0)}
+.mlabel.big{margin-top:-40px}
+.mlabel.big::after{height:12px}
+.mlabel.big::before{content:none}
+/* علامة الكعبة: دايرة ذهبية رفيعة + نبضة هالة، مربوطة بنقطة الكعبة المصحّحة */
+.kpin{position:absolute;z-index:4;width:30px;height:30px;margin:-15px 0 0 -15px;display:none;pointer-events:auto;cursor:pointer}
+.kpin .ring{position:absolute;inset:0;border-radius:50%;border:1.3px solid rgba(232,206,150,.95);
+  box-shadow:0 0 14px rgba(217,193,139,.45),inset 0 0 8px rgba(217,193,139,.22)}
+.kpin .dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;
+  background:#E8CE96;box-shadow:0 0 10px rgba(232,206,150,.9)}
+.kpin .pulse{position:absolute;inset:-2px;border-radius:50%;border:1px solid rgba(232,206,150,.5);animation:kpp 2.8s ease-out infinite}
+@keyframes kpp{0%{transform:scale(.6);opacity:.7}75%{transform:scale(1.9);opacity:0}100%{opacity:0}}
 #mapFade{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .9s ease;
   background:radial-gradient(80% 70% at 50% 45%,rgba(16,45,40,0) 40%,rgba(8,19,15,.85) 100%)}
 #mapFade.on{opacity:1}
@@ -121,14 +128,17 @@ body.flat #cv2d{display:block}
 body.flat #gl{display:none}
 
 /* كارت صورة الكعبة الحقيقية عند الوصول */
-.kaaba-photo{position:absolute;z-index:6;left:12px;right:12px;bottom:calc(206px + env(safe-area-inset-bottom));
-  display:none;background:rgba(11,32,28,.9);border:1px solid rgba(217,193,139,.45);border-radius:16px;overflow:hidden;
-  box-shadow:0 14px 40px rgba(0,0,0,.55);backdrop-filter:blur(10px)}
-.kaaba-photo.on{display:block;animation:kpIn .45s ease both}
-@keyframes kpIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.kaaba-photo img{display:block;width:100%;height:104px;object-fit:cover;object-position:50% 42%}
-.kaaba-photo .kp-t{font-size:12.5px;font-weight:700;color:#F0DCAE;padding:9px 12px 2px;font-family:'IBM Plex Sans Arabic',Cairo,sans-serif}
-.kaaba-photo .kp-c{font-size:9px;color:rgba(245,242,233,.62);padding:0 12px 10px;font-family:'IBM Plex Sans Arabic',Cairo,sans-serif}
+.kaaba-photo{position:absolute;z-index:6;right:12px;bottom:calc(214px + env(safe-area-inset-bottom));width:196px;
+  display:none;background:rgba(11,32,28,.94);border:1px solid rgba(217,193,139,.45);border-radius:14px;overflow:hidden;
+  box-shadow:0 12px 32px rgba(0,0,0,.6);backdrop-filter:blur(10px);pointer-events:auto}
+.kaaba-photo.on{display:block;animation:kpIn .34s ease both}
+@keyframes kpIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.kaaba-photo img{display:block;width:100%;height:82px;object-fit:cover;object-position:50% 44%}
+.kaaba-photo .kp-x{position:absolute;top:6px;left:6px;width:21px;height:21px;padding:0;border-radius:50%;
+  border:1px solid rgba(217,193,139,.55);background:rgba(6,18,15,.62);color:#F0DCAE;font-size:13px;line-height:19px;
+  text-align:center;cursor:pointer;font-family:Cairo,sans-serif}
+.kaaba-photo .kp-t{font-size:11.5px;font-weight:700;color:#F0DCAE;padding:7px 10px 1px;font-family:'IBM Plex Sans Arabic',Cairo,sans-serif}
+.kaaba-photo .kp-c{font-size:8px;line-height:1.5;color:rgba(245,242,233,.6);padding:0 10px 8px;font-family:'IBM Plex Sans Arabic',Cairo,sans-serif;direction:ltr;text-align:left}
 </style>
 </head>
 <body>
@@ -138,6 +148,7 @@ body.flat #gl{display:none}
 <div id="map3d"></div>
 <div id="mapFade"></div>
 <div id="mapLabels"></div>
+<div class="kpin" id="kaabaPin" role="button" aria-label="الكعبة المشرفة"><span class="pulse"></span><span class="ring"></span><span class="dot"></span></div>
 
 <header class="top">
   <div class="brand">
@@ -159,7 +170,7 @@ body.flat #gl{display:none}
   </div>
 </div>
 
-<div class="kaaba-photo" id="kaabaPhoto"><img src="vendor/earth/kaaba-card.jpg" alt="الكعبة المشرفة"><div class="kp-t">الكعبة المشرفة</div><div class="kp-c">صورة حقيقية: Adli Wahid · CC BY-SA 4.0 · Wikimedia Commons</div></div>
+<div class="kaaba-photo" id="kaabaPhoto"><button class="kp-x" id="kaabaPhotoX" aria-label="إغلاق">×</button><img src="vendor/earth/kaaba-card.jpg" alt="صورة حقيقية للكعبة المشرفة"><div class="kp-t">الكعبة المشرفة</div><div class="kp-c">صورة حقيقية: Adli Wahid · CC BY-SA 4.0 · Wikimedia Commons</div></div>
 <div class="map-note" id="mapNote">© Esri, Maxar, Earthstar Geographics · © OpenStreetMap</div>
 
 <div class="legend" id="legend">

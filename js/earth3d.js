@@ -646,20 +646,14 @@ function refreshPrayerMap() {
 
 
 /* ================= MapLibre: تكبير حقيقي بمبانٍ ثلاثية الأبعاد + الكعبة ================= */
-/* OSM بيجي معه مجسّم جاهز للكعبة (building:colour=black + حزام #ffcc00). نحنا
-   منحط مجسّمنا المطابق للصورة، فمنستثني هالمجسّم من طبقة مباني OSM حتى ما يطلع
-   صندوق تاني جنب الكعبة. */
+/* OSM بيجي معه مجسّم جاهز للكعبة (building:colour=black + حزام #ffcc00) طالع
+   بعيد عن الكعبة المصوّرة، فمنستثنيه من طبقة المباني حتى ما يطلع صندوق أسود جنبها. */
 const NO_KAABA_BLD = ['!', ['in', ['get', 'colour'], ['literal', ['black', '#ffcc00']]]];
 /* تصحيح بصري للصور الفضائية (Esri World Imagery):
    قِسنا موقع الكعبة المصوّرة على بلاطات z19 (0.278 م/بكسل): مركز البلاطة المصوّرة
    بيقع على ~١.٥م جنوب-شرق إحداثيات OSM (ضمن حدود مضلّع الكعبة)، فمنعوّض هالفرق
-   الصغير حتى يجي المجسّم فوق البلاطة المصوّرة بالضبط. */
+   الصغير حتى تجي العلامة والتسمية فوق الكعبة المصوّرة بالضبط. */
 const KAABA_IMG_SHIFT = { dLat: -0.000013, dLng: 0.000004 };
-/* مقاس الكعبة الحقيقي ١٢.٨٦ × ١١.٠٣ م، ومضلّع OSM ١٥ × ١٥.٥ م (بيضم السطح والحواف)،
-   فمنصغّر المضلّع ٠.٨٦ حتى يطابق الحجم الواقعي مع الحفاظ على اتجاهه الحقيقي. */
-const KAABA_SIZE_K = 0.86;
-const shiftRing = (ring) => ring.map(([x, y]) => [x + KAABA_IMG_SHIFT.dLng, y + KAABA_IMG_SHIFT.dLat]);
-const KAABA_FOOTPRINT = [[39.8261095,21.4225371],[39.8261922,21.4225861],[39.8262411,21.4225173],[39.8262546,21.4224985],[39.8261735,21.4224468],[39.8261095,21.4225371]];
 let mlMap = null;
 let mlMapRef = null;
 let mlLoading = null;
@@ -735,103 +729,16 @@ async function ensureMap(lat, lng, zoom) {
     dragRotate: true,
   });
   mlMap.on('load', () => {
-    /* الكعبة: مضلّع حقيقي من OSM — مكعب بالكسوة السوداء والحزام الذهبي */
-    const scaleRing = (ring, k) => {
-      const n = ring.length - 1;
-      let cx = 0, cy = 0;
-      for (let i = 0; i < n; i++) { cx += ring[i][0]; cy += ring[i][1]; }
-      cx /= n; cy /= n;
-      return ring.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]);
-    };
-    mlMap.addSource('kaaba', {
-      type: 'geojson',
-      data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [shiftRing(scaleRing(KAABA_FOOTPRINT, KAABA_SIZE_K))] } },
-    });
-    mlMap.addSource('kaabaPoint', {
-      type: 'geojson',
-      data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [39.82616 + KAABA_IMG_SHIFT.dLng, 21.42251 + KAABA_IMG_SHIFT.dLat] } },
-    });
-    mlMap.addSource('kaabaBand', {
-      type: 'geojson',
-      data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [shiftRing(scaleRing(KAABA_FOOTPRINT, KAABA_SIZE_K * 1.02))] } },
-    });
-    /* حدود الكعبة من OSM بخط ذهبي — الصورة الفضائية هي الأساس، وما منحط مجسّم
-       صلب لأن صور Esri بمنطقة الحرم فيها إزاحة جغرافية ~٣٠م فبيطلع المجسّم بعيد عن الكعبة الحقيقية */
-    mlMap.addLayer({
-      id: 'kaaba-glow', type: 'circle', source: 'kaabaPoint',
-      paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 8, 19, 34],
-        'circle-color': '#D9C18B', 'circle-opacity': 0.13,
-        'circle-stroke-color': '#D9C18B', 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.55,
-      },
-    });
-    mlMap.addLayer({
-      id: 'kaaba-body', type: 'fill-extrusion', source: 'kaaba',
-      paint: { 'fill-extrusion-color': '#0A0A0A', 'fill-extrusion-height': 13.1, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 1 },
-    });
-    mlMap.addLayer({
-      id: 'kaaba-band', type: 'fill-extrusion', source: 'kaabaBand',
-      paint: { 'fill-extrusion-color': '#D9C18B', 'fill-extrusion-height': 10.2, 'fill-extrusion-base': 8.8, 'fill-extrusion-opacity': 1 },
-    });
-    /* الصورة الحقيقية للكسوة على وجوه المجسّم (three.js فوق الخريطة) */
-    try {
-      if (addKaabaRealLayer()) {
-        mlMap.setLayoutProperty('kaaba-body', 'visibility', 'none');
-        mlMap.setLayoutProperty('kaaba-band', 'visibility', 'none');
-      }
-    } catch (e) { /* إذا فشل، يبقى المجسّم الأسود */ }
+    /* الكعبة: ما في مجسّم. الصورة الفضائية الحقيقية بتبيّن الكعبة، ومنحطّ عليها
+       علامة ذهبية HTML (دايرة رفيعة + نبضة) على النقطة المصحّحة، والتسمية فوقها. */
+    const pin = document.getElementById('kaabaPin');
+    if (pin) pin.addEventListener('click', (ev) => { ev.stopPropagation(); toggleKaabaPhoto(); });
+    const kx = document.getElementById('kaabaPhotoX');
+    if (kx) kx.addEventListener('click', (ev) => { ev.stopPropagation(); hideKaabaPhoto(true); });
     mlReady = true;
   });
   return mlMap;
 }
-/* ===== الكعبة بصورتها الحقيقية: طبقة three.js مخصّصة فوق الخريطة =====
-   الصورة: Wikimedia Commons — «The Kaaba during Hajj» للمؤلف Adli Wahid،
-   رخصة CC BY-SA 4.0. المصدر:
-   https://commons.wikimedia.org/wiki/File:The_Kaaba_during_Hajj.jpg
-   قصّينا وجه الكسوة (الكسوة + الحزام الذهبي + الشاذروان) واستعملناه تكستشر
-   على الوجوه الأربعة، وسقف غامق من فوق. */
-const KAABA_FACE_TEX = 'vendor/earth/kaaba-face.jpg';
-const KAABA_W = 12.86, KAABA_H = 13.1, KAABA_D = 11.03;
-const KAABA_BEARING = 57.5; /* اتجاه جدار الكعبة من مضلّع OSM (درجات من الشمال) */
-function addKaabaRealLayer() {
-  if (!mlMap || !THREE || !mlMapRef) return false;
-  const lng = 39.82616 + KAABA_IMG_SHIFT.dLng;
-  const lat = 21.42251 + KAABA_IMG_SHIFT.dLat;
-  const origin = mlMapRef.MercatorCoordinate.fromLngLat([lng, lat], 0);
-  const meter = origin.meterInMercatorCoordinateUnits();
-  let cam, scene, r3, tex;
-  const layer = {
-    id: 'kaaba-real',
-    type: 'custom',
-    renderingMode: '3d',
-    onAdd(map, gl) {
-      cam = new THREE.Camera();
-      scene = new THREE.Scene();
-      tex = new THREE.TextureLoader().load(KAABA_FACE_TEX);
-      if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-      const side = new THREE.MeshBasicMaterial({ map: tex });
-      const roof = new THREE.MeshBasicMaterial({ color: 0x161616 });
-      const geo = new THREE.BoxGeometry(KAABA_W, KAABA_H, KAABA_D);
-      const mesh = new THREE.Mesh(geo, [side, side, roof, roof, side, side]);
-      mesh.rotation.y = -(KAABA_BEARING * Math.PI) / 180;
-      mesh.position.y = KAABA_H / 2;
-      scene.add(mesh);
-      r3 = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
-      r3.autoClear = false;
-    },
-    render(gl, matrix) {
-      const m = new THREE.Matrix4().fromArray(matrix);
-      const model = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z)
-        .scale(new THREE.Vector3(meter, -meter, meter));
-      cam.projectionMatrix = m.multiply(model);
-      r3.resetState();
-      r3.render(scene, cam);
-    },
-  };
-  mlMap.addLayer(layer);
-  return true;
-}
-
 function firstSymbolLayer() {
   const layers = mlMap.getStyle().layers || [];
   for (const l of layers) if (l.type === 'symbol' && l.layout && l.layout['text-field']) return l.id;
@@ -882,11 +789,36 @@ function buildLabels() {
     return { el, l };
   });
 }
+/* كارت صورة الكعبة الحقيقية: بتطلع بالضغط على العلامة، أو عند زوم عالي جداً */
+const KP_ZOOM_AUTO = 18.9; /* maxZoom للخريطة ١٩، فالكارت تطلع على آخر الزوم */
+let kpDismissed = false;
+function showKaabaPhoto() { const kp = $('#kaabaPhoto'); if (kp) { kpDismissed = false; kp.classList.add('on'); } }
+function hideKaabaPhoto(byUser) { const kp = $('#kaabaPhoto'); if (kp) kp.classList.remove('on'); if (byUser) kpDismissed = true; }
+function toggleKaabaPhoto() {
+  const kp = $('#kaabaPhoto');
+  if (!kp) return;
+  if (kp.classList.contains('on')) hideKaabaPhoto(true); else showKaabaPhoto();
+}
 function updateLabels() {
   if (!mlMap || !labelEls) return;
   const z = mlMap.getZoom();
   const kp = $('#kaabaPhoto');
-  if (kp) kp.classList.toggle('on', mlActive && z >= 17.7);
+  if (kp) {
+    if (!mlActive) kp.classList.remove('on');
+    else if (z < 17.5) { kpDismissed = false; kp.classList.remove('on'); }
+    else if (z >= KP_ZOOM_AUTO && !kpDismissed) kp.classList.add('on');
+  }
+  const pin = $('#kaabaPin');
+  if (pin) {
+    const k = MAP_LABELS[0];
+    if (!mlActive || z < 14.6) pin.style.display = 'none';
+    else {
+      const pp = mlMap.project([k.lng, k.lat]);
+      pin.style.display = 'block';
+      pin.style.left = pp.x + 'px';
+      pin.style.top = pp.y + 'px';
+    }
+  }
   const w = innerWidth;
   const h = innerHeight;
   for (const { el, l } of labelEls) {
@@ -1399,6 +1331,8 @@ async function studio2On() {
   }
   hideMap();
   mMapShown = false;
+  window.__kpTapped = false;
+  hideKaabaPhoto(false);
   if (renderer) renderer.domElement.style.opacity = '1';
 }
 async function studio2Frame(t, phases) {
@@ -1435,8 +1369,10 @@ async function studio2Frame(t, phases) {
     m.jumpTo({ center: [KAABA.lng, KAABA.lat - 0.00016], zoom: 17.2 + 1.0 * e, pitch: 38 + 3 * e, bearing: -6 * e });
     setInfo('الكعبة المشرفة', 'المسجد الحرام — موقع الكعبة المشرفة على الإحداثيات الدقيقة');
   } else {
-    m.jumpTo({ center: [KAABA.lng, KAABA.lat - 0.00016], zoom: 18.35, pitch: 40, bearing: -6 + 12 * e });
+    m.jumpTo({ center: [KAABA.lng, KAABA.lat - 0.00016], zoom: 18.35 + 0.75 * e, pitch: 40, bearing: -6 + 12 * e });
     setInfo('الكعبة المشرفة', 'المسجد الحرام — موقع الكعبة المشرفة على الإحداثيات الدقيقة');
+    /* بالكليب: نضغط العلامة حتى تطلع الكارت متل ما بيعمل المستخدم */
+    if (p > 0.42 && !window.__kpTapped) { window.__kpTapped = true; showKaabaPhoto(); }
   }
   await new Promise((r) => { let done = false; const fin = () => { if (!done) { done = true; r(); } }; m.once('render', fin); m.triggerRepaint(); setTimeout(fin, 260); });
   return { name, p };
@@ -1480,6 +1416,6 @@ async function boot() {
   setInterval(() => { if (state.layers.prayermap) refreshPrayerMap(); }, 60000);
   
 
-window.__earth = { showMap, hideMap, getMap: () => mlMap, isMapActive: () => mlActive, state, flyTo, selectCity, qiblaMode, locate, prayerTable, setUser, layers3d, refreshPrayerMap, KAABA };
+window.__earth = { showMap, hideMap, getMap: () => mlMap, isMapActive: () => mlActive, state, flyTo, selectCity, qiblaMode, locate, prayerTable, setUser, layers3d, refreshPrayerMap, KAABA, showKaabaPhoto, hideKaabaPhoto };
 }
 boot();
