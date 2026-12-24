@@ -131,6 +131,16 @@ export function nameOf(n) {
   return DATA && DATA.surahs[n - 1] ? DATA.surahs[n - 1].name : '';
 }
 
+/* ---- واجهة صغيرة لوضع كبار السن: نصوص السورة، عدد الآيات، رابط الصوت ---- */
+export function ayahsOf(n) {
+  const s = asList(DATA && DATA.surahs)[n - 1];
+  if (!s) return [];
+  return asList(s.ayahs).map((t, i) => ({ a: i + 1, text: i === 0 ? stripBasmala(n, t) : t }));
+}
+export function ayahTotal(n) { return ayahCount(n); }
+export function audioUrl(s, a) { return ayahUrl(s, a); }
+export function reciterLabel() { return reciter().name; }
+
 /* ---------------- list ---------------- */
 /* ---------------- متابعة القراءة: تقدّم + ختمة + علامات (كلها محلية) ---------------- */
 const PROG_KEY = 'quran.prog';

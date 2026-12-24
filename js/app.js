@@ -284,7 +284,7 @@ function renderHome() {
   const goalsCard = $('#goalsCard');
   if (goalsCard) goalsCard.addEventListener('click', (e) => { e.preventDefault(); openGoals(); });
   const snBtn = $('#snShortcut');
-  if (snBtn) snBtn.addEventListener('click', () => Senior.open(state, save, goSeniorRoute, seniorApi()));
+  if (snBtn) snBtn.addEventListener('click', (e) => Senior.open(state, save, goSeniorRoute, seniorApi(), { x: e.clientX, y: e.clientY }));
 
   // ayah of the day (needs the Quran file)
   Quran.ensure().then(() => {
@@ -955,7 +955,7 @@ function renderMore() {
   decorateFrames(view());
   $('#acctRow').addEventListener('click', () => Account.openAccount(state, save, renderMore));
   const seniorRow = $('#seniorRow');
-  if (seniorRow) seniorRow.addEventListener('click', () => Senior.open(state, save, goSeniorRoute, seniorApi()));
+  if (seniorRow) seniorRow.addEventListener('click', (e) => Senior.open(state, save, goSeniorRoute, seniorApi(), { x: e.clientX, y: e.clientY }));
   $('#goalsRow').addEventListener('click', openGoals);
   checkBuildNote();
 
@@ -1721,11 +1721,13 @@ function boot() {
     if (JSON.stringify((state.stats.days || {})[k] || null) !== before) saveState(state);
   } catch (e) { /* السجل ما بيكسر التطبيق */ }
 
+  /* وضع كبار السن: إذا كان محفوظًا، تطلع شاشته قبل أي شي من الواجهة العادية */
+  Senior.boot(state, save, goSeniorRoute, seniorApi());
+
   route();
   window.addEventListener('hashchange', route);
   /* الحساب: إذا في جلسة محفوظة، نسحب من السحابة وندمج قبل أي شي تاني */
   Account.boot(state, save, route);
-  Senior.boot(state, save, goSeniorRoute, seniorApi());
 
   /* أول شاشة بتصير نقطة بداية بالتاريخ — حتى الرجوع يرجع عليها بدل ما يطلع من التطبيق */
   if (!location.hash) { try { history.replaceState(null, '', '#/'); } catch (e) { /* ignore */ } }
