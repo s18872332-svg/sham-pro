@@ -347,7 +347,7 @@ function renderRoom(root, state, save, code, rerender) {
     const stName = juzName(juz);
     openSheet(`تاخد الجزء ${juzWord(juz)}؟`, `
       <div class="kh-sheet">
-        <div class="kh-sheet-line">الجزء ${juzWord(juz)} (${toAr(juz)})${rng ? ' — ' + rng : ''}.</div>
+        <div class="kh-sheet-line">${rng ? rng + '.' : 'الجزء ' + toAr(juz) + '.'}</div>
         ${stName && juzAyah(juz) ? `<div class="kh-sheet-line kh-sheet-dim">يبدأ من ${stName} · الآية ${toAr(juzAyah(juz))}</div>` : ''}
         <div class="kh-sheet-line kh-sheet-dim">لمّا تخلصو اضغط «خلصت» حتى يشوفو الباقي.</div>
         <button class="btn solid" id="khS_take">${icon('check', 15)} إي، خُده إلي</button>
