@@ -661,6 +661,7 @@ const KAABA_SIZE_K = 0.86;
 const shiftRing = (ring) => ring.map(([x, y]) => [x + KAABA_IMG_SHIFT.dLng, y + KAABA_IMG_SHIFT.dLat]);
 const KAABA_FOOTPRINT = [[39.8261095,21.4225371],[39.8261922,21.4225861],[39.8262411,21.4225173],[39.8262546,21.4224985],[39.8261735,21.4224468],[39.8261095,21.4225371]];
 let mlMap = null;
+let mlMapRef = null;
 let mlLoading = null;
 let mlActive = false;
 let mlReady = false;
@@ -717,6 +718,7 @@ async function ensureMap(lat, lng, zoom) {
   if (mlMap) return mlMap;
   const ml = await loadMapLibre();
   if (!ml) throw new Error('no maplibre');
+  mlMapRef = ml;
   const styleObj = shamStyle();
   mlMap = new ml.Map({
     container: 'map3d',
@@ -771,10 +773,65 @@ async function ensureMap(lat, lng, zoom) {
       id: 'kaaba-band', type: 'fill-extrusion', source: 'kaabaBand',
       paint: { 'fill-extrusion-color': '#D9C18B', 'fill-extrusion-height': 10.2, 'fill-extrusion-base': 8.8, 'fill-extrusion-opacity': 1 },
     });
+    /* الصورة الحقيقية للكسوة على وجوه المجسّم (three.js فوق الخريطة) */
+    try {
+      if (addKaabaRealLayer()) {
+        mlMap.setLayoutProperty('kaaba-body', 'visibility', 'none');
+        mlMap.setLayoutProperty('kaaba-band', 'visibility', 'none');
+      }
+    } catch (e) { /* إذا فشل، يبقى المجسّم الأسود */ }
     mlReady = true;
   });
   return mlMap;
 }
+/* ===== الكعبة بصورتها الحقيقية: طبقة three.js مخصّصة فوق الخريطة =====
+   الصورة: Wikimedia Commons — «The Kaaba during Hajj» للمؤلف Adli Wahid،
+   رخصة CC BY-SA 4.0. المصدر:
+   https://commons.wikimedia.org/wiki/File:The_Kaaba_during_Hajj.jpg
+   قصّينا وجه الكسوة (الكسوة + الحزام الذهبي + الشاذروان) واستعملناه تكستشر
+   على الوجوه الأربعة، وسقف غامق من فوق. */
+const KAABA_FACE_TEX = 'vendor/earth/kaaba-face.jpg';
+const KAABA_W = 12.86, KAABA_H = 13.1, KAABA_D = 11.03;
+const KAABA_BEARING = 57.5; /* اتجاه جدار الكعبة من مضلّع OSM (درجات من الشمال) */
+function addKaabaRealLayer() {
+  if (!mlMap || !THREE || !mlMapRef) return false;
+  const lng = 39.82616 + KAABA_IMG_SHIFT.dLng;
+  const lat = 21.42251 + KAABA_IMG_SHIFT.dLat;
+  const origin = mlMapRef.MercatorCoordinate.fromLngLat([lng, lat], 0);
+  const meter = origin.meterInMercatorCoordinateUnits();
+  let cam, scene, r3, tex;
+  const layer = {
+    id: 'kaaba-real',
+    type: 'custom',
+    renderingMode: '3d',
+    onAdd(map, gl) {
+      cam = new THREE.Camera();
+      scene = new THREE.Scene();
+      tex = new THREE.TextureLoader().load(KAABA_FACE_TEX);
+      if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      const side = new THREE.MeshBasicMaterial({ map: tex });
+      const roof = new THREE.MeshBasicMaterial({ color: 0x161616 });
+      const geo = new THREE.BoxGeometry(KAABA_W, KAABA_H, KAABA_D);
+      const mesh = new THREE.Mesh(geo, [side, side, roof, roof, side, side]);
+      mesh.rotation.y = -(KAABA_BEARING * Math.PI) / 180;
+      mesh.position.y = KAABA_H / 2;
+      scene.add(mesh);
+      r3 = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
+      r3.autoClear = false;
+    },
+    render(gl, matrix) {
+      const m = new THREE.Matrix4().fromArray(matrix);
+      const model = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z)
+        .scale(new THREE.Vector3(meter, -meter, meter));
+      cam.projectionMatrix = m.multiply(model);
+      r3.resetState();
+      r3.render(scene, cam);
+    },
+  };
+  mlMap.addLayer(layer);
+  return true;
+}
+
 function firstSymbolLayer() {
   const layers = mlMap.getStyle().layers || [];
   for (const l of layers) if (l.type === 'symbol' && l.layout && l.layout['text-field']) return l.id;
@@ -828,6 +885,8 @@ function buildLabels() {
 function updateLabels() {
   if (!mlMap || !labelEls) return;
   const z = mlMap.getZoom();
+  const kp = $('#kaabaPhoto');
+  if (kp) kp.classList.toggle('on', mlActive && z >= 17.7);
   const w = innerWidth;
   const h = innerHeight;
   for (const { el, l } of labelEls) {
@@ -1373,10 +1432,10 @@ async function studio2Frame(t, phases) {
     m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 15.6 + 1.2 * e, pitch: 50, bearing: 0 });
     setInfo('الحرم المكي', 'مبانٍ ثلاثية الأبعاد — زوم ١٦+');
   } else if (name === 'approach') {
-    m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 17.2 + 1.0 * e, pitch: 38 + 3 * e, bearing: -6 * e });
+    m.jumpTo({ center: [KAABA.lng, KAABA.lat - 0.00016], zoom: 17.2 + 1.0 * e, pitch: 38 + 3 * e, bearing: -6 * e });
     setInfo('الكعبة المشرفة', 'المسجد الحرام — موقع الكعبة المشرفة على الإحداثيات الدقيقة');
   } else {
-    m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 18.35, pitch: 40, bearing: -6 + 12 * e });
+    m.jumpTo({ center: [KAABA.lng, KAABA.lat - 0.00016], zoom: 18.35, pitch: 40, bearing: -6 + 12 * e });
     setInfo('الكعبة المشرفة', 'المسجد الحرام — موقع الكعبة المشرفة على الإحداثيات الدقيقة');
   }
   await new Promise((r) => { let done = false; const fin = () => { if (!done) { done = true; r(); } }; m.once('render', fin); m.triggerRepaint(); setTimeout(fin, 260); });
