@@ -216,6 +216,12 @@ function juzAyah(n) {
   const j = JUZ && JUZ[n - 1];
   return j ? j.a : 0;
 }
+/* سطر النطاق: «من الفاتحة إلى البقرة» — من حدود الأجزاء الحقيقية */
+function juzRange(n) {
+  const j = JUZ && JUZ[n - 1];
+  if (!j || !j.toName) return '';
+  return `من ${j.name} إلى ${j.toName}`;
+}
 
 function grid(room) {
   let out = '';
@@ -226,10 +232,10 @@ function grid(room) {
     else if (j) cls = 'taken';
     if (j && j.mine) cls += ' mine';
     const st = !j ? 'متاح' : j.s === 'done' ? '✓ مكتمل' : j.n;
-    out += `<button class="kh-cell ${cls}" data-j="${i}" data-nm="${juzName(i)}" aria-label="الجزء ${juzWord(i)} — ${j ? st : 'متاح'}">
+    out += `<button class="kh-cell ${cls}" data-j="${i}" data-nm="${juzRange(i)}" aria-label="الجزء ${juzWord(i)} — ${juzRange(i)} — ${j ? st : 'متاح'}">
       <i class="khn-no">${toAr(i)}</i>
       <b>الجزء ${juzWord(i)}</b>
-      <span class="khn">${juzName(i)}</span>
+      <span class="khn">${juzRange(i)}</span>
       <small>${st}</small>
     </button>`;
   }
@@ -337,10 +343,12 @@ function renderRoom(root, state, save, code, rerender) {
       return;
     }
     if (j) return toast(`الجزء ${toAr(juz)} مع ${j.n}`);
-    const nm = cellName || juzName(juz);     /* نفس اللي على المربع بالضبط — بلا أي احتمال خلط */
+    const rng = cellName || juzRange(juz);   /* نفس سطر المربع حرفياً */
+    const stName = juzName(juz);
     openSheet(`تاخد الجزء ${juzWord(juz)}؟`, `
       <div class="kh-sheet">
-        <div class="kh-sheet-line">الجزء ${juzWord(juz)} (${toAr(juz)})${nm ? ' — يبدأ من سورة ' + nm + (juzAyah(juz) ? '، الآية ' + toAr(juzAyah(juz)) : '') : ''}.</div>
+        <div class="kh-sheet-line">الجزء ${juzWord(juz)} (${toAr(juz)})${rng ? ' — ' + rng : ''}.</div>
+        ${stName && juzAyah(juz) ? `<div class="kh-sheet-line kh-sheet-dim">يبدأ من ${stName} · الآية ${toAr(juzAyah(juz))}</div>` : ''}
         <div class="kh-sheet-line kh-sheet-dim">لمّا تخلصو اضغط «خلصت» حتى يشوفو الباقي.</div>
         <button class="btn solid" id="khS_take">${icon('check', 15)} إي، خُده إلي</button>
         <button class="btn" id="khS_cancel">إلغاء</button>

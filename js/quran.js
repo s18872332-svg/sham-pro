@@ -42,7 +42,16 @@ export async function juzList() {
   try {
     await Promise.all([ensure(), ensurePages()]);
     if (!PAGES || !Array.isArray(PAGES.juzs)) return [];
-    return PAGES.juzs.map((r, i) => ({ n: i + 1, s: r[0], a: r[1], name: plainName(r[0]) }));
+    const st = PAGES.juzs;
+    return st.map((r, i) => {
+      const s = r[0]; const a = r[1];
+      let es; let ea;
+      if (i + 1 < st.length) {
+        es = st[i + 1][0]; ea = st[i + 1][1];
+        if (ea > 1) ea -= 1; else { es -= 1; ea = ayahCount(es); }
+      } else { es = 114; ea = ayahCount(114); }
+      return { n: i + 1, s, a, name: plainName(s), es, ea, toName: plainName(es) };
+    });
   } catch (e) { return []; }
 }
 
