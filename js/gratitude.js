@@ -295,12 +295,6 @@ async function buildRig(host, opts) {
   jar.position.y = 0.10 - (innerBottom + h / 2) * k;
 
   const PILE_TOP = innerBottom + 1.42;
-  /* سطح الكومة حسب عدد الأوراق — الورقة النازلة تستقر عليه */
-  function pileTopFor(n) {
-    if (n <= 0) return innerBottom + 0.05;
-    const H = (PILE_TOP - innerBottom) * Math.min(0.92, 0.16 + n / 55);
-    return innerBottom + 0.03 + H * 0.94;
-  }
   function fillPile(items) {
     while (papers.children.length) papers.remove(papers.children[0]);
     mound.visible = false;
@@ -344,6 +338,22 @@ async function buildRig(host, opts) {
     m.visible = false; jar.add(m); return m;
   }
 
+  /* أعلى سطح تحت نقطة معيّنة: قعر الجرة أو وجه ورقة سابقة */
+  const PAPER_R2 = 0.028;   /* ~0.167 نصف قطر تغطية الورقة */
+  function surfaceAt(x, z) {
+    let top = innerBottom + 0.03;
+    const kids = papers.children;
+    for (let i = 0; i < kids.length; i++) {
+      const c = kids[i];
+      const dx = c.position.x - x, dz = c.position.z - z;
+      if (dx * dx + dz * dz < PAPER_R2) {
+        const t = c.position.y + 0.03;
+        if (t > top) top = t;
+      }
+    }
+    return top;
+  }
+
   function tick(now) {
     raf = 0;
     const dt = Math.min(0.06, Math.max(0, (now - lastT) / 1000));
@@ -351,7 +361,7 @@ async function buildRig(host, opts) {
     acc += dt;
     let guard = 0;
     while (acc >= SIM && guard++ < 14) {
-      for (const f of flights) f.eng.step(f.s, SIM);
+      for (const f of flights) f.eng.step(f.s, SIM, surfaceAt);
       acc -= SIM;
     }
     let flash = 0;
@@ -360,12 +370,13 @@ async function buildRig(host, opts) {
       const s = f.s;
       f.mesh.position.set(s.p[0], s.p[1], s.p[2]);
       f.mesh.rotation.set(s.rot[0], s.rot[1], s.rot[2]);
-      f.mesh.scale.set(s.scale * s.squash, s.scale * (2 - s.squash), s.scale);
       f.mesh.material.emissiveIntensity = 0.42 + 0.45 * s.flash;
-      if (s.landed) flash = Math.max(flash, Math.max(0, 1 - s.settle / 0.5));
+      if (s.landed) flash = Math.max(flash, Math.max(0, 1 - s.settle / 0.45));
       if (s.done) {
-        f.mesh.visible = false;
-        pool.push(f.mesh);
+        /* الورقة بتضل وين ما وقفت — بتنضم للكومة بلا أي إعادة توزيع */
+        f.mesh.material.emissiveIntensity = 0.42;
+        f.mesh.userData.idx = f.idx;
+        papers.add(f.mesh);
         flights.splice(i, 1);
         if (f.onSettle) f.onSettle();
       }
@@ -383,15 +394,15 @@ async function buildRig(host, opts) {
     else { glow.intensity = 1.1; draw(); }
   }
 
-  /* n = عدد الأوراق قبل السقوط، seed مختلف كل مرة ⇒ كل ورقة تستقر بمكان مختلف */
-  function dropIn(n, onSettle) {
-    const eng = createFall({ innerBottom, mouthY, pileTop: pileTopFor(n), spread: 0.34, mode: 'snap' });
+  /* idx = رقم النعمة بالليستة. seed مختلف كل مرة ⇒ كل ورقة مسار وموضع مختلف */
+  function dropIn(idx, onSettle) {
+    const eng = createFall({ innerBottom, mouthY, pileTop: surfaceAt(0, 0), mode: 'snap' });
     seedN++;
     const seed = (((Date.now() & 0x7fffffff) ^ Math.imul(seedN, 2654435761)) >>> 0);
     const s = eng.spawn(seed);
     const mesh = pool.pop() || newFlightMesh();
     mesh.visible = true;
-    flights.push({ mesh, s, eng, onSettle });
+    flights.push({ mesh, s, eng, idx, onSettle });
     if (!raf) { lastT = performance.now(); acc = 0; raf = requestAnimationFrame(tick); }
   }
 
@@ -487,15 +498,12 @@ export function render(view, state, save, opts = {}) {
   });
 
   $('#gtAdd').addEventListener('click', () => openAdd(state, save, rerender, (item) => {
-    /* الورقة تنزل بالفيزياء (مود ٣) وبعد ما تستقر بتنضم للكومة */
+    /* الورقة بتنزل بالفيزياء لحالها وبتموت وين ما تصادف — بلا توجيه */
     const flash = $('#gtFlash');
     if (rig) {
-      const n = gstate(state).items.length - 1;
-      rig.dropIn(Math.max(0, n), () => {
-        if (!rig) return;
-        rig.fill(gstate(state).items.slice().sort((a, b) => a.at - b.at));
-        rig.draw();
-      });
+      const list = gstate(state).items.slice().sort((a, b) => a.at - b.at);
+      const idx = list.findIndex((x) => x.id === item.id);
+      rig.dropIn(idx >= 0 ? idx : list.length - 1);
     }
     if (flash) {
       flash.style.transition = 'none'; flash.style.opacity = '0.9';
