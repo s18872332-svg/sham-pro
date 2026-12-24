@@ -30,6 +30,7 @@ export function openSunCamera({ lat, lng, bearing, city }) {
     <div class="suncam-foot">
       <div class="suncam-big" id="sunBig">وجّه الكميرة عالشمس</div>
       <div class="suncam-sub" id="sunSub"></div>
+      <div class="suncam-safe">لا توجّه عينك للشمس مباشرة</div>
     </div>`;
   document.body.appendChild(wrap);
   document.body.classList.add('sheet-open');
@@ -98,21 +99,42 @@ export function openSunCamera({ lat, lng, bearing, city }) {
       lum[p] = l;
       if (l > max) max = l;
     }
-    if (max < 235) return null;
-    const thr = Math.max(225, max * 0.92);
+    if (max < 240) return null;                    /* لازم بقعة قريبة من الأبيض */
+    const mid = Array.from(lum).sort((a, b) => a - b)[Math.floor(lum.length / 2)];
+    if (max - mid < 90) return null;               /* أسطع بكتير من وسيط الصورة — مش لمبة ولا سما */
+    const thr = Math.max(235, max * 0.95);
     let sx = 0;
     let sy = 0;
     let n = 0;
+    let x0 = w;
+    let x1 = -1;
+    let y0 = h;
+    let y1 = -1;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        if (lum[y * w + x] >= thr) { sx += x; sy += y; n++; }
+        if (lum[y * w + x] >= thr) {
+          sx += x; sy += y; n++;
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
       }
     }
-    if (n < 4 || n > w * h * 0.35) return null;    /* صغير كتير أو صفحة بيضا */
-    /* لازم تكون البقعة أسطع بكتير من وسيط الصورة */
-    const mid = Array.from(lum).sort((a, b) => a - b)[Math.floor(lum.length / 2)];
-    if (max - mid < 45) return null;
-    return { x: sx / n / w, y: sy / n / h, n };
+    if (n < 4 || n > w * h * 0.2) return null;      /* صغير كتير أو صفحة بيضا */
+    const cx = sx / n;
+    const cy = sy / n;
+    const bw = x1 - x0 + 1;
+    const bh = y1 - y0 + 1;
+    const fill = n / (bw * bh);                     /* ١ = مستطيل ممتلئ، ٠٫٧٨ = قرص */
+    const ratio = bw / bh;
+    /* دائرية: البقعة معبّاية بنسبة معقولة وشكلها قريب من القرص */
+    if (fill < 0.6 || ratio < 0.55 || ratio > 1.8) return null;
+    /* قريبة من مركز الإطار — الشمس لازم تكون بالوسط مش عالحرف */
+    const nx = cx / w;
+    const ny = cy / h;
+    if (Math.abs(nx - 0.5) > 0.3 || Math.abs(ny - 0.5) > 0.4) return null;
+    return { x: nx, y: ny, n, fill, ratio, conf: fill >= 0.68 && Math.abs(ratio - 1) <= 0.35 };
   };
 
   /* تتبّع حركة الصورة أفقياً (بصمات الأعمدة) لتحديث زاوية الكاميرا بلا حسّاس */
@@ -245,17 +267,20 @@ export function openSunCamera({ lat, lng, bearing, city }) {
     actx.drawImage(video, 0, 0, an.width, an.height);
 
     const hit = findSun();
+    const ok = !!(hit && hit.conf);
     const shift = trackShift();
-    if (shift) {
-      if (cameraAz != null) cameraAz = wrap360(cameraAz - shift * degPerPx());
-    }
-    if (hit) {
+    if (ok) {
       sunSeen = true;
       lastSunAt = Date.now();
       cameraAz = wrap360(sun.az - (hit.x - 0.5) * HFOV);
+    } else if (shift && cameraAz != null && Date.now() - lastSunAt < 2500) {
+      /* سماح قصير لتتبّع حركة الصورة — بعده منوقف الثقة بالاتجاه */
+      cameraAz = wrap360(cameraAz - shift * degPerPx());
+    } else if (Date.now() - lastSunAt > 2500) {
+      cameraAz = null;
     }
 
-    draw(hit);
+    draw(ok ? hit : null);
 
     if (cameraAz == null) {
       bigEl.textContent = 'وجّه الكميرة عالشمس';
