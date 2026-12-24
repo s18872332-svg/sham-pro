@@ -668,60 +668,43 @@ function loadMapLibre() {
   return mlLoading;
 }
 
-/* ستايل شام برو الداكن: نأخذ ستايل OpenFreeMap ونعيد تلوين كل طبقة بهوية التطبيق */
-const BRAND = { ground: '#102D28', water: '#0A1E1A', land: '#123029', park: '#153A31', road: '#3A6B58', roadMajor: '#D9C18B', bldg: '#17483B', bldgEdge: '#D9C18B', text: '#F5F2E9', halo: '#0B201C' };
-function paintColor(layer) {
-  const sl = layer['source-layer'] || '';
-  const id = layer.id || '';
-  const t = layer.type;
-  if (t === 'background') return { 'background-color': BRAND.ground };
-  if (t === 'fill') {
-    if (sl === 'water') return { 'fill-color': BRAND.water, 'fill-outline-color': BRAND.water };
-    if (sl === 'building') return { 'fill-color': BRAND.bldg, 'fill-outline-color': BRAND.bldgEdge, 'fill-opacity': 0.95 };
-    if (sl === 'park' || /park|grass|wood|forest/.test(id)) return { 'fill-color': BRAND.park };
-    if (sl === 'landcover' || sl === 'landuse' || sl === 'aeroway') return { 'fill-color': BRAND.land };
-    return { 'fill-color': BRAND.land };
-  }
-  if (t === 'line') {
-    if (sl === 'water' || /water|river|ocean/.test(id)) return { 'line-color': BRAND.water };
-    if (sl === 'transportation' || /road|street|highway|bridge|tunnel/.test(id)) {
-      const major = /motorway|trunk|primary|secondary|rail/.test(id + sl);
-      return { 'line-color': major ? BRAND.roadMajor : BRAND.road, 'line-opacity': major ? 0.55 : 0.45 };
-    }
-    if (/boundary|admin/.test(id + sl)) return { 'line-color': '#3C6B5A', 'line-opacity': 0.5 };
-    return { 'line-color': BRAND.road };
-  }
-  if (t === 'symbol') {
-    return { 'text-color': BRAND.text, 'text-halo-color': BRAND.halo, 'text-halo-width': 1.2, 'icon-color': BRAND.text };
-  }
-  if (t === 'circle') return { 'circle-color': BRAND.text, 'circle-stroke-color': BRAND.halo };
-  return null;
-}
-function shamDarkStyle(style) {
-  const out = JSON.parse(JSON.stringify(style));
-  /* بلا أي نصوص أو أيقونات من OSM — التسميات عندنا بالعربي */
-  out.layers = (out.layers || []).filter((l) => l.type !== 'symbol');
-  out.layers = out.layers.map((l) => {
-    const add = paintColor(l);
-    if (!add) return l;
-    l.paint = Object.assign({}, l.paint || {}, add);
-    if (l.paint['fill-pattern']) delete l.paint['fill-pattern'];
-    if (l.paint['line-pattern']) delete l.paint['line-pattern'];
-    if (l.type === 'symbol' && l.layout) l.layout['text-font'] = l.layout['text-font'] || ['Noto Sans Regular'];
-    return l;
-  });
-  return out;
+/* ستايل شام برو: صور فضائية حقيقية (Esri World Imagery) + مبانٍ مجسّمة خفيفة + الكعبة */
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+function shamStyle() {
+  return {
+    version: 8,
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources: {
+      esri: { type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
+      openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#0B201C' } },
+      { id: 'esri', type: 'raster', source: 'esri', paint: { 'raster-opacity': 1, 'raster-fade-duration': 0 } },
+      {
+        id: 'sham-3d-buildings', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14.5,
+        filter: ['!', ['within', { type: 'Polygon', coordinates: [KAABA_FOOTPRINT] }]],
+        paint: {
+          'fill-extrusion-color': '#17483B',
+          'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 8],
+          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+          'fill-extrusion-opacity': 0.34,
+        },
+      },
+      {
+        id: 'sham-building-edges', type: 'line', source: 'openmaptiles', 'source-layer': 'building', minzoom: 15.2,
+        filter: ['!', ['within', { type: 'Polygon', coordinates: [KAABA_FOOTPRINT] }]],
+        paint: { 'line-color': '#D9C18B', 'line-width': 0.6, 'line-opacity': 0.5 },
+      },
+    ],
+  };
 }
 
 async function ensureMap(lat, lng, zoom) {
   if (mlMap) return mlMap;
   const ml = await loadMapLibre();
   if (!ml) throw new Error('no maplibre');
-  let styleObj = 'https://tiles.openfreemap.org/styles/liberty';
-  try {
-    const r = await fetch('https://tiles.openfreemap.org/styles/liberty', { cache: 'force-cache' });
-    styleObj = shamDarkStyle(await r.json());
-  } catch (e) { /* نرجع للستايل الأصلي إذا فشل الجلب */ }
+  const styleObj = shamStyle();
   mlMap = new ml.Map({
     container: 'map3d',
     style: styleObj,
@@ -730,14 +713,15 @@ async function ensureMap(lat, lng, zoom) {
     pitch: 48,
     bearing: 0,
     antialias: false,
-    attributionControl: false,
+    attributionControl: true,
     fadeDuration: 0,
     maxTileCacheSize: 400,
+    maxZoom: 19,
     dragRotate: true,
   });
   mlMap.on('load', () => {
-    /* مباني مجسّمة من طبقة building في OpenStreetMap */
-    if (!mlMap.getLayer('sham-3d-buildings')) {
+    /* المباني جزء من الستايل — هون منضيف بس الكعبة */
+    if (false) {
       mlMap.addLayer({
         id: 'sham-3d-buildings',
         type: 'fill-extrusion',
@@ -767,19 +751,29 @@ async function ensureMap(lat, lng, zoom) {
     };
     mlMap.addSource('kaaba', {
       type: 'geojson',
-      data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [scaleRing(KAABA_FOOTPRINT, 1.08)] } },
+      data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [scaleRing(KAABA_FOOTPRINT, 1.0)] } },
+    });
+    mlMap.addSource('kaabaPoint', {
+      type: 'geojson',
+      data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [39.82616, 21.42251] } },
     });
     mlMap.addSource('kaabaBand', {
       type: 'geojson',
-      data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [scaleRing(KAABA_FOOTPRINT, 1.10)] } },
+      data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [scaleRing(KAABA_FOOTPRINT, 1.02)] } },
+    });
+    /* حدود الكعبة من OSM بخط ذهبي — الصورة الفضائية هي الأساس، وما منحط مجسّم
+       صلب لأن صور Esri بمنطقة الحرم فيها إزاحة جغرافية ~٣٠م فبيطلع المجسّم بعيد عن الكعبة الحقيقية */
+    mlMap.addLayer({
+      id: 'kaaba-outline', type: 'line', source: 'kaaba',
+      paint: { 'line-color': '#F0DCAE', 'line-width': 1.6, 'line-opacity': 0.95 },
     });
     mlMap.addLayer({
-      id: 'kaaba-body', type: 'fill-extrusion', source: 'kaaba',
-      paint: { 'fill-extrusion-color': '#0B0B0B', 'fill-extrusion-height': 15.2, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 1 },
-    });
-    mlMap.addLayer({
-      id: 'kaaba-band', type: 'fill-extrusion', source: 'kaabaBand',
-      paint: { 'fill-extrusion-color': '#D9C18B', 'fill-extrusion-height': 12.6, 'fill-extrusion-base': 9.4, 'fill-extrusion-opacity': 1 },
+      id: 'kaaba-glow', type: 'circle', source: 'kaabaPoint',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 6, 19, 26],
+        'circle-color': '#D9C18B', 'circle-opacity': 0.16,
+        'circle-stroke-color': '#D9C18B', 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.8,
+      },
     });
     mlReady = true;
   });
@@ -816,7 +810,7 @@ async function showMap(lat, lng, zoom, dur = 0) {
 }
 /* تسمياتنا: HTML فوق الخريطة، بخط شام برو، عربي مضبوط */
 const MAP_LABELS = [
-  { name: 'الكعبة المشرفة', lat: 21.42251, lng: 39.82616, cls: 'gold big', maxZoom: 99, minZoom: 15.4 },
+  { name: 'الكعبة المشرفة', lat: 21.42272, lng: 39.82605, cls: 'gold big', maxZoom: 99, minZoom: 15.4 },
   { name: 'المسجد الحرام', lat: 21.42280, lng: 39.82590, cls: '', maxZoom: 99, minZoom: 15.4 },
   { name: 'المطاف', lat: 21.42210, lng: 39.82655, cls: '', maxZoom: 99, minZoom: 16.4 },
   { name: 'مكة المكرمة', lat: 21.3891, lng: 39.8579, cls: 'gold', maxZoom: 15.4, minZoom: 9 },
