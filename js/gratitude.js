@@ -2,6 +2,7 @@
    جرة كريستال ثلاثية الأبعاد، كل نعمة ورقة جوّاها. حفظ محلي فوراً،
    وبيترافق مع حسابك عبر نفس مزامنة التطبيق (مفتاح gratitude). */
 import { $, toAr, icon, toast, openSheet, closeSheet } from './util.js';
+import { createFall } from './gratitude-fall.js';
 
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -162,18 +163,57 @@ async function buildRig(host, opts) {
   rg.addColorStop(0, 'rgba(226,240,228,.85)'); rg.addColorStop(.45, 'rgba(150,190,175,.35)'); rg.addColorStop(1, 'rgba(18,48,41,0)');
   gg.fillStyle = rg; gg.fillRect(0, 0, 256, 256);
   const glowTex = new T.CanvasTexture(glowC); glowTex.colorSpace = T.SRGBColorSpace;
-  const halo = new T.Mesh(new T.PlaneGeometry(6.4, 6.4), new T.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.55, depthWrite: false }));
+  const halo = new T.Mesh(new T.PlaneGeometry(6.4, 6.4), new T.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0.16, depthWrite: false }));
   halo.position.set(0, 0.15, -2.6); scene.add(halo);
+  /* عمود ضوء خلف الجرة — يبيّن الكريستال شفاف على الخلفية الغامقة */
+  const colC = document.createElement('canvas'); colC.width = 128; colC.height = 256;
+  const cg = colC.getContext('2d');
+  const cgrd = cg.createLinearGradient(0, 0, 0, 256);
+  cgrd.addColorStop(0, 'rgba(247,238,216,0)'); cgrd.addColorStop(0.34, 'rgba(247,238,216,.85)');
+  cgrd.addColorStop(0.72, 'rgba(240,226,196,.42)'); cgrd.addColorStop(1, 'rgba(240,226,196,0)');
+  cg.fillStyle = cgrd; cg.fillRect(0, 0, 128, 256);
+  const cgx = cg.createLinearGradient(0, 0, 128, 0);
+  cgx.addColorStop(0, 'rgba(18,48,41,1)'); cgx.addColorStop(0.42, 'rgba(18,48,41,0)');
+  cgx.addColorStop(0.58, 'rgba(18,48,41,0)'); cgx.addColorStop(1, 'rgba(18,48,41,1)');
+  cg.globalCompositeOperation = 'destination-out'; cg.fillStyle = cgx; cg.fillRect(0, 0, 128, 256);
+  const colTex = new T.CanvasTexture(colC); colTex.colorSpace = T.SRGBColorSpace;
+  const colMesh = new T.Mesh(new T.PlaneGeometry(2.9, 4.4), new T.MeshBasicMaterial({
+    map: colTex, transparent: true, opacity: 0.0, depthWrite: false, blending: T.AdditiveBlending,
+  }));
+  colMesh.position.set(0, 0.25, -1.7); scene.add(colMesh);
 
   const jar = new T.Group(); scene.add(jar);
   const prof = [[0.00, -1.24], [0.74, -1.24], [0.80, -1.22], [0.82, -1.16], [0.82, -1.10], [0.84, 0.56],
     [0.81, 0.66], [0.73, 0.74], [0.71, 0.78], [0.71, 1.20], [0.75, 1.24], [0.75, 1.27], [0.71, 1.28]];
   const mouthY = 1.28, innerBottom = -1.16;
   const jarGeo = new T.LatheGeometry(prof.map(([x, y]) => new T.Vector2(x, y)), 96);
-  const glassMat = new T.MeshPhysicalMaterial({
-    color: 0xffffff, metalness: 0, roughness: 0.075, transmission: 1, ior: 1.42, thickness: 0.26,
-    attenuationColor: new T.Color(0xeaf6f1), attenuationDistance: 4.0,
-    specularIntensity: 1, envMapIntensity: 1.15, clearcoat: 0.3, clearcoatRoughness: 0.12, side: T.FrontSide,
+  /* كريستال شفاف: شيدر واحد — حافة بيضاء/ذهبية + لمعة رأسية، والجسم شفاف تقريباً */
+  const glassMat = new T.ShaderMaterial({
+    uniforms: {
+      uEdge: { value: new T.Color(0xF7EFDA) },
+      uTint: { value: new T.Color(0xE8F3EC) },
+      uInt: { value: 0.92 },
+    },
+    vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vL;
+      void main(){ vec4 wp = modelMatrix * vec4(position,1.0);
+        vL = position;
+        vN = normalize(mat3(modelMatrix) * normal);
+        vV = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform vec3 uEdge; uniform vec3 uTint; uniform float uInt;
+      varying vec3 vN; varying vec3 vV; varying vec3 vL;
+      void main(){
+        float d = abs(dot(normalize(vN), normalize(vV)));
+        float f = pow(1.0 - d, 2.6);
+        /* لمعة رأسية رقيقة على اليسار + لمعة أرفع على اليمين */
+        float b1 = smoothstep(0.16, 0.0, abs(vL.x + 0.47)) * smoothstep(-0.95, 0.25, vL.y);
+        float b2 = smoothstep(0.08, 0.0, abs(vL.x - 0.53)) * smoothstep(-0.75, 0.35, vL.y);
+        float spec = clamp(b1 + b2 * 0.65, 0.0, 1.0);
+        float a = clamp(f * uInt + spec * 0.45 + 0.022, 0.0, 0.94);
+        vec3 col = mix(uTint, uEdge, clamp(f * 1.15 + spec * 0.85, 0.0, 1.0));
+        gl_FragColor = vec4(col, a);
+      }`,
+    transparent: true, depthWrite: false, side: T.FrontSide,
   });
   jar.add(new T.Mesh(jarGeo, glassMat));
 
@@ -237,12 +277,30 @@ async function buildRig(host, opts) {
   }));
   flight.visible = false; jar.add(flight);
 
+  /* ظل ناعم متحرك على قعر الجرة */
+  const shC = document.createElement('canvas'); shC.width = shC.height = 128;
+  const shG = shC.getContext('2d');
+  const shR = shG.createRadialGradient(64, 64, 2, 64, 64, 62);
+  shR.addColorStop(0, 'rgba(0,0,0,.62)'); shR.addColorStop(0.55, 'rgba(0,0,0,.26)'); shR.addColorStop(1, 'rgba(0,0,0,0)');
+  shG.fillStyle = shR; shG.fillRect(0, 0, 128, 128);
+  const shTex = new T.CanvasTexture(shC);
+  const shadow = new T.Mesh(new T.PlaneGeometry(0.62, 0.62), new T.MeshBasicMaterial({
+    map: shTex, transparent: true, opacity: 0, depthWrite: false,
+  }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = innerBottom + 0.014; jar.add(shadow);
+
   const h = mouthY - innerBottom;
   const k = 2.52 / h;
   jar.scale.setScalar(k);
   jar.position.y = 0.10 - (innerBottom + h / 2) * k;
 
   const PILE_TOP = innerBottom + 1.42;
+  /* سطح الكومة حسب عدد الأوراق — الورقة النازلة تستقر عليه */
+  function pileTopFor(n) {
+    if (n <= 0) return innerBottom + 0.05;
+    const H = (PILE_TOP - innerBottom) * Math.min(0.92, 0.16 + n / 55);
+    return innerBottom + 0.03 + H * 0.94;
+  }
   function fillPile(items) {
     while (papers.children.length) papers.remove(papers.children[0]);
     mound.visible = false;
@@ -271,38 +329,84 @@ async function buildRig(host, opts) {
   size();
 
   const draw = () => renderer.render(scene, camera);
+
+  /* ---------- سقوط الورقة: مود ٣ — طيحة سريعة بتوقّف مفاجئ ---------- */
+  const flights = [];
+  const pool = [];
+  let raf = 0, lastT = 0, acc = 0, seedN = 0;
+  const SIM = 1 / 120;
+
+  function newFlightMesh() {
+    const m = new T.Mesh(pgeo, new T.MeshStandardMaterial({
+      color: 0xFFFBEF, roughness: 0.72, metalness: 0, side: T.DoubleSide, normalMap,
+      normalScale: new T.Vector2(0.8, 0.8), emissive: 0xF0DFB4, emissiveIntensity: 0.42, envMapIntensity: 0.85,
+    }));
+    m.visible = false; jar.add(m); return m;
+  }
+
+  function tick(now) {
+    raf = 0;
+    const dt = Math.min(0.06, Math.max(0, (now - lastT) / 1000));
+    lastT = now;
+    acc += dt;
+    let guard = 0;
+    while (acc >= SIM && guard++ < 14) {
+      for (const f of flights) f.eng.step(f.s, SIM);
+      acc -= SIM;
+    }
+    let flash = 0;
+    for (let i = flights.length - 1; i >= 0; i--) {
+      const f = flights[i];
+      const s = f.s;
+      f.mesh.position.set(s.p[0], s.p[1], s.p[2]);
+      f.mesh.rotation.set(s.rot[0], s.rot[1], s.rot[2]);
+      f.mesh.scale.set(s.scale * s.squash, s.scale * (2 - s.squash), s.scale);
+      f.mesh.material.emissiveIntensity = 0.42 + 0.45 * s.flash;
+      if (s.landed) flash = Math.max(flash, Math.max(0, 1 - s.settle / 0.5));
+      if (s.done) {
+        f.mesh.visible = false;
+        pool.push(f.mesh);
+        flights.splice(i, 1);
+        if (f.onSettle) f.onSettle();
+      }
+    }
+    const air = flights.find((f) => !f.s.landed);
+    if (air) {
+      const sh = air.eng.shadowOf(air.s);
+      shadow.position.set(sh.x, innerBottom + 0.014, sh.z);
+      shadow.material.opacity = sh.opacity;
+      shadow.scale.setScalar(sh.scale);
+    } else shadow.material.opacity = 0;
+    glow.intensity = 1.1 + 8 * flash;
+    draw();
+    if (flights.length) raf = requestAnimationFrame(tick);
+    else { glow.intensity = 1.1; draw(); }
+  }
+
+  /* n = عدد الأوراق قبل السقوط، seed مختلف كل مرة ⇒ كل ورقة تستقر بمكان مختلف */
+  function dropIn(n, onSettle) {
+    const eng = createFall({ innerBottom, mouthY, pileTop: pileTopFor(n), spread: 0.34, mode: 'snap' });
+    seedN++;
+    const seed = (((Date.now() & 0x7fffffff) ^ Math.imul(seedN, 2654435761)) >>> 0);
+    const s = eng.spawn(seed);
+    const mesh = pool.pop() || newFlightMesh();
+    mesh.visible = true;
+    flights.push({ mesh, s, eng, onSettle });
+    if (!raf) { lastT = performance.now(); acc = 0; raf = requestAnimationFrame(tick); }
+  }
+
+  const stopAnim = () => { if (raf) cancelAnimationFrame(raf); raf = 0; flights.length = 0; };
+
   const rigObj = {
-    T, renderer, scene, camera, jar, papers, flight, glow, draw, size, fill: fillPile,
+    T, renderer, scene, camera, jar, papers, flight, glow, draw, size, fill: fillPile, dropIn,
     mouthY, innerBottom, PILE_TOP, raycaster: new T.Raycaster(), dispose() {
+      stopAnim();
       renderer.dispose();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
     },
   };
   draw();
   return rigObj;
-}
-
-/* حركة الورقة: من فوق → فم الجرة → الكومة */
-function flyIn(r, done) {
-  const { T, jar, flight } = r;
-  const start = new T.Vector3(0.18, r.mouthY + 1.5, 1.0);
-  const mouth = new T.Vector3(0, r.mouthY + 0.06, 0.10);
-  const inside = new T.Vector3(0.12, r.PILE_TOP - 0.12, 0.05);
-  flight.visible = true;
-  const t0 = performance.now(), DUR = 1500;
-  const step = (now) => {
-    const p = Math.min(1, (now - t0) / DUR);
-    const e = 1 - Math.pow(1 - p, 3);
-    const pos = e < 0.5 ? start.clone().lerp(mouth, e / 0.5) : mouth.clone().lerp(inside, (e - 0.5) / 0.5);
-    flight.position.copy(pos);
-    flight.rotation.set(0.55 - 2.2 * e, 0.7 - 1.3 * e, 0.25 * e);
-    flight.scale.setScalar(1.1 - 0.3 * e);
-    r.glow.intensity = 1.1 + 6 * Math.sin(p * Math.PI);
-    r.draw();
-    if (p < 1) requestAnimationFrame(step);
-    else { flight.visible = false; r.glow.intensity = 1.1; done && done(); }
-  };
-  requestAnimationFrame(step);
 }
 
 /* ---------------- الشاشة ---------------- */
@@ -383,9 +487,16 @@ export function render(view, state, save, opts = {}) {
   });
 
   $('#gtAdd').addEventListener('click', () => openAdd(state, save, rerender, (item) => {
-    /* حركة فورية قبل إعادة الرسم */
+    /* الورقة تنزل بالفيزياء (مود ٣) وبعد ما تستقر بتنضم للكومة */
     const flash = $('#gtFlash');
-    if (rig) { rig.fill(gstate(state).items.slice().sort((a, b) => a.at - b.at)); rig.draw(); flyIn(rig); }
+    if (rig) {
+      const n = gstate(state).items.length - 1;
+      rig.dropIn(Math.max(0, n), () => {
+        if (!rig) return;
+        rig.fill(gstate(state).items.slice().sort((a, b) => a.at - b.at));
+        rig.draw();
+      });
+    }
     if (flash) {
       flash.style.transition = 'none'; flash.style.opacity = '0.9';
       flash.style.transform = 'translate(-50%,-50%) scale(1)';
@@ -397,7 +508,6 @@ export function render(view, state, save, opts = {}) {
     const c = $('#gtCount');
     if (c) c.textContent = toAr(gstate(state).items.length);
     const e = $('#gtEmpty'); if (e) e.remove();
-    if (rig) { setTimeout(() => { if (rig) { rig.fill(gstate(state).items.slice().sort((a, b) => a.at - b.at)); rig.draw(); } }, 1600); }
   }));
 
   $('#gtOpen').addEventListener('click', () => openList(state, save, rerender));
