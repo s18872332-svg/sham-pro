@@ -105,13 +105,14 @@ body{position:fixed;inset:0}
 .mlabel.gold{color:#D9C18B}
 .mlabel.big{font-size:12.5px;font-weight:700}
 .mlabel::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:8px;background:linear-gradient(#D9C18B,transparent);transform:translateX(-50%)}
+.mlabel.big{margin-top:-74px}
 .mlabel.big::after{height:16px}
 .mlabel.big::before{content:'';position:absolute;left:50%;top:calc(100% + 11px);width:6px;height:6px;border-radius:50%;
   background:#D9C18B;box-shadow:0 0 9px rgba(217,193,139,.95),0 0 2px rgba(255,255,255,.8);transform:translate(-50%,0)}
 #mapFade{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .9s ease;
   background:radial-gradient(80% 70% at 50% 45%,rgba(16,45,40,0) 40%,rgba(8,19,15,.85) 100%)}
 #mapFade.on{opacity:1}
-.map-note{position:absolute;z-index:4;left:12px;bottom:calc(96px + env(safe-area-inset-bottom));display:none;
+.map-note{position:absolute;z-index:4;left:10px;top:calc(62px + env(safe-area-inset-top));display:none;max-width:134px;font-size:9px;line-height:1.4;direction:ltr;unicode-bidi:isolate;text-align:left;
   background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:10px;
   color:rgba(245,242,233,.75);backdrop-filter:blur(8px)}
 .map-note.on{display:block}
@@ -148,7 +149,7 @@ body.flat #gl{display:none}
   </div>
 </div>
 
-<div class="map-note" id="mapNote">صور فضائية: Esri, Maxar, Earthstar Geographics · مباني: OpenStreetMap</div>
+<div class="map-note" id="mapNote">© Esri, Maxar, Earthstar Geographics · © OpenStreetMap</div>
 
 <div class="legend" id="legend">
   <div><i style="background:#6EC1E4"></i>فجر</div>

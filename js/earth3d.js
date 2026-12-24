@@ -726,7 +726,7 @@ async function ensureMap(lat, lng, zoom) {
     pitch: 48,
     bearing: 0,
     antialias: false,
-    attributionControl: true,
+    attributionControl: false,
     fadeDuration: 0,
     maxTileCacheSize: 400,
     maxZoom: 19,
@@ -806,7 +806,7 @@ async function showMap(lat, lng, zoom, dur = 0) {
 }
 /* تسمياتنا: HTML فوق الخريطة، بخط شام برو، عربي مضبوط */
 const MAP_LABELS = [
-  { name: 'الكعبة المشرفة', lat: 21.42272, lng: 39.82605, cls: 'gold big', maxZoom: 99, minZoom: 15.4 },
+  { name: 'الكعبة المشرفة', lat: 21.42251 + KAABA_IMG_SHIFT.dLat, lng: 39.82616 + KAABA_IMG_SHIFT.dLng, cls: 'gold big', maxZoom: 99, minZoom: 15.4 },
   { name: 'المسجد الحرام', lat: 21.42280, lng: 39.82590, cls: '', maxZoom: 99, minZoom: 15.4 },
   { name: 'المطاف', lat: 21.42210, lng: 39.82655, cls: '', maxZoom: 99, minZoom: 16.4 },
   { name: 'مكة المكرمة', lat: 21.3891, lng: 39.8579, cls: 'gold', maxZoom: 15.4, minZoom: 9 },
