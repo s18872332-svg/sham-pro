@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.6.112';
+const VERSION = 'shampro-v1.6.113';
 const CORE = [
   './',
   'index.html',
@@ -13,6 +13,9 @@ const CORE = [
   'js/quran.js',
   'js/adhkar.js',
   'js/qibla.js',
+  'js/map.js',
+  'vendor/leaflet/leaflet.js',
+  'vendor/leaflet/leaflet.css',
   'js/wird.js',
   'js/organizer.js',
   'js/quiz.js',

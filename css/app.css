@@ -692,6 +692,41 @@ svg { display: block; }
 }
 .q-sun b, .q-sun span[dir] { color: var(--ivory); font-weight: 600; }
 .q-sun.off { opacity: .8; }
+.q-map-btn {
+  display: inline-flex; align-items: center; gap: 8px; font-family: inherit;
+  font-size: 12.5px; font-weight: 600; color: var(--ivory);
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--line);
+  border-radius: 999px; padding: 9px 16px; margin: 0 auto 8px;
+}
+.q-map-btn:active { transform: scale(.97); }
+.q-map-btn svg { color: var(--gold); }
+
+/* خريطة القبلة */
+.map-screen { position: fixed; inset: 0; z-index: 75; background: var(--ground); display: flex; flex-direction: column; }
+.map-top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
+}
+.map-title { font-family: 'Amiri', serif; font-size: 19px; color: var(--ivory); }
+.map-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.map-close {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .05); color: var(--ivory); display: grid; place-items: center;
+}
+.map-canvas { flex: 1; min-height: 0; background: #0D2A24; position: relative; z-index: 1; }
+.map-canvas .leaflet-container { background: #0D2A24; }
+.map-rose {
+  position: absolute; right: 14px; top: calc(76px + env(safe-area-inset-top));
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: var(--gold); background: rgba(10, 33, 28, .74);
+  border: 1px solid var(--line-soft); border-radius: 14px; padding: 6px 8px; pointer-events: none;
+  z-index: 3;
+}
+.map-rose span { font-size: 9.5px; color: var(--muted); }
+.map-foot { padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-soft); background: var(--ground); }
+.map-cap { font-size: 12px; color: var(--ivory); text-align: center; line-height: 1.8; }
+.map-off { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 6px; }
+
 .q-head { text-align: center; margin: 6px 0 12px; }
 .q-num {
   font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif;

@@ -176,6 +176,7 @@ export function render(root, state) {
 
       <div class="dial no-compass" id="dial">${dialSvg(bearing)}</div>
       <div class="q-sun" id="qSun"></div>
+      <button class="q-map-btn" id="qMapBtn">${icon('pin', 16)}<span>الخريطة</span></button>
 
 
       <div class="q-head">
@@ -240,6 +241,16 @@ export function render(root, state) {
   };
   paintSun();
   const sunTimer = setInterval(paintSun, 30000);
+
+  const mapBtn = $('#qMapBtn', root);
+  if (mapBtn) {
+    mapBtn.addEventListener('click', async () => {
+      try {
+        const mod = await import('./map.js');
+        mod.openQiblaMap({ lat, lng, bearing, city });
+      } catch (e) { toast('الخريطة ما فتحت'); }
+    });
+  }
 
 
   /* اتجاه أعلى الشاشة (portrait/landscape) — أندرويد بيبعت alpha نسبةً لاتجاه الجهاز الطبيعي */
@@ -421,6 +432,8 @@ export function render(root, state) {
   const scheduleSettle = () => {
     clearTimeout(settleTimer);
     clearInterval(sunTimer);
+    const ms = document.getElementById('qMapScreen');
+    if (ms) { ms.remove(); document.body.classList.remove('sheet-open'); }
     settleTimer = setTimeout(() => {
       if (S.disp == null) return;
       S.disp = S.true0 == null ? S.disp : wrap360(S.true0);
