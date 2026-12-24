@@ -248,7 +248,7 @@ export function render(root, state) {
       guideText.textContent = '';
       headEl.textContent = '';
       capEl.textContent = 'جارٍ تحديد الاتجاه';
-      stateEl.textContent = 'جارٍ تحديد الاتجاه';
+      stateEl.textContent = '';
       return;
     }
     dialEl.classList.remove('no-compass');
