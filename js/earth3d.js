@@ -149,7 +149,7 @@ const state = {
   sel: null,              // {type:'city'|'country'|'place', ...}
   layers: { mosques: true, cities: true, landmarks: true, holy: true, centers: false, muslim: false, prayermap: false },
   qiblaOn: false,
-  auto: true,
+  auto: false,   /* الكرة ساكنة دايماً — ما في دوران تلقائي */
   cities: [],             // [{city,latin,cc,lat,lng,pop,tz}]
   countries: null,
   geojson: null,
@@ -464,7 +464,7 @@ function resetGlobe() {
   flyTo(21.4225, 39.8262, fitDist(), 900);
   state.qiblaOn = false;
   arcLine.visible = false;
-  state.auto = true;
+  state.auto = false;
   toast('رجعت الكرة لوضعها');
 }
 
@@ -866,6 +866,68 @@ function maybeSwitchToMap() {
   showMap(c.lat, c.lng, 15.2, 700);
 }
 
+
+/* ===== زوم الكرة حول النقطة اللي تحت الإصبع/المؤشر =====
+   منكبّر بتحريك الكاميرا، وبعدها منلفّ الكرة شوي حتى نفس النقطة السطحية تبقى
+   تحت الإصبع بالبكسل. القياس رقمي (منشوف كم بكسل بتتحرك النقطة لكل راديان)
+   فما في تقريب نظري ولا انحراف. */
+const globeRay = new THREE.Raycaster();
+function globeLocalAt(x, y) {
+  if (!globe || !camera) return null;
+  const ndc = new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+  globeRay.setFromCamera(ndc, camera);
+  const hits = globeRay.intersectObject(globe, true);
+  for (const h of hits) {
+    if (h.object && h.object.isMesh && h.object.geometry && h.object.geometry.type === 'SphereGeometry') {
+      return globe.worldToLocal(h.point.clone()).normalize();
+    }
+  }
+  return null;
+}
+function projectLocalPoint(local) {
+  /* لازم نحدّث مصفوفة الكاميرا قبل الإسقاط، وإلا منقيس على موقع قديم */
+  globe.updateMatrixWorld(true);
+  camera.updateMatrixWorld(true);
+  camera.updateProjectionMatrix();
+  const w = local.clone().applyQuaternion(globe.quaternion);
+  const v = w.project(camera);
+  return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, behind: v.z > 1 };
+}
+function spinGlobe(axis, ang) {
+  if (!ang) return;
+  globe.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, ang));
+}
+/* يزوّم بمقدار dz (سالب = تقريب) مع تثبيت النقطة (x,y) بمكانها */
+function zoomGlobeAt(x, y, dz) {
+  if (!renderer) { zoom2d(dz * 200); return; }
+  const local = globeLocalAt(x, y);
+  const z0 = camera.position.z;
+  camera.position.z = Math.min(fitDist() * 1.6, Math.max(1.25, z0 + dz));
+  if (local) {
+    const UP = new THREE.Vector3(0, 1, 0);
+    const RIGHT = new THREE.Vector3(1, 0, 0);
+    for (let i = 0; i < 5; i++) {
+      const p = projectLocalPoint(local);
+      const dx = x - p.x;
+      const dy = y - p.y;
+      if (Math.abs(dx) < 0.4 && Math.abs(dy) < 0.4) break;
+      const save = globe.quaternion.clone();
+      spinGlobe(UP, 0.01); const p1 = projectLocalPoint(local); globe.quaternion.copy(save);
+      spinGlobe(RIGHT, 0.01); const p2 = projectLocalPoint(local); globe.quaternion.copy(save);
+      const pxY = (p1.x - p.x) / 0.01;
+      const pxX = (p2.y - p.y) / 0.01;
+      let ay = pxY ? dx / pxY : 0;
+      let ax = pxX ? dy / pxX : 0;
+      const cap = 0.35;
+      ay = Math.max(-cap, Math.min(cap, ay));
+      ax = Math.max(-cap, Math.min(cap, ax));
+      spinGlobe(UP, ay);
+      spinGlobe(RIGHT, ax);
+    }
+  }
+  maybeSwitchToMap();
+}
+
 /* ================= الأحداث ================= */
 function bindPointer() {
   const el = renderer ? renderer.domElement : $('#cv2d');
@@ -903,10 +965,7 @@ function bindPointer() {
   el.addEventListener('wheel', (ev) => {
     ev.preventDefault();
     if (mlActive) return;
-    state.auto = false;   /* وقّف دوران الكرة لحظة ما يبلّش الزوم */
-    if (!renderer) { zoom2d(ev.deltaY); return; }
-    camera.position.z = Math.min(fitDist() * 1.6, Math.max(1.25, camera.position.z + ev.deltaY * 0.0016));
-    maybeSwitchToMap();
+    zoomGlobeAt(ev.clientX, ev.clientY, ev.deltaY * 0.0016);
   }, { passive: false });
   el.addEventListener('touchstart', (ev) => {
     if (ev.touches.length === 2) {
@@ -915,9 +974,14 @@ function bindPointer() {
   }, { passive: true });
   el.addEventListener('touchmove', (ev) => {
     if (ev.touches.length === 2 && pinch) {
-      state.auto = false;
       const d = Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY);
-      if (renderer) camera.position.z = Math.min(fitDist() * 1.6, Math.max(1.25, camera.position.z * (pinch / d)));
+      const mx = (ev.touches[0].clientX + ev.touches[1].clientX) / 2;
+      const my = (ev.touches[0].clientY + ev.touches[1].clientY) / 2;
+      if (renderer) {
+        /* الزوم حول منتصف الإصبعين، بلا ما تنزاح النقطة */
+        const dz = camera.position.z * (pinch / d - 1);
+        zoomGlobeAt(mx, my, dz);
+      }
       else zoom2d((pinch - d) * 2);
       pinch = d;
     }
@@ -1107,8 +1171,6 @@ function loop(t) {
     globe.quaternion.slerpQuaternions(fly.fromQ, fly.toQ, e);
     camera.position.z = fly.fromD + (fly.toD - fly.fromD) * e;
     if (k >= 1) fly = null;
-  } else if (state.auto && !dragging) {
-    globe.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.00012 * dt));
   }
   if (kaabaSprite) {
     const s = 0.075 + Math.sin(t / 520) * 0.012;
@@ -1432,6 +1494,6 @@ async function boot() {
   setInterval(() => { if (state.layers.prayermap) refreshPrayerMap(); }, 60000);
   
 
-window.__earth = { showMap, hideMap, getMap: () => mlMap, isMapActive: () => mlActive, state, flyTo, selectCity, qiblaMode, locate, prayerTable, setUser, layers3d, refreshPrayerMap, KAABA, showKaabaPhoto, hideKaabaPhoto };
+window.__earth = { showMap, hideMap, getMap: () => mlMap, isMapActive: () => mlActive, state, flyTo, selectCity, qiblaMode, locate, prayerTable, setUser, layers3d, refreshPrayerMap, KAABA, showKaabaPhoto, hideKaabaPhoto, globeLocalAt, projectLocalPoint, spinGlobe: (a) => spinGlobe(new THREE.Vector3(0,1,0), a), zoomGlobeAt, camZ: () => camera.position.z, globeQuat: () => globe.quaternion.clone() };
 }
 boot();
