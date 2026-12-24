@@ -683,7 +683,10 @@ function shamStyle() {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: {
-      esri: { type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
+      /* Esri World Imagery عند الحرم: بلاطات z19 بترجع بلاطة رمادية «Map data not
+       yet available» (هيي المربعات اللي كانت تطلع بآخر زوم). فمنخلّي الـsource يقف
+       عند 18 وMapLibre بيكبّر بلاطة 18 لحاله (overzoom) لحد 19 — بلا طلبات فاشلة. */
+      esri: { type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 18, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
       openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     },
     layers: [
@@ -719,15 +722,25 @@ async function ensureMap(lat, lng, zoom) {
     style: styleObj,
     center: [lng, lat],
     zoom: zoom || 15,
-    pitch: 48,
+    pitch: 0,
     bearing: 0,
     antialias: false,
     attributionControl: false,
     fadeDuration: 0,
     maxTileCacheSize: 400,
-    maxZoom: 19,
-    dragRotate: true,
+    maxZoom: 18.4,
+    /* الخريطة بلا لف وبلا ميل نهائياً: الزوم بس */
+    maxPitch: 0,
+    dragRotate: false,
+    touchPitch: false,
+    pitchWithRotate: false,
+    keyboard: false,
   });
+  try {
+    mlMap.touchZoomRotate.disableRotation();
+    mlMap.dragRotate.disable();
+    mlMap.touchPitch.disable();
+  } catch (e) { /* إصدارات أقدم */ }
   mlMap.on('load', () => {
     /* الكعبة: ما في مجسّم. الصورة الفضائية الحقيقية بتبيّن الكعبة، ومنحطّ عليها
        علامة ذهبية HTML (دايرة رفيعة + نبضة) على النقطة المصحّحة، والتسمية فوقها. */
@@ -752,9 +765,10 @@ async function showMap(lat, lng, zoom, dur = 0) {
   mlMap.on('render', updateLabels);
   mlMap.resize();
   if (dur > 0) {
-    mlMap.flyTo({ center: [lng, lat], zoom, pitch: 58, bearing: 0, duration: dur, essential: true });
+    /* easeTo مش flyTo: انتقال مستقيم بلا قوس وبلا ميل */
+    mlMap.easeTo({ center: [lng, lat], zoom, pitch: 0, bearing: 0, duration: dur, essential: true });
   } else {
-    mlMap.jumpTo({ center: [lng, lat], zoom, pitch: 55, bearing: 0 });
+    mlMap.jumpTo({ center: [lng, lat], zoom, pitch: 0, bearing: 0 });
   }
   if (!mlActive) {
     mlActive = true;
@@ -790,7 +804,7 @@ function buildLabels() {
   });
 }
 /* كارت صورة الكعبة الحقيقية: بتطلع بالضغط على العلامة، أو عند زوم عالي جداً */
-const KP_ZOOM_AUTO = 18.9; /* maxZoom للخريطة ١٩، فالكارت تطلع على آخر الزوم */
+const KP_ZOOM_AUTO = 17.9; /* آخر الزوم (18.4) قريب من دقة Esri، والكارت تطلع عند 17.9 */
 let kpDismissed = false;
 function showKaabaPhoto() { const kp = $('#kaabaPhoto'); if (kp) { kpDismissed = false; kp.classList.add('on'); } }
 function hideKaabaPhoto(byUser) { const kp = $('#kaabaPhoto'); if (kp) kp.classList.remove('on'); if (byUser) kpDismissed = true; }
@@ -889,6 +903,7 @@ function bindPointer() {
   el.addEventListener('wheel', (ev) => {
     ev.preventDefault();
     if (mlActive) return;
+    state.auto = false;   /* وقّف دوران الكرة لحظة ما يبلّش الزوم */
     if (!renderer) { zoom2d(ev.deltaY); return; }
     camera.position.z = Math.min(fitDist() * 1.6, Math.max(1.25, camera.position.z + ev.deltaY * 0.0016));
     maybeSwitchToMap();
@@ -900,6 +915,7 @@ function bindPointer() {
   }, { passive: true });
   el.addEventListener('touchmove', (ev) => {
     if (ev.touches.length === 2 && pinch) {
+      state.auto = false;
       const d = Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY);
       if (renderer) camera.position.z = Math.min(fitDist() * 1.6, Math.max(1.25, camera.position.z * (pinch / d)));
       else zoom2d((pinch - d) * 2);
@@ -1326,7 +1342,7 @@ async function studio2On() {
   /* تسخين البلاطات على المستويات اللي رح نمرق فيها */
   await showMap(KAABA.lat, KAABA.lng, 11.5, 0);
   for (const z of [11.5, 14.0, 15.6, 16.7, 17.65]) {
-    mlMap.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: z, pitch: 55, bearing: 0 });
+    mlMap.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: z, pitch: 0, bearing: 0 });
     await new Promise((r) => { mlMap.once('idle', r); setTimeout(r, 3500); });
   }
   hideMap();
@@ -1360,16 +1376,16 @@ async function studio2Frame(t, phases) {
   }
   const m = mlMap;
   if (name === 'enter') {
-    m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 11.5 + (15.6 - 11.5) * e, pitch: 45 + 12 * e, bearing: 0 });
+    m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 11.5 + (15.6 - 11.5) * e, pitch: 0, bearing: 0 });
     setInfo('مكة المكرمة', 'من الكرة إلى الخريطة — مبانٍ وشوارع حقيقية من OpenStreetMap');
   } else if (name === 'buildings') {
-    m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 15.6 + 1.2 * e, pitch: 50, bearing: 0 });
+    m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 15.6 + 1.2 * e, pitch: 0, bearing: 0 });
     setInfo('الحرم المكي', 'مبانٍ ثلاثية الأبعاد — زوم ١٦+');
   } else if (name === 'approach') {
-    m.jumpTo({ center: [KAABA.lng, KAABA.lat - 0.00016], zoom: 17.2 + 1.0 * e, pitch: 38 + 3 * e, bearing: -6 * e });
+    m.jumpTo({ center: [KAABA.lng, KAABA.lat - 0.00016], zoom: 17.2 + 1.0 * e, pitch: 0, bearing: 0 });
     setInfo('الكعبة المشرفة', 'المسجد الحرام — موقع الكعبة المشرفة على الإحداثيات الدقيقة');
   } else {
-    m.jumpTo({ center: [KAABA.lng, KAABA.lat - 0.00016], zoom: 18.35 + 0.75 * e, pitch: 40, bearing: -6 + 12 * e });
+    m.jumpTo({ center: [KAABA.lng, KAABA.lat - 0.00016], zoom: 18.35 + 0.75 * e, pitch: 0, bearing: 0 });
     setInfo('الكعبة المشرفة', 'المسجد الحرام — موقع الكعبة المشرفة على الإحداثيات الدقيقة');
     /* بالكليب: نضغط العلامة حتى تطلع الكارت متل ما بيعمل المستخدم */
     if (p > 0.42 && !window.__kpTapped) { window.__kpTapped = true; showKaabaPhoto(); }
