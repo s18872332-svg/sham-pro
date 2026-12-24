@@ -248,6 +248,7 @@ export function render(root, state) {
     mapBtn.setAttribute('type', 'button');
     mapBtn.addEventListener('click', (ev) => {
       ev.preventDefault();
+      ev.stopPropagation();
       try {
         openQiblaMap({ lat, lng, bearing, city });
       } catch (e) {
@@ -436,8 +437,9 @@ export function render(root, state) {
   const scheduleSettle = () => {
     clearTimeout(settleTimer);
     clearInterval(sunTimer);
-    const ms = document.getElementById('qMapScreen');
-    if (ms) { ms.remove(); document.body.classList.remove('sheet-open'); }
+    /* الخريطة ما بتنسكّر عند إعادة رسم نفس الشاشة — بس عند تنقّل حقيقي */
+    const h = (location.hash || '#/').replace(/^#\/?/, '').split('/')[0];
+    if (h !== 'qibla' && typeof window.__closeQiblaMap === 'function') window.__closeQiblaMap();
     settleTimer = setTimeout(() => {
       if (S.disp == null) return;
       S.disp = S.true0 == null ? S.disp : wrap360(S.true0);

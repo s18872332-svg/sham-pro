@@ -97,23 +97,71 @@ export async function openQiblaMap({ lat, lng, bearing, city }) {
 
   const canvas = wrap.querySelector('#qMapCanvas');
   const offEl = wrap.querySelector('#qMapOff');
+  const openedAt = Date.now();
   let map = null;
+  let wanted = true;
 
+  const onHash = () => {
+    /* تنقّل حقيقي لشاشة تانية → نسكّر الخريطة؛ إعادة رسم نفس الشاشة ما بتسكّرها */
+    const h = (location.hash || '#/').replace(/^#\/?/, '');
+    if (h.split('/')[0] !== 'qibla') close();
+  };
+  const prevBack = window.shamproBack;
+  const backWrap = function qMapBack() {
+    if (document.getElementById('qMapScreen')) { close(); return true; }
+    return typeof prevBack === 'function' ? prevBack.apply(this, arguments) : false;
+  };
+
+  let guard = null;
   const close = () => {
+    if (Date.now() - openedAt < 250) return;      /* لمسة عابرة أول ٢٥٠ms ما بتسكّر */
+    wanted = false;
+    if (guard) { try { guard.disconnect(); } catch (e) { /* ignore */ } }
     try { if (map) map.remove(); } catch (e) { /* ignore */ }
+    map = null;
     wrap.remove();
     document.body.classList.remove('sheet-open');
+    window.removeEventListener('hashchange', onHash);
+    if (window.__closeQiblaMap === close) window.__closeQiblaMap = null;
+    if (window.shamproBack === backWrap) {
+      if (typeof prevBack === 'function') window.shamproBack = prevBack;
+      else { try { delete window.shamproBack; } catch (e) { window.shamproBack = undefined; } }
+    }
   };
-  wrap.querySelector('#qMapClose').addEventListener('click', close);
+  window.__closeQiblaMap = close;
+  window.addEventListener('hashchange', onHash);
+  if (typeof prevBack === 'function') window.shamproBack = backWrap;
+  wrap.querySelector('#qMapClose').addEventListener('click', (ev) => { ev.stopPropagation(); close(); });
+
+  /* الشاشة بتضل مفتوحة: إذا حدا شالها (إعادة رسم/تنقّل داخلي) بترجع مكانها */
+  try {
+    let remounts = 0;
+    guard = new MutationObserver(() => {
+      if (!wanted) return;
+      if (document.body.contains(wrap)) return;
+      if (remounts >= 4) { wanted = false; return; }
+      remounts++;
+      document.body.appendChild(wrap);
+      try { if (map) map.invalidateSize(); } catch (e) { /* ignore */ }
+    });
+    guard.observe(document.body, { childList: true });
+  } catch (e) { /* ignore */ }
+
+  /* نرسم الاتجاه فوراً — قبل ما ينزل Leaflet — حتى الشاشة ما تطلع فاضية */
+  try { fallbackPanel(canvas, bearing); } catch (e) { /* ignore */ }
 
   /* ننتظر تخطيط فعلي قبل ما نرسم — Leaflet ما بيرسم بخريطة بلا ارتفاع */
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   if (!canvas.clientHeight) canvas.style.height = `${Math.max(260, window.innerHeight - 190)}px`;
+  if (canvas.clientWidth && canvas.clientHeight) {
+    try { fallbackPanel(canvas, bearing); } catch (e) { /* ignore */ }
+  }
 
   try {
     const L = await loadLeaflet();
-    if (!document.body.contains(wrap)) return;
+    if (!wanted || !document.body.contains(wrap)) return;
 
+    canvas.innerHTML = '';
     const pos = [lat, lng];
     map = L.map(canvas, {
       center: pos,
@@ -155,7 +203,7 @@ export async function openQiblaMap({ lat, lng, bearing, city }) {
 
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition((p) => {
-        if (!document.body.contains(wrap) || !map) return;
+        if (!wanted || !document.body.contains(wrap) || !map) return;
         const nl = p.coords.latitude;
         const ng = p.coords.longitude;
         if (Math.abs(nl - lat) < 1e-5 && Math.abs(ng - lng) < 1e-5) return;
@@ -164,10 +212,9 @@ export async function openQiblaMap({ lat, lng, bearing, city }) {
       }, () => { /* بلا GPS: منضل على موقع الصفحة */ }, { timeout: 6000, maximumAge: 60000 });
     }
   } catch (e) {
-    /* Leaflet ما تحمّل أو فشل الرسم — منعرض الاتجاه على خلفية بسيطة */
-    if (!document.body.contains(wrap)) return;
-    wrap.classList.add('map-plain');
-    try { fallbackPanel(canvas, bearing); } catch (e2) { /* ignore */ }
+    /* Leaflet ما تحمّل — السهم اللي انرسم قبل بيضل، ومنبيّن سطر صغير */
+    if (!wanted || !document.body.contains(wrap)) return;
+    try { if (!canvas.querySelector('svg')) fallbackPanel(canvas, bearing); } catch (e2) { /* ignore */ }
     offEl.hidden = false;
     offEl.textContent = 'الخريطة ما تحمّل — الاتجاه والمسافة ظاهرين برضو';
   }
