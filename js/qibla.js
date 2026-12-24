@@ -358,9 +358,11 @@ export function render(root, state) {
   const bridge = (() => {
     const n = window.ShamNative;
     if (!n) return null;
-    const v = Number(n.compassVersion);
+    /* العقد بيسمح بالشكلين: خاصية أو دالة (بعض نسخ الـAPK بتلفّها بدوال) */
+    const v = Number(typeof n.compassVersion === 'function' ? n.compassVersion() : n.compassVersion);
     if (!Number.isFinite(v) || v < 1) return null;
-    if (n.compassSupported === false) return null;
+    const cs = typeof n.compassSupported === 'function' ? n.compassSupported() : n.compassSupported;
+    if (cs === false) return null;
     return n;
   })();
 
