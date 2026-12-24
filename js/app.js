@@ -21,6 +21,7 @@ import * as Academy from './academy.js';
 import * as Account from './account.js';
 import * as Khatma from './khatma.js';
 import * as Halal from './halal.js';
+import * as Gratitude from './gratitude.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
@@ -921,6 +922,7 @@ function renderMore() {
       <a class="row row-round" href="#/games"><span class="ico badge">${icon('gamepad', 17)}</span><span class="txt"><b>SHAM PLAY · الألعاب</b><small>برج الفوانيس · المسابقات</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/khatma"><span class="ico badge">${icon('users', 17)}</span><span class="txt"><b>الختمة الجماعية</b><small>${Khatma.rowSub(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/halal"><span class="ico badge">${icon('utensils', 17)}</span><span class="txt"><b>دليل الطعام الحلال</b><small>${Halal.rowSub(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
+      <a class="row" href="#/gratitude"><span class="ico badge">${icon('star', 17)}</span><span class="txt"><b>جرة الحمد</b><small>${Gratitude.rowSub(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/fasting"><span class="ico badge">${icon('crescent', 17)}</span><span class="txt"><b>تقويم الصيام</b><small>الاثنين والخميس · الأيام البيض · القضاء</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/occasions" id="occRow"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>المناسبات الإسلامية</b><small>${Occasions.nextLine(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/studio"><span class="ico badge">${icon('card', 17)}</span><span class="txt"><b>استوديو البطاقات</b><small>قوالب جاهزة — بخطّك ولونك</small></span><span class="val">${icon('chevron', 18)}</span></a>
@@ -1643,6 +1645,9 @@ async function route() {
     } else if (section === 'halal') {
       setTab('more');
       Halal.render(view(), state, save);
+    } else if (section === 'gratitude') {
+      setTab('more');
+      Gratitude.render(view(), state, save, { back: () => { location.hash = '#/more'; } });
     } else if (section === 'ai') {
       setTab('more');
       Ai.render(view(), state, save, { reschedule: () => { scheduleReminders(); } });
@@ -1709,7 +1714,7 @@ function boot() {
   /* خريطة الأب: كل صفحة داخلية وشاشتها الأب */
   const PARENT = {
     /* كل صفحات «المزيد» */
-    studio: 'more', khatma: 'more', halal: 'more', fasting: 'more', occasions: 'more',
+    studio: 'more', khatma: 'more', halal: 'more', gratitude: 'more', fasting: 'more', occasions: 'more',
     ramadan: 'more', academy: 'more', insights: 'more', reminders: 'more', alerts: 'more',
     'keep-adhan': 'more', notifications: 'more', games: 'more', quiz: 'more', ai: 'more',
     /* صفحات القرآن */

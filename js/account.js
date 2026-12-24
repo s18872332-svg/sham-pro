@@ -61,7 +61,7 @@ function syncable(state) {
         k === 'alerts' || k === 'notifications' || k === 'quran' || k === 'wird' || k === 'organizer' ||
         k === 'adhkar' || k === 'goals' || k === 'stats' || k === 'reminders' || k === 'ai' ||
         k === 'academy' || k === 'fasting' || k === 'quiz' || k === 'occasions' || k === 'studio' ||
-        k === 'ramadan' || k === 'insights' || k === 'games' || k === 'shamplay') {
+        k === 'ramadan' || k === 'insights' || k === 'games' || k === 'shamplay' || k === 'gratitude') {
       out[k] = syncValue(state, k);
     }
   }

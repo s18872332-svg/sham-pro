@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.130';
+export const BUILD = 'shampro-v1.6.131';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -98,6 +98,7 @@ export const DEFAULTS = {
   reminders: { items: [] },
   ai: { device: '', messages: [], remaining: null, limit: 10, remainingDay: '' },
   academy: { surahs: {}, points: 0, streak: 0, lastDay: '', certs: {}, recites: [], plan: null },
+  gratitude: { items: [] },
   fired: {},
 };
 
