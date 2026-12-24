@@ -250,15 +250,21 @@ async function buildRig(host, opts) {
   const normalMap = new T.CanvasTexture(nc);
   normalMap.wrapS = normalMap.wrapT = T.RepeatWrapping; normalMap.repeat.set(1.4, 1.4);
 
-  const pgeo = new T.PlaneGeometry(0.255, 0.187, 6, 5);
-  {
-    const p = pgeo.attributes.position;
+  /* ورقة مطويّة بالنص: نصّها العلوي مرفوع بزاوية، والطيّة حادّة وبيّنة من بعيد */
+  const pgeo = (() => {
+    let g = new T.PlaneGeometry(0.255, 0.187, 8, 6);
+    const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i);
-      p.setZ(i, 0.03 * (Math.sin(x * 11) * Math.cos(y * 13) + 0.6 * Math.sin(x * 19) * Math.sin(y * 17)));
+      const t = Math.max(0, y + 0.016);
+      const wave = 0.007 * (Math.sin(x * 13) * Math.cos(y * 15) + 0.6 * Math.sin(x * 21) * Math.sin(y * 19));
+      p.setZ(i, 0.78 * t + wave);
+      p.setX(i, x * (1 - 0.05 * Math.min(1, t / 0.078)));
     }
-    pgeo.computeVertexNormals();
-  }
+    g = g.toNonIndexed();          /* أوجه مسطّحة: خط الطيّة يطلع حاد */
+    g.computeVertexNormals();
+    return g;
+  })();
   const mkMat = (hex, rough) => new T.MeshStandardMaterial({
     color: hex, roughness: rough, metalness: 0, side: T.DoubleSide,
     normalMap, normalScale: new T.Vector2(0.85, 0.85), envMapIntensity: 0.35,
