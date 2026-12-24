@@ -683,10 +683,12 @@ function shamStyle() {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: {
-      /* Esri World Imagery عند الحرم: بلاطات z19 بترجع بلاطة رمادية «Map data not
-       yet available» (هيي المربعات اللي كانت تطلع بآخر زوم). فمنخلّي الـsource يقف
-       عند 18 وMapLibre بيكبّر بلاطة 18 لحاله (overzoom) لحد 19 — بلا طلبات فاشلة. */
-      esri: { type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 18, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
+      /* Esri World Imagery: بلاطات z18+ بترجع بلاطة رمادية «Map data not yet available»
+       بمعظم المناطق الريفية بالعالم (قِسنا ٢٤ نقطة: وسط إفريقيا، سيبيريا، الأمازون،
+       أستراليا، الجزيرة العربية…). z17 كانت موجودة بكل النقاط، فهيي أعلى تغطية
+       عالمية موثوقة: منوقف الـsource عند 17 وMapLibre بيكبّر البلاطة لحاله (overzoom)
+       لأي زوم أعلى — هيك ما بتطلع رسالة «Map data not yet available» بأي مكان. */
+      esri: { type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 17, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
       openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     },
     layers: [
@@ -728,7 +730,7 @@ async function ensureMap(lat, lng, zoom) {
     attributionControl: false,
     fadeDuration: 0,
     maxTileCacheSize: 400,
-    maxZoom: 18.4,
+    maxZoom: 17.4,
     /* الخريطة بلا لف وبلا ميل نهائياً: الزوم بس */
     maxPitch: 0,
     dragRotate: false,
@@ -804,7 +806,7 @@ function buildLabels() {
   });
 }
 /* كارت صورة الكعبة الحقيقية: بتطلع بالضغط على العلامة، أو عند زوم عالي جداً */
-const KP_ZOOM_AUTO = 17.9; /* آخر الزوم (18.4) قريب من دقة Esri، والكارت تطلع عند 17.9 */
+const KP_ZOOM_AUTO = 17.0; /* آخر الزوم (18.4) قريب من دقة Esri، والكارت تطلع عند 17.9 */
 let kpDismissed = false;
 function showKaabaPhoto() { const kp = $('#kaabaPhoto'); if (kp) { kpDismissed = false; kp.classList.add('on'); } }
 function hideKaabaPhoto(byUser) { const kp = $('#kaabaPhoto'); if (kp) kp.classList.remove('on'); if (byUser) kpDismissed = true; }
