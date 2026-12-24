@@ -250,7 +250,7 @@ async function buildRig(host, opts) {
   const normalMap = new T.CanvasTexture(nc);
   normalMap.wrapS = normalMap.wrapT = T.RepeatWrapping; normalMap.repeat.set(1.4, 1.4);
 
-  const pgeo = new T.PlaneGeometry(0.30, 0.22, 6, 5);
+  const pgeo = new T.PlaneGeometry(0.255, 0.187, 6, 5);
   {
     const p = pgeo.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -300,19 +300,51 @@ async function buildRig(host, opts) {
     mound.visible = false;
     const list = items.slice(-60);
     const n = list.length;
-    const H = (PILE_TOP - innerBottom) * Math.min(0.92, 0.16 + n / 55);
+    if (!n) return;
+    /* كومة مخروطية: طبقات من القعر لفوق، كل طبقة نصف قطرها أصغر، وسقف الارتفاع ~نص الجرة */
+    const floorY = innerBottom + 0.035;
+    const Hmax = (mouthY - innerBottom) * 0.5;
+    const H = Math.min(Hmax, 0.07 + n * 0.021);
+    const Rbase = 0.24 + 0.36 * Math.min(1, n / 45);
+    const L = Math.max(2, Math.min(10, Math.round(H / 0.10) || 2));
+    const us = [], ws = [];
+    let W = 0;
+    for (let l = 0; l < L; l++) {
+      const u = (l + 0.5) / L;
+      const r = Rbase * (1 - 0.55 * u);
+      us.push(u); ws.push(r * r); W += r * r;
+    }
+    const counts = ws.map((w) => Math.max(1, Math.round(n * w / W)));
+    let sum = counts.reduce((a, b) => a + b, 0);
+    let gi = 0;
+    while (sum !== n && gi++ < 600) {
+      const i = gi % L;
+      if (sum > n && counts[i] > 1) { counts[i]--; sum--; }
+      else if (sum < n) { counts[i]++; sum++; }
+    }
     let s = 20261224;
     const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    list.forEach((it, i) => {
-      const m = new T.Mesh(pgeo, mats[i % mats.length]);
-      const rr = 0.06 + Math.pow(rnd(), 0.55) * 0.62, a = rnd() * Math.PI * 2;
-      const y = innerBottom + 0.03 + (n > 1 ? (i / (n - 1)) : 0.5) * H + (rnd() - 0.5) * 0.06;
-      m.position.set(Math.cos(a) * rr, y, Math.sin(a) * rr * 0.92);
-      m.rotation.set((rnd() - 0.5) * 1.0, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.8);
-      m.scale.setScalar(0.78 + rnd() * 0.3);
-      m.userData.idx = items.length - n + i;
-      papers.add(m);
-    });
+    const GA = Math.PI * (3 - Math.sqrt(5));
+    let placed = 0;
+    for (let l = 0; l < L; l++) {
+      const u = us[l];
+      const R = Rbase * (1 - 0.55 * u);
+      const y0 = floorY + u * H;
+      const c = counts[l];
+      const rot0 = rnd() * Math.PI * 2;
+      for (let k = 0; k < c && placed < n; k++) {
+        const idx = items.length - n + placed;
+        placed++;
+        const m = new T.Mesh(pgeo, mats[(idx + l) % mats.length]);
+        const a = rot0 + k * GA + (rnd() - 0.5) * 0.32;
+        const rr = R * Math.sqrt(0.05 + rnd() * 0.95);
+        m.position.set(Math.cos(a) * rr, y0 + (rnd() - 0.5) * 0.032, Math.sin(a) * rr * 0.94);
+        m.rotation.set((rnd() - 0.5) * 0.5, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.42);
+        m.scale.setScalar(0.9 + rnd() * 0.18);
+        m.userData.idx = idx;
+        papers.add(m);
+      }
+    }
   }
 
   function size() {
@@ -339,7 +371,7 @@ async function buildRig(host, opts) {
   }
 
   /* أعلى سطح تحت نقطة معيّنة: قعر الجرة أو وجه ورقة سابقة */
-  const PAPER_R2 = 0.028;   /* ~0.167 نصف قطر تغطية الورقة */
+  const PAPER_R2 = 0.022;   /* ~0.15 نصف قطر تغطية الورقة */
   function surfaceAt(x, z) {
     let top = innerBottom + 0.03;
     const kids = papers.children;
