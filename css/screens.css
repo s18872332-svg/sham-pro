@@ -1276,7 +1276,7 @@ button.back {
 .q-ring { flex: 0 0 auto; width: 74px; height: 74px; border-radius: 50%;
   background: conic-gradient(var(--gold) calc(var(--p) * 1%), rgba(245,242,233,.12) 0);
   display: grid; place-items: center; }
-.q-ring span { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+.q-ring span { direction: ltr; unicode-bidi: bidi-override; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
   background: #123a31; font-family: 'IBM Plex Sans Arabic', 'Plex', sans-serif; font-size: 13px; color: var(--gold); }
 .q-resume-txt { flex: 1; min-width: 0; }
 .q-resume-txt small { display: block; font-size: 10.5px; color: var(--muted); }
@@ -1310,3 +1310,13 @@ button.back {
   background: rgba(217,193,139,.08); border: 1px solid var(--line-soft); border-radius: 10px; padding: 6px 4px; }
 
 body.has-qplayer #toast { bottom: calc(var(--tabbar-h) + 78px); }
+
+/* وميض هادئ على الآية اللي رجعلها «أكمل القراءة» */
+@keyframes ayFlash {
+  0%   { box-shadow: 0 0 0 0 rgba(217,193,139,.0); background: rgba(217,193,139,.0); }
+  18%  { box-shadow: 0 0 0 5px rgba(217,193,139,.22); background: rgba(217,193,139,.14); }
+  100% { box-shadow: 0 0 0 0 rgba(217,193,139,.0); background: rgba(217,193,139,.0); }
+}
+.ay.flash { border-radius: 10px; animation: ayFlash 720ms ease-out 2; }
+.ay.flash .amark { box-shadow: 0 0 0 2px rgba(217,193,139,.55); }
+.q-juz { display: block; font-size: 9.5px; color: var(--muted); margin-top: 2px; }

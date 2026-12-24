@@ -4,6 +4,32 @@ import * as Wird from './wird.js';
 
 let DATA = null;
 let LOADING = null;
+let PAGES = null;
+let PAGES_LOADING = null;
+
+/* خرائط الصفحات والأجزاء (مصحف المدينة: ٦٠٤ صفحة، ٣٠ جزء) — من alquran.cloud/meta */
+function ensurePages() {
+  if (PAGES) return Promise.resolve(PAGES);
+  if (!PAGES_LOADING) {
+    PAGES_LOADING = fetch('data/quran-pages.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { PAGES = j; return j; })
+      .catch(() => null);
+  }
+  return PAGES_LOADING;
+}
+
+function idxOf(list, s, a) {
+  let lo = 0; let hi = list.length - 1; let ans = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const ps = list[mid][0]; const pa = list[mid][1];
+    if (ps < s || (ps === s && pa <= a)) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return ans;
+}
+function pageOf(s, a) { return PAGES && PAGES.pages ? idxOf(PAGES.pages, s, a) + 1 : 0; }
+function juzOf(s, a) { return PAGES && PAGES.juzs ? idxOf(PAGES.juzs, s, a) + 1 : 0; }
 
 export function ensure() {
   if (DATA) return Promise.resolve(DATA);
@@ -13,7 +39,7 @@ export function ensure() {
         if (!r.ok) throw new Error('quran ' + r.status);
         return r.json();
       })
-      .then((j) => { DATA = j; return j; })
+      .then((j) => { DATA = j; ensurePages(); return j; })
       .catch((e) => { LOADING = null; throw e; });
   }
   return LOADING;
@@ -159,6 +185,8 @@ export function renderList(root, state, save) {
     const k = khatma();
     const sn = last ? surahName(last.s) : (k ? surahName(k.from) : 'الفاتحة');
     const ay = last ? toAr(last.a) : toAr(1);
+    const pg = last && last.p ? toAr(last.p) : (last ? toAr(pageOf(last.s, last.a)) : '');
+    const jz = last && last.j ? toAr(last.j) : (last ? toAr(juzOf(last.s, last.a)) : '');
     let snippet = '';
     try {
       if (last) {
@@ -172,8 +200,9 @@ export function renderList(root, state, save) {
         <div class="q-ring" style="--p:${pct}"><span>${toAr(pct)}٪</span></div>
         <div class="q-resume-txt">
           <small>${last ? 'آخر ما قرأت' : 'ابدأ من'}</small>
-          <b>${sn} · آية ${ay}</b>
+          <b>${sn} · آية ${ay}${pg && pg !== '٠' ? ` · الصفحة ${pg}` : ''}</b>
           ${snippet ? `<em>${snippet}</em>` : ''}
+          ${jz && jz !== '٠' ? `<small class="q-juz">الجزء ${jz}</small>` : ''}
           ${k ? `<small class="q-khat">ختمتك: ${surahName(k.from)} ← ${surahName(k.to)}</small>` : ''}
         </div>
       </div>
@@ -439,15 +468,8 @@ export function renderReader(root, n, state, save) {
   `;
 
   const qtext = $('#qtext', root);
-
-  /* إذا فتحنا السورة اللي وقفنا فيها، منرجع على نفس الآية */
-  try {
-    const last = state.quran && state.quran.last;
-    if (last && last.s === n && last.a > 1) {
-      const el = qtext.querySelector(`.ay[data-a="${last.a}"]`);
-      if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
-    }
-  } catch (e) { /* ignore */ }
+  const head = $('.page-head', root);
+  ensurePages();
   const setFont = (v) => {
     const f = Math.max(18, Math.min(38, v));
     state.quran.font = f;
@@ -464,26 +486,61 @@ export function renderReader(root, n, state, save) {
     if (saveTimer) return;
     saveTimer = setTimeout(() => { saveTimer = null; save(); }, 2000);
   };
+  /* الموضع بينحفظ أسرع من باقي الحاجات — ما بدنا نضيّع وين وقف لو سكّر التطبيق بسرعة */
+  let posTimer = null;
+  const touchPos = () => {
+    clearTimeout(posTimer);
+    posTimer = setTimeout(() => { posTimer = null; save(); }, 350);
+  };
+
+  let alive = true;
+  const onThisScreen = () => location.hash === '#/quran/' + n;
+
+  /* حدّ القراءة: تحت الهيدر الثابت */
+  const topBound = () => {
+    try {
+      if (!head) return 6;
+      const cs = getComputedStyle(head);
+      if (cs.position === 'fixed' || cs.position === 'sticky') {
+        const r = head.getBoundingClientRect();
+        return Math.max(0, Math.min(r.bottom, window.innerHeight * 0.4)) + 8;
+      }
+      return 6;                        /* الهيدر بيطلع مع السكرول — الحدّ هو أعلى الشاشة */
+    } catch (e) { return 6; }
+  };
+
+  /* الآية اللي على حدّ القراءة العلوي (اللي فوق الشاشة فعلاً) */
+  const topAyah = () => {
+    const els = $$('.ay', qtext);
+    const b = topBound();
+    let cand = null;
+    for (const el of els) {
+      const r = el.getBoundingClientRect();
+      if (r.top <= b) cand = +el.dataset.a;
+      else { if (cand == null) cand = +el.dataset.a; break; }
+    }
+    return cand;
+  };
 
   const collect = () => {
+    if (!alive || !onThisScreen()) return;
+    const a = topAyah();
+    if (a != null) {
+      markRead(n, a);                /* تقدّم الختمة بينحفظ محلي (للأمام بس) */
+      const prev = state.quran.last;
+      const pg = pageOf(n, a);
+      const jz = juzOf(n, a);
+      if (!prev || prev.s !== n || prev.a !== a || prev.p !== pg || prev.j !== jz) {
+        state.quran.last = { s: n, a, p: pg, j: jz, t: Date.now() };
+        touchPos();
+      }
+    }
     const els = $$('.ay', qtext);
     const vh = window.innerHeight;
     const seen = [];
-    let first = null;
     for (const el of els) {
       const r = el.getBoundingClientRect();
-      if (r.bottom > 96 && r.top < vh - 70) {
-        seen.push(+el.dataset.a);
-        if (first == null) first = +el.dataset.a;
-      }
-    }
-    if (first != null) {
-      markRead(n, first);            /* تقدّم الختمة بينحفظ محلي */
-      const prev = state.quran.last;
-      if (!prev || prev.s !== n || prev.a !== first) {
-        state.quran.last = { s: n, a: first, t: Date.now() };
-        touch();
-      }
+      if (r.bottom > 96 && r.top < vh - 70) seen.push(+el.dataset.a);
     }
     if (seen.length) {
       const added = Wird.addSeen(state, n, seen);
@@ -494,13 +551,14 @@ export function renderReader(root, n, state, save) {
     }
   };
 
-  let scrollPending = false;
+  let scrollPending = null;
   const onScroll = () => {
-    if (scrollPending) return;
-    scrollPending = true;
-    setTimeout(() => { scrollPending = false; collect(); }, 450);
+    if (!alive) return;
+    clearTimeout(scrollPending);
+    scrollPending = setTimeout(() => { scrollPending = null; collect(); }, 180);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('scrollend', onScroll, { passive: true });
 
   let lastT = Date.now();
   const clock = setInterval(() => {
@@ -515,21 +573,47 @@ export function renderReader(root, n, state, save) {
   }, 5000);
 
   window.__screenCleanup = () => {
+    alive = false;                    /* ما منحفظ ولا موضع بعد ما نطلع من الشاشة */
     window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('scrollend', onScroll);
+    clearTimeout(scrollPending);
     clearInterval(clock);
     clearTimeout(saveTimer);
+    clearTimeout(posTimer);
     save();
   };
 
-  if (!state.quran.last || state.quran.last.s !== n) {
-    state.quran.last = { s: n, a: 1, t: Date.now() };
-    save();
-  }
+  const resumeTo = (a) => {
+    const el = $(`.ay[data-a="${a}"]`, qtext);
+    if (!el) return 0;
+    const y = Math.max(0, el.getBoundingClientRect().top + window.scrollY - topBound());
+    window.scrollTo(0, y);
+    return y;
+  };
 
+  const flashAyah = (a) => {
+    const el = $(`.ay[data-a="${a}"]`, qtext);
+    if (!el) return;
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 1800);
+  };
+
+  const prevLast = state.quran.last;
   window.scrollTo(0, 0);
-  if (state.quran.last.s === n && state.quran.last.a > 1) {
-    const el = $(`.ay[data-a="${state.quran.last.a}"]`, qtext);
-    if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 80);
+  if (prevLast && prevLast.s === n && prevLast.a > 1) {
+    /* نرجّعه بحيث نفس الآية تكون بأعلى الشاشة، وبعدها وميض هادئ على رقمها */
+    setTimeout(() => { resumeTo(prevLast.a); flashAyah(prevLast.a); }, 90);
+    setTimeout(() => {                      /* تصحيح بعد ما تستقر الخطوط */
+      const el = $(`.ay[data-a="${prevLast.a}"]`, qtext);
+      if (!el) return;
+      const drift = el.getBoundingClientRect().top - topBound();
+      if (Math.abs(drift) > 10) resumeTo(prevLast.a);
+    }, 650);
+  } else if (!prevLast || prevLast.s !== n) {
+    state.quran.last = { s: n, a: 1, p: pageOf(n, 1), j: juzOf(n, 1), t: Date.now() };
+    save();
   }
 
   qtext.addEventListener('click', (e) => {
