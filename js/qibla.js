@@ -138,6 +138,7 @@ export function render(root, state) {
 
       <div class="dial no-compass" id="dial">${dialSvg(bearing)}</div>
 
+
       <div class="q-head">
         <div class="q-num" id="qHeading">${toAr(Math.round(bearing))}°</div>
         <div class="q-cap" id="qCap">زاوية القبلة</div>
@@ -152,7 +153,6 @@ export function render(root, state) {
       </div>
 
       <div class="qibla-meta" id="compassState">جارٍ تشغيل البوصلة…</div>
-      <div class="calib-note" id="calNote">حرّك الهاتف على شكل رقم ٨ لمعايرة البوصلة</div>
       <button class="btn" id="compassBtn" style="margin-top:14px;display:none">${icon('compass', 18)} تفعيل البوصلة</button>
       ${fromGps ? '' : `<div class="qibla-meta" style="margin-top:8px">
         الموقع من إعداداتك (${city})، لا من مستشعر الهاتف — لتحديد موقعك الحقيقي اسمح بالوصول إلى الموقع أو اختر مدينتك من «المزيد».
@@ -179,7 +179,6 @@ export function render(root, state) {
   const guideText = $('#guideText', root);
   const headEl = $('#qHeading', root);
   const capEl = $('#qCap', root);
-  const calEl = $('#calNote', root);
 
   const wrap180 = (d) => ((d + 540) % 360) - 180;
   const wrap360 = (d) => ((d % 360) + 360) % 360;
@@ -195,19 +194,63 @@ export function render(root, state) {
   };
 
   const S = {
-    src: 'none',        // ios | aos | do | none
-    raw: null,          // آخر زاوية خام (شمال حقيقي)
-    disp: null,         // الزاوية المعروضة (منعّمة زمنياً)
+    src: 'none',        // bridge | do | ios | none
+    raw: null,          // قراءة الحساس كما هي (بلا انحراف وبلا تصفير)
+    true0: null,        // بعد الانحراف المغناطيسي وقبل التصفير
+    disp: null,         // المعروض = true0 + التصفير، منعّم زمنياً
     needle: null,       // زاوية الإبرة متراكمة (unwrap — بلا لفّة عكسية)
     lastAt: 0,
+    lastBridgeT: 0,
     deltas: [],
-    acc: null,          // دقة الحسّاس بالدرجات (iOS)
+    accClass: null,     // 0..3 من الجسر النيتف
+    accDeg: null,       // درجات (iOS) أو تقدير من الاهتزاز
+    unreliable: false,  // acc=0 من النظام: ما منعرض زاوية غلط
     aligned: false,
     lastSide: null,
   };
 
+  const ACC_WORD = { high: 'دقة عالية', mid: 'دقة متوسطة', low: 'دقة ضعيفة' };
+
+  const accLevel = () => {
+    if (S.accClass != null) {
+      if (S.accClass >= 3) return 'high';
+      if (S.accClass === 2) return 'mid';
+      return 'low';
+    }
+    let a = S.accDeg;
+    if (a == null && S.deltas.length >= 8) {
+      const mean = S.deltas.reduce((x, y) => x + y, 0) / S.deltas.length;
+      a = Math.max(3, mean * 2.5);
+    }
+    if (a == null) return null;
+    if (a <= 10) return 'high';
+    if (a <= 20) return 'mid';
+    return 'low';
+  };
+
+  const accWord = () => {
+    const l = accLevel();
+    return l ? ` · ${ACC_WORD[l]}` : '';
+  };
+
   const paint = () => {
     if (S.disp == null) return;
+    if (S.unreliable) {
+      /* النظام بيقول القراءة غير موثوقة (acc=0): ما منعرض رقم ولا إبرة */
+      if (S.aligned) {
+        S.aligned = false;
+        dialEl.classList.remove('aligned');
+        stateEl.classList.remove('aligned');
+        guideEl.classList.remove('aligned');
+      }
+      dialEl.classList.add('no-compass');
+      guideEl.classList.add('no-compass');
+      guideText.textContent = '';
+      headEl.textContent = '';
+      capEl.textContent = 'جارٍ تحديد الاتجاه';
+      stateEl.textContent = 'جارٍ تحديد الاتجاه';
+      return;
+    }
     dialEl.classList.remove('no-compass');
     guideEl.classList.remove('no-compass');
     const target = wrap360(bearing - S.disp);
@@ -231,24 +274,6 @@ export function render(root, state) {
       setGuide(off > 0 ? 'right' : 'left');
       stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(S.disp))}°${accWord()}`;
     }
-  };
-
-  const accWord = () => {
-    const a = accValue();
-    if (a == null) return '';
-    if (a <= 12) return ' · دقة عالية';
-    if (a <= 25) return ' · دقة متوسطة';
-    return ' · دقة ضعيفة';
-  };
-
-  /* دقة الحسّاس: قراءة iOS إن وُجدت، وإلا تقدير من اهتزاز القراءات */
-  const accValue = () => {
-    if (S.acc != null && S.acc >= 0) return S.acc;
-    if (S.deltas.length >= 8) {
-      const mean = S.deltas.reduce((x, y) => x + y, 0) / S.deltas.length;
-      return Math.max(3, mean * 2.5);
-    }
-    return null;
   };
 
   const setGuide = (side) => {
@@ -280,62 +305,101 @@ export function render(root, state) {
     guideEl.classList.add('no-compass');
     stateEl.textContent = why || 'بوصلة الجهاز غير متاحة على هذا الجهاز';
     guideText.textContent = 'بوصلة غير متاحة';
-    if (calEl) calEl.classList.remove('on');
   };
 
   let settleTimer = null;
   const scheduleSettle = () => {
     clearTimeout(settleTimer);
     settleTimer = setTimeout(() => {
-      if (S.raw == null) return;
-      S.disp = S.raw;          /* وقف المستشعر؟ نثبّت على آخر قراءة حقيقية، مش نص طريق */
+      if (S.disp == null) return;
+      S.disp = S.true0 == null ? S.disp : S.true0;
       paint();
     }, 400);
   };
 
-  /* h: زاوية أعلى الجهاز. trueNorth=true يعني جاية أصلاً من الشمال الحقيقي (iOS) */
-  const feed = (h, at, trueNorth) => {
+  /* h: زاوية أعلى الجهاز. northIsTrue=true يعني جاية أصلاً من الشمال الحقيقي (iOS أو الجسر) */
+  const feed = (h, at, northIsTrue, accClass, accDeg) => {
     if (!Number.isFinite(h)) return;
-    h = wrap360(h + screenAngle());
-    if (!trueNorth) h = wrap360(h + decl);
-    S.src = S.src === 'aos' ? 'aos' : (trueNorth ? 'ios' : 'do');
+    h = wrap360(h);
+    if (accClass != null) S.accClass = accClass;
+    if (accDeg != null) S.accDeg = accDeg;
+    if (accClass != null) S.unreliable = accClass <= 0;
+    else if (accDeg != null && accDeg < 0) S.unreliable = true;
+
+    const true0 = wrap360(h + (northIsTrue ? 0 : decl));
+    const hh = true0;
 
     const dt = S.lastAt ? at - S.lastAt : 0;
-    const delta = S.raw == null ? 0 : wrap180(h - S.raw);
+    const delta = S.disp == null ? 0 : wrap180(hh - S.disp);
     if (dt > 0 && dt < 500) {
       S.deltas.push(Math.abs(delta));
       if (S.deltas.length > 14) S.deltas.shift();
     }
     const rate = dt > 0 ? (Math.abs(delta) / dt) * 1000 : 0;
 
-    if (calEl) {
-      const a = accValue();
-      if (a != null && a > 18) calEl.classList.add('on');
-      else if (a != null && a < 10) calEl.classList.remove('on');
-    }
-
     S.raw = h;
+    S.true0 = true0;
     S.lastAt = at;
 
     if (S.disp == null || dt <= 0 || rate > 600) {
       /* أول قراءة، أو قفزة غير معقولة (تشويش/إعادة التقاط) → نعيد التأسيس عليها فوراً */
-      S.disp = h;
+      S.disp = hh;
     } else {
       /* تنعيم زمني: τ قصير وقت اللف، طويل وقت الثبات — مستقل عن معدل الأحداث */
       const tau = rate > 40 ? 70 : 220;
       const k = 1 - Math.exp(-dt / tau);
-      S.disp = wrap360(S.disp + k * wrap180(h - S.disp));
+      S.disp = wrap360(S.disp + k * wrap180(hh - S.disp));
     }
     paint();
     scheduleSettle();
   };
 
+  /* ---------- المصدر ١: الجسر النيتف ---------- */
+  const bridge = (() => {
+    const n = window.ShamNative;
+    if (!n) return null;
+    const v = Number(n.compassVersion);
+    if (!Number.isFinite(v) || v < 1) return null;
+    if (n.compassSupported === false) return null;
+    return n;
+  })();
+
+  const onBridge = (payload) => {
+    let m = payload;
+    if (typeof m === 'string') {
+      try { m = JSON.parse(m); } catch (e) { return; }
+    }
+    if (!m || typeof m !== 'object') return;
+    const h = Number(m.h);
+    const t = Number(m.t);
+    if (!Number.isFinite(h) || h < 0 || h > 360.0001) return;
+    const at = Number.isFinite(t) ? t : Date.now();
+    if (S.lastBridgeT && at <= S.lastBridgeT) return;
+    S.lastBridgeT = at;
+    S.src = 'bridge';
+    const acc = Number(m.acc);
+    feed(h, at, m.north === 'true', Number.isFinite(acc) ? acc : null, null);
+  };
+
+  let bridgeWatch = null;
+  const startBridge = () => {
+    window.ShamCompass = onBridge;
+    try { if (typeof bridge.compassStart === 'function') bridge.compassStart(); } catch (e) { /* ignore */ }
+    bridgeWatch = setTimeout(() => {
+      if (S.src === 'bridge') return;
+      try { if (typeof bridge.compassStop === 'function') bridge.compassStop(); } catch (e) { /* ignore */ }
+      startWeb();
+    }, 1500);
+  };
+
+  /* ---------- المصدر ٢ و٣: مستشعرات الويب ---------- */
   let relSeen = 0;
   const onOrient = (e) => {
-    if (S.src === 'aos') return;                 /* مصدر واحد فقط */
+    if (S.src === 'bridge' || S.src === 'ios') return;
     if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) {
-      S.acc = typeof e.webkitCompassAccuracy === 'number' ? e.webkitCompassAccuracy : null;
-      feed(e.webkitCompassHeading, performance.now(), true);   /* أصلاً شمال حقيقي */
+      S.src = 'ios';
+      feed(wrap360(e.webkitCompassHeading + screenAngle()), performance.now(), true, null,
+        typeof e.webkitCompassAccuracy === 'number' ? e.webkitCompassAccuracy : null);
       return;
     }
     const abs = e.absolute || e.type === 'deviceorientationabsolute';
@@ -345,37 +409,43 @@ export function render(root, state) {
       if (S.disp == null && relSeen >= 2) noCompass('بوصلة الجهاز غير متاحة — الاتجاه النسبي ما بيكفي');
       return;
     }
-    feed(360 - e.alpha, performance.now(), false);
+    S.src = 'do';
+    feed(wrap360(360 - e.alpha + screenAngle()), performance.now(), false, null, null);
   };
 
-  /* مصدر واحد: AOS إذا اشتغل، وإلا deviceorientation. ما منخلط الاتنين */
+  /* آخر خيار: AbsoluteOrientationSensor — ما منستعمله إلا إذا ما في جسر ولا deviceorientationabsolute */
   let aosSensor = null;
-  const startDO = () => {
-    window.addEventListener('deviceorientationabsolute', onOrient, true);
-    window.addEventListener('deviceorientation', onOrient, true);
-    setTimeout(() => {
-      if (S.disp == null && !dialEl.classList.contains('no-compass')) {
-        noCompass('لا يصل مستشعر بوصلة من هذا الجهاز');
-      }
-    }, 3500);
-  };
-  const startAOS = () => {
-    if (typeof window.AbsoluteOrientationSensor === 'undefined') { startDO(); return; }
+  const tryAOS = () => {
+    if (typeof window.AbsoluteOrientationSensor === 'undefined') return false;
     try {
       const sensor = new window.AbsoluteOrientationSensor({ frequency: 30 });
       let got = false;
       sensor.onreading = () => {
         const q = sensor.quaternion;
         const yaw = Math.atan2(2 * (q[0] * q[1] + q[3] * q[2]), 1 - 2 * (q[1] * q[1] + q[2] * q[2]));
-        S.src = 'aos';
         got = true;
-        feed(360 - (yaw * 180) / Math.PI, performance.now(), false);
+        S.src = 'aos';
+        feed(wrap360(360 - (yaw * 180) / Math.PI + screenAngle()), performance.now(), false, null, null);
       };
-      sensor.onerror = () => { if (!got) { try { sensor.stop(); } catch (e) { /* ignore */ } startDO(); } };
+      sensor.onerror = () => { try { sensor.stop(); } catch (e) { /* ignore */ } };
       sensor.start();
       aosSensor = sensor;
-      setTimeout(() => { if (!got) { try { sensor.stop(); } catch (e) { /* ignore */ } aosSensor = null; startDO(); } }, 1200);
-    } catch (e) { startDO(); }
+      return got;
+    } catch (e) { return false; }
+  };
+
+  const startWeb = () => {
+    window.addEventListener('deviceorientationabsolute', onOrient, true);
+    window.addEventListener('deviceorientation', onOrient, true);
+    setTimeout(() => {
+      if (S.disp != null) return;
+      tryAOS();
+      setTimeout(() => {
+        if (S.disp == null && !dialEl.classList.contains('no-compass')) {
+          noCompass('لا يصل مستشعر بوصلة من هذا الجهاز');
+        }
+      }, 1600);
+    }, 2000);
   };
 
   const onOrientChange = () => { if (S.disp != null) paint(); };
@@ -386,26 +456,28 @@ export function render(root, state) {
     }
   } catch (e) { /* ignore */ }
 
+  /* ---------- التشغيل ---------- */
   const btn = $('#compassBtn', root);
 
   const start = async () => {
+    if (bridge) { startBridge(); return; }
     try {
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         const res = await DeviceOrientationEvent.requestPermission();
         if (res !== 'granted') {
           noCompass('اسمح بالوصول إلى البوصلة لتشتغل');
-          btn.style.display = '';
+          if (btn) btn.style.display = '';
           return;
         }
       }
-      startAOS();
+      startWeb();
     } catch (err) {
       noCompass('تعذّر تشغيل البوصلة');
-      btn.style.display = '';
+      if (btn) btn.style.display = '';
     }
   };
 
-  btn.addEventListener('click', () => { btn.style.display = 'none'; start(); });
+  if (btn) btn.addEventListener('click', () => { btn.style.display = 'none'; start(); });
 
   start();
 
@@ -419,6 +491,9 @@ export function render(root, state) {
       }
     } catch (e) { /* ignore */ }
     clearTimeout(settleTimer);
+    clearTimeout(bridgeWatch);
+    if (bridge) { try { if (typeof bridge.compassStop === 'function') bridge.compassStop(); } catch (e) { /* ignore */ } }
     if (aosSensor) { try { aosSensor.stop(); } catch (e) { /* ignore */ } }
+    try { delete window.ShamCompass; } catch (e) { window.ShamCompass = undefined; }
   };
 }
