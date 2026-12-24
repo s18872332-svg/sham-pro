@@ -6,8 +6,8 @@ const rad = Math.PI / 180;
 const wrap180 = (d) => ((d + 540) % 360) - 180;
 const wrap360 = (d) => ((d % 360) + 360) % 360;
 
-/* مجال الرؤية الأفقي التقديري لكاميرا خلفية (درجات) */
-const HFOV = 66;
+/* مجال الرؤية الأفقي: من الكاميرا إذا أعلنته، وإلا ٦٥° */
+let HFOV = 65;
 
 export function openSunCamera({ lat, lng, bearing, city }) {
   if (document.querySelector('#sunCam')) return;
@@ -174,46 +174,69 @@ export function openSunCamera({ lat, lng, bearing, city }) {
 
     if (cameraAz == null) return;
     const off = wrap180(bearing - cameraAz);
-    const x = W / 2 + (off / HFOV) * W;
-    const y = H * 0.62;
-    const dpr0 = window.devicePixelRatio || 1;
-    const clampX = Math.max(74 * dpr0, Math.min(W - 74 * dpr0, x));
     const dpr = window.devicePixelRatio || 1;
+    const half = HFOV / 2;
+    const inside = Math.abs(off) <= half;
 
-    ctx.strokeStyle = '#F0DCAE';
-    ctx.fillStyle = '#F0DCAE';
-    ctx.lineWidth = 6 * dpr;
-    ctx.beginPath();
-    ctx.moveTo(W / 2, y);
-    ctx.lineTo(clampX, y);
-    ctx.stroke();
-    /* رأس السهم */
-    const dir = clampX >= W / 2 ? 1 : -1;
-    ctx.beginPath();
-    ctx.moveTo(clampX + dir * 16 * dpr, y);
-    ctx.lineTo(clampX, y - 12 * dpr);
-    ctx.lineTo(clampX, y + 12 * dpr);
-    ctx.closePath();
-    ctx.fill();
+    if (inside) {
+      /* جوّا الإطار: سهم بمكانه الصح */
+      const x = W / 2 + (off / half) * (W / 2);
+      const y = H * 0.62;
+      ctx.strokeStyle = '#F0DCAE';
+      ctx.fillStyle = '#F0DCAE';
+      ctx.lineWidth = 6 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(W / 2, y);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      const dir = x >= W / 2 ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo(x + dir * 16 * dpr, y);
+      ctx.lineTo(x, y - 12 * dpr);
+      ctx.lineTo(x, y + 12 * dpr);
+      ctx.closePath();
+      ctx.fill();
+      label(Math.max(70 * dpr, Math.min(W - 70 * dpr, x)), y - 30 * dpr, 'القبلة', dpr);
+    } else {
+      /* برّا الإطار: مؤشر كبير ثابت على الحرف + الزاوية */
+      const dir = off < 0 ? -1 : 1;               /* -1 = يسار الشاشة */
+      const x = dir < 0 ? 62 * dpr : W - 62 * dpr;
+      const y = H * 0.55;
+      ctx.fillStyle = '#F0DCAE';
+      ctx.beginPath();
+      ctx.moveTo(x + dir * 26 * dpr, y);
+      ctx.lineTo(x - dir * 6 * dpr, y - 26 * dpr);
+      ctx.lineTo(x - dir * 6 * dpr, y + 26 * dpr);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(240,220,174,.55)';
+      ctx.lineWidth = 3 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(x - dir * 34 * dpr, y);
+      ctx.lineTo(x - dir * 74 * dpr, y);
+      ctx.stroke();
+      label(x, y - 52 * dpr, 'القبلة ' + toAr(Math.abs(off).toFixed(0)) + '°', dpr);
+    }
+  };
 
+  function label(cx, cy, text, dpr) {
     ctx.font = `700 ${15 * dpr}px Cairo, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const tw = ctx.measureText('القبلة').width + 20 * dpr;
-    ctx.fillStyle = 'rgba(10,33,28,.72)';
-    ctx.beginPath();
-    const lx = clampX;
-    const ly = y - 30 * dpr;
+    const tw = ctx.measureText(text).width + 22 * dpr;
+    ctx.fillStyle = 'rgba(10,33,28,.78)';
     const r = 10 * dpr;
-    ctx.moveTo(lx - tw / 2 + r, ly - 13 * dpr);
-    ctx.arcTo(lx + tw / 2, ly - 13 * dpr, lx + tw / 2, ly + 13 * dpr, r);
-    ctx.arcTo(lx + tw / 2, ly + 13 * dpr, lx - tw / 2, ly + 13 * dpr, r);
-    ctx.arcTo(lx - tw / 2, ly + 13 * dpr, lx - tw / 2, ly - 13 * dpr, r);
-    ctx.arcTo(lx - tw / 2, ly - 13 * dpr, lx + tw / 2, ly - 13 * dpr, r);
+    const hh = 14 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(cx - tw / 2 + r, cy - hh);
+    ctx.arcTo(cx + tw / 2, cy - hh, cx + tw / 2, cy + hh, r);
+    ctx.arcTo(cx + tw / 2, cy + hh, cx - tw / 2, cy + hh, r);
+    ctx.arcTo(cx - tw / 2, cy + hh, cx - tw / 2, cy - hh, r);
+    ctx.arcTo(cx - tw / 2, cy - hh, cx + tw / 2, cy - hh, r);
     ctx.fill();
     ctx.fillStyle = '#F0DCAE';
-    ctx.fillText('القبلة', lx, ly);
-  };
+    ctx.fillText(text, cx, cy);
+  }
 
   const tick = () => {
     if (!wanted) return;
@@ -258,6 +281,14 @@ export function openSunCamera({ lat, lng, bearing, city }) {
     .then((s) => {
       if (!wanted) { s.getTracks().forEach((t) => t.stop()); return; }
       stream = s;
+      try {
+        const tr = s.getVideoTracks()[0];
+        const cap = tr && typeof tr.getCapabilities === 'function' ? tr.getCapabilities() : null;
+        const st = tr && typeof tr.getSettings === 'function' ? tr.getSettings() : null;
+        const fov = (cap && (cap.fieldOfView || cap.horizontalFieldOfView))
+          || (st && (st.fieldOfView || st.horizontalFieldOfView));
+        if (Number.isFinite(fov) && fov > 20 && fov < 130) HFOV = fov;
+      } catch (e) { /* ignore */ }
       video.srcObject = s;
       video.play().catch(() => { /* ignore */ });
       tick();
