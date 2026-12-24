@@ -703,7 +703,7 @@ svg { display: block; }
 .q-row:last-child { border-bottom: 0; }
 .q-row b { color: var(--ivory); font-weight: 600; font-size: 13px; }
 .dial { position: relative; width: min(78vw, 320px); aspect-ratio: 1; margin: 10px auto 18px; color: var(--dial-ink); }
-.dial #needle { transition: transform .12s linear; }
+.dial #needle { transition: none; }   /* الزاوية متراكمة (unwrap) — بلا لفّة عكسية عند ٠/٣٦٠ */
 .dial { transition: filter .25s ease; }
 .dial .d-halo { opacity: 0; transition: opacity .3s ease; }
 .dial .d-ring, .dial .d-jewel, .dial .d-lit { transition: stroke .2s ease, fill .2s ease; }

@@ -136,7 +136,7 @@ export function render(root, state) {
         <div class="guide-text" id="guideText">لف يمين</div>
       </div>
 
-      <div class="dial" id="dial">${dialSvg(bearing)}</div>
+      <div class="dial no-compass" id="dial">${dialSvg(bearing)}</div>
 
       <div class="q-head">
         <div class="q-num" id="qHeading">${toAr(Math.round(bearing))}°</div>
@@ -184,45 +184,76 @@ export function render(root, state) {
   const wrap180 = (d) => ((d + 540) % 360) - 180;
   const wrap360 = (d) => ((d % 360) + 360) % 360;
 
-  let magHeading = null;     // smoothed heading relative to magnetic north
-  let trueHeading = null;    // magnetic + declination
-  let lastRaw = null;
-  let lastAt = 0;
-  let deltas = [];
-  let aligned = false;
-  let lastSide = null;
-  let eventHeadingAt = 0;
-  let aosOk = false;
-  let aosHeading = null;
+  /* اتجاه أعلى الشاشة (portrait/landscape) — أندرويد بيبعت alpha نسبةً لاتجاه الجهاز الطبيعي */
+  const screenAngle = () => {
+    try {
+      const o = window.screen && window.screen.orientation;
+      if (o && typeof o.angle === 'number') return o.angle;
+      if (typeof window.orientation === 'number') return wrap360(window.orientation);
+    } catch (e) { /* ignore */ }
+    return 0;
+  };
+
+  const S = {
+    src: 'none',        // ios | aos | do | none
+    raw: null,          // آخر زاوية خام (شمال حقيقي)
+    disp: null,         // الزاوية المعروضة (منعّمة زمنياً)
+    needle: null,       // زاوية الإبرة متراكمة (unwrap — بلا لفّة عكسية)
+    lastAt: 0,
+    deltas: [],
+    acc: null,          // دقة الحسّاس بالدرجات (iOS)
+    aligned: false,
+    lastSide: null,
+  };
 
   const paint = () => {
-    if (trueHeading == null) return;
-    const angle = wrap360(bearing - trueHeading);
-    needle.style.transform = `rotate(${angle}deg)`;
-    if (card) card.style.transform = `rotate(${-trueHeading}deg)`;
-    // the words ride the dial but stay upright: place each one on its own
-    // bearing instead of rotating it with the card
+    if (S.disp == null) return;
+    dialEl.classList.remove('no-compass');
+    guideEl.classList.remove('no-compass');
+    const target = wrap360(bearing - S.disp);
+    if (S.needle == null) S.needle = target;
+    else S.needle += wrap180(target - S.needle);
+    needle.style.transform = `rotate(${S.needle}deg)`;
+    if (card) card.style.transform = `rotate(${-S.disp}deg)`;
     cardLabels.forEach((el) => {
-      const a = ((Number(el.dataset.angle) - trueHeading) * Math.PI) / 180;
+      const a = ((Number(el.dataset.angle) - S.disp) * Math.PI) / 180;
       const r = Number(el.dataset.r);
       el.setAttribute('x', (100 + r * Math.sin(a)).toFixed(2));
       el.setAttribute('y', (100 - r * Math.cos(a) + 2.2).toFixed(2));
     });
-    headEl.textContent = `${toAr(Math.round(trueHeading))}°`;
+    headEl.textContent = `${toAr(Math.round(S.disp))}°`;
     capEl.textContent = 'اتجاه الجهاز';
 
-    const off = wrap180(angle);
-    if (!aligned && Math.abs(off) <= 3) { aligned = true; setAligned(true); }
-    else if (aligned && Math.abs(off) > 6) { aligned = false; setAligned(false); }
-    if (!aligned) {
+    const off = wrap180(target);
+    if (!S.aligned && Math.abs(off) <= 3) { S.aligned = true; setAligned(true); }
+    else if (S.aligned && Math.abs(off) > 6) { S.aligned = false; setAligned(false); }
+    if (!S.aligned) {
       setGuide(off > 0 ? 'right' : 'left');
-      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(trueHeading))}°`;
+      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(S.disp))}°${accWord()}`;
     }
   };
 
+  const accWord = () => {
+    const a = accValue();
+    if (a == null) return '';
+    if (a <= 12) return ' · دقة عالية';
+    if (a <= 25) return ' · دقة متوسطة';
+    return ' · دقة ضعيفة';
+  };
+
+  /* دقة الحسّاس: قراءة iOS إن وُجدت، وإلا تقدير من اهتزاز القراءات */
+  const accValue = () => {
+    if (S.acc != null && S.acc >= 0) return S.acc;
+    if (S.deltas.length >= 8) {
+      const mean = S.deltas.reduce((x, y) => x + y, 0) / S.deltas.length;
+      return Math.max(3, mean * 2.5);
+    }
+    return null;
+  };
+
   const setGuide = (side) => {
-    if (aligned || side === lastSide) return;
-    lastSide = side;
+    if (S.aligned || side === S.lastSide) return;
+    S.lastSide = side;
     guideEl.classList.toggle('left', side === 'left');
     guideText.textContent = side === 'left' ? 'لف يسار' : 'لف يمين';
   };
@@ -238,68 +269,122 @@ export function render(root, state) {
       if (navigator.vibrate) navigator.vibrate(55);
     } else {
       guideIco.innerHTML = ARROW;
-      lastSide = null;
-      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(trueHeading))}°`;
+      S.lastSide = null;
+      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(S.disp || 0))}°${accWord()}`;
     }
   };
 
-  // one shared intake: magnetic heading in degrees, plus the sample time
-  const feed = (magnetic, at) => {
-    if (!Number.isFinite(magnetic)) return;
-    if (lastAt) {
-      const dt = at - lastAt;
-      const jump = Math.abs(wrap180(magnetic - lastRaw));
-      // a real turn cannot be this fast; treat it as sensor noise
-      if (dt > 0 && dt < 250 && jump > 45) return;
-      deltas.push(jump);
-      if (deltas.length > 14) deltas.shift();
-      const mean = deltas.reduce((a, b) => a + b, 0) / deltas.length;
-      if (calEl) {
-        if (deltas.length >= 10 && mean > 9) calEl.classList.add('on');
-        else if (mean < 4.5) calEl.classList.remove('on');
-      }
+  /* لا بوصلة: ما منعرض إبرة كاذبة — بنعطي الزاوية الرقمية ووضع يدوي */
+  const noCompass = (why) => {
+    dialEl.classList.add('no-compass');
+    guideEl.classList.add('no-compass');
+    stateEl.textContent = why || 'بوصلة الجهاز غير متاحة على هذا الجهاز';
+    guideText.textContent = 'بوصلة غير متاحة';
+    if (calEl) calEl.classList.remove('on');
+  };
+
+  let settleTimer = null;
+  const scheduleSettle = () => {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      if (S.raw == null) return;
+      S.disp = S.raw;          /* وقف المستشعر؟ نثبّت على آخر قراءة حقيقية، مش نص طريق */
+      paint();
+    }, 400);
+  };
+
+  /* h: زاوية أعلى الجهاز. trueNorth=true يعني جاية أصلاً من الشمال الحقيقي (iOS) */
+  const feed = (h, at, trueNorth) => {
+    if (!Number.isFinite(h)) return;
+    h = wrap360(h + screenAngle());
+    if (!trueNorth) h = wrap360(h + decl);
+    S.src = S.src === 'aos' ? 'aos' : (trueNorth ? 'ios' : 'do');
+
+    const dt = S.lastAt ? at - S.lastAt : 0;
+    const delta = S.raw == null ? 0 : wrap180(h - S.raw);
+    if (dt > 0 && dt < 500) {
+      S.deltas.push(Math.abs(delta));
+      if (S.deltas.length > 14) S.deltas.shift();
     }
-    lastRaw = magnetic;
-    lastAt = at;
-    if (magHeading == null) magHeading = magnetic;
-    else magHeading = wrap360(magHeading + 0.22 * wrap180(magnetic - magHeading));
-    trueHeading = wrap360(magHeading + decl);
+    const rate = dt > 0 ? (Math.abs(delta) / dt) * 1000 : 0;
+
+    if (calEl) {
+      const a = accValue();
+      if (a != null && a > 18) calEl.classList.add('on');
+      else if (a != null && a < 10) calEl.classList.remove('on');
+    }
+
+    S.raw = h;
+    S.lastAt = at;
+
+    if (S.disp == null || dt <= 0 || rate > 600) {
+      /* أول قراءة، أو قفزة غير معقولة (تشويش/إعادة التقاط) → نعيد التأسيس عليها فوراً */
+      S.disp = h;
+    } else {
+      /* تنعيم زمني: τ قصير وقت اللف، طويل وقت الثبات — مستقل عن معدل الأحداث */
+      const tau = rate > 40 ? 70 : 220;
+      const k = 1 - Math.exp(-dt / tau);
+      S.disp = wrap360(S.disp + k * wrap180(h - S.disp));
+    }
     paint();
+    scheduleSettle();
   };
 
+  let relSeen = 0;
   const onOrient = (e) => {
-    let h = null;
-    if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
-    else if (typeof e.alpha === 'number' && (e.absolute || e.type === 'deviceorientationabsolute')) h = 360 - e.alpha;
-    else if (typeof e.alpha === 'number' && e.absolute === undefined && e.type === 'deviceorientationabsolute') h = 360 - e.alpha;
-    if (h == null) return;
-    eventHeadingAt = performance.now();
-    // the AbsoluteOrientationSensor, when it works, is the better source
-    if (aosOk && aosHeading != null) {
-      const diff = Math.abs(wrap180(h - aosHeading));
-      if (diff < 30) return;
+    if (S.src === 'aos') return;                 /* مصدر واحد فقط */
+    if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) {
+      S.acc = typeof e.webkitCompassAccuracy === 'number' ? e.webkitCompassAccuracy : null;
+      feed(e.webkitCompassHeading, performance.now(), true);   /* أصلاً شمال حقيقي */
+      return;
     }
-    feed(h, performance.now());
+    const abs = e.absolute || e.type === 'deviceorientationabsolute';
+    if (!abs || typeof e.alpha !== 'number') {
+      /* alpha نسبي: ما بيكفي لاتجاه مطلق — ما منعطي إبرة كاذبة */
+      relSeen++;
+      if (S.disp == null && relSeen >= 2) noCompass('بوصلة الجهاز غير متاحة — الاتجاه النسبي ما بيكفي');
+      return;
+    }
+    feed(360 - e.alpha, performance.now(), false);
   };
 
+  /* مصدر واحد: AOS إذا اشتغل، وإلا deviceorientation. ما منخلط الاتنين */
+  let aosSensor = null;
+  const startDO = () => {
+    window.addEventListener('deviceorientationabsolute', onOrient, true);
+    window.addEventListener('deviceorientation', onOrient, true);
+    setTimeout(() => {
+      if (S.disp == null && !dialEl.classList.contains('no-compass')) {
+        noCompass('لا يصل مستشعر بوصلة من هذا الجهاز');
+      }
+    }, 3500);
+  };
   const startAOS = () => {
-    if (typeof AbsoluteOrientationSensor === 'undefined') return;
+    if (typeof window.AbsoluteOrientationSensor === 'undefined') { startDO(); return; }
     try {
-      const sensor = new AbsoluteOrientationSensor({ frequency: 30 });
+      const sensor = new window.AbsoluteOrientationSensor({ frequency: 30 });
+      let got = false;
       sensor.onreading = () => {
         const q = sensor.quaternion;
-        const alpha = Math.atan2(2 * (q[0] * q[1] + q[3] * q[2]), 1 - 2 * (q[1] * q[1] + q[2] * q[2]));
-        const h = wrap360(360 - (alpha * 180) / Math.PI);
-        aosOk = true;
-        aosHeading = h;
-        feed(h, performance.now());
+        const yaw = Math.atan2(2 * (q[0] * q[1] + q[3] * q[2]), 1 - 2 * (q[1] * q[1] + q[2] * q[2]));
+        S.src = 'aos';
+        got = true;
+        feed(360 - (yaw * 180) / Math.PI, performance.now(), false);
       };
-      sensor.onerror = () => { aosOk = false; };
+      sensor.onerror = () => { if (!got) { try { sensor.stop(); } catch (e) { /* ignore */ } startDO(); } };
       sensor.start();
-      aosSensors.push(sensor);
-    } catch (e) { /* older engines */ }
+      aosSensor = sensor;
+      setTimeout(() => { if (!got) { try { sensor.stop(); } catch (e) { /* ignore */ } aosSensor = null; startDO(); } }, 1200);
+    } catch (e) { startDO(); }
   };
-  const aosSensors = [];
+
+  const onOrientChange = () => { if (S.disp != null) paint(); };
+  window.addEventListener('orientationchange', onOrientChange);
+  try {
+    if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
+      window.screen.orientation.addEventListener('change', onOrientChange);
+    }
+  } catch (e) { /* ignore */ }
 
   const btn = $('#compassBtn', root);
 
@@ -308,21 +393,14 @@ export function render(root, state) {
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         const res = await DeviceOrientationEvent.requestPermission();
         if (res !== 'granted') {
-          stateEl.textContent = 'اسمح بالوصول إلى البوصلة لتشتغل — أو خُذ الزاوية من الشمال';
+          noCompass('اسمح بالوصول إلى البوصلة لتشتغل');
           btn.style.display = '';
           return;
         }
       }
       startAOS();
-      window.addEventListener('deviceorientationabsolute', onOrient, true);
-      window.addEventListener('deviceorientation', onOrient, true);
-      setTimeout(() => {
-        if (trueHeading == null) {
-          stateEl.textContent = 'لا يصل مستشعر بوصلة من هذا الجهاز — الاتجاه محسوب من الشمال';
-        }
-      }, 3000);
     } catch (err) {
-      stateEl.textContent = 'تعذّر تشغيل البوصلة — الاتجاه محسوب من الشمال';
+      noCompass('تعذّر تشغيل البوصلة');
       btn.style.display = '';
     }
   };
@@ -334,6 +412,13 @@ export function render(root, state) {
   window.__screenCleanup = () => {
     window.removeEventListener('deviceorientationabsolute', onOrient, true);
     window.removeEventListener('deviceorientation', onOrient, true);
-    aosSensors.forEach((sensor) => { try { sensor.stop(); } catch (e) { /* ignore */ } });
+    window.removeEventListener('orientationchange', onOrientChange);
+    try {
+      if (window.screen && window.screen.orientation && window.screen.orientation.removeEventListener) {
+        window.screen.orientation.removeEventListener('change', onOrientChange);
+      }
+    } catch (e) { /* ignore */ }
+    clearTimeout(settleTimer);
+    if (aosSensor) { try { aosSensor.stop(); } catch (e) { /* ignore */ } }
   };
 }

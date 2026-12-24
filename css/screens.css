@@ -1333,3 +1333,9 @@ body.has-qplayer #toast { bottom: calc(var(--tabbar-h) + 78px); }
 .ay.flash { border-radius: 10px; animation: ayFlash 720ms ease-out 2; }
 .ay.flash .amark { box-shadow: 0 0 0 2px rgba(217,193,139,.55); }
 .q-juz { display: block; font-size: 9.5px; color: var(--muted); margin-top: 2px; }
+
+/* بوصلة غير متاحة: بلا إبرة كاذبة */
+.dial.no-compass #needle { opacity: 0; }
+.dial.no-compass #card { opacity: .55; }
+.qibla-guide.no-compass .guide-ico { opacity: .35; }
+.qibla-guide.no-compass .guide-text { color: var(--muted); }
