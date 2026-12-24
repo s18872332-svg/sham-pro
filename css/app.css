@@ -791,6 +791,7 @@ svg { display: block; }
   font-family: 'IBM Plex Sans Arabic', Cairo, sans-serif;
   font-size: 40px; font-weight: 600; line-height: 1.1;
   color: var(--ivory); letter-spacing: .5px;
+  direction: ltr; unicode-bidi: isolate;   /* الرقم و° بترتيب لاتيني واضح — بلا قلب */
 }
 .q-cap { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 
