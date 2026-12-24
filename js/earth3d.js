@@ -459,6 +459,7 @@ function flyTo(lat, lng, dist, dur = 1100) {
   state.auto = false;
 }
 function resetGlobe() {
+  hideMap();
   if (!renderer) { reset2d(); return; }
   flyTo(21.4225, 39.8262, fitDist(), 900);
   state.qiblaOn = false;
@@ -643,6 +644,130 @@ function refreshPrayerMap() {
   cityColors.needsUpdate = true;
 }
 
+
+/* ================= MapLibre: تكبير حقيقي بمبانٍ ثلاثية الأبعاد + الكعبة ================= */
+const KAABA_FOOTPRINT = [[39.8261095,21.4225371],[39.8261922,21.4225861],[39.8262411,21.4225173],[39.8262546,21.4224985],[39.8261735,21.4224468],[39.8261095,21.4225371]];
+let mlMap = null;
+let mlLoading = null;
+let mlActive = false;
+let mlReady = false;
+
+function loadMapLibre() {
+  if (mlLoading) return mlLoading;
+  mlLoading = new Promise((resolve, reject) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'vendor/earth/maplibre-gl.css';
+    document.head.appendChild(css);
+    const s = document.createElement('script');
+    s.src = 'vendor/earth/maplibre-gl.js';
+    s.onload = () => resolve(window.maplibregl);
+    s.onerror = () => reject(new Error('maplibre load failed'));
+    document.head.appendChild(s);
+  });
+  return mlLoading;
+}
+
+async function ensureMap(lat, lng, zoom) {
+  if (mlMap) return mlMap;
+  const ml = await loadMapLibre();
+  if (!ml) throw new Error('no maplibre');
+  mlMap = new ml.Map({
+    container: 'map3d',
+    style: 'https://tiles.openfreemap.org/styles/liberty',
+    center: [lng, lat],
+    zoom: zoom || 15,
+    pitch: 55,
+    bearing: 0,
+    antialias: false,
+    attributionControl: false,
+    fadeDuration: 0,
+    maxTileCacheSize: 400,
+    dragRotate: true,
+  });
+  mlMap.on('load', () => {
+    /* مباني مجسّمة من طبقة building في OpenStreetMap */
+    if (!mlMap.getLayer('sham-3d-buildings')) {
+      mlMap.addLayer({
+        id: 'sham-3d-buildings',
+        type: 'fill-extrusion',
+        source: 'openmaptiles',
+        'source-layer': 'building',
+        minzoom: 14.5,
+        paint: {
+          'fill-extrusion-color': [
+            'interpolate', ['linear'], ['coalesce', ['get', 'render_height'], ['get', 'height'], 8],
+            0, '#7d8f86', 30, '#9aa79d', 90, '#c9c2ad',
+          ],
+          'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 8],
+          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+          'fill-extrusion-opacity': 0.92,
+        },
+      }, firstSymbolLayer());
+    }
+    /* الكعبة: مضلّع حقيقي من OSM — مكعب بالكسوة السوداء والحزام الذهبي */
+    mlMap.addSource('kaaba', {
+      type: 'geojson',
+      data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [KAABA_FOOTPRINT] } },
+    });
+    mlMap.addLayer({
+      id: 'kaaba-body', type: 'fill-extrusion', source: 'kaaba',
+      paint: { 'fill-extrusion-color': '#111111', 'fill-extrusion-height': 13.1, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 1 },
+    });
+    mlMap.addLayer({
+      id: 'kaaba-band', type: 'fill-extrusion', source: 'kaaba',
+      paint: { 'fill-extrusion-color': '#D9C18B', 'fill-extrusion-height': 10.4, 'fill-extrusion-base': 9.0, 'fill-extrusion-opacity': 1 },
+    });
+    mlReady = true;
+  });
+  return mlMap;
+}
+function firstSymbolLayer() {
+  const layers = mlMap.getStyle().layers || [];
+  for (const l of layers) if (l.type === 'symbol' && l.layout && l.layout['text-field']) return l.id;
+  return undefined;
+}
+
+async function showMap(lat, lng, zoom, dur = 0) {
+  try {
+    await ensureMap(lat, lng, zoom);
+  } catch (e) { toast('الخريطة ما حمّلت — تحقّق من الإنترنت'); return; }
+  mlMap.resize();
+  if (dur > 0) {
+    mlMap.flyTo({ center: [lng, lat], zoom, pitch: 58, bearing: 0, duration: dur, essential: true });
+  } else {
+    mlMap.jumpTo({ center: [lng, lat], zoom, pitch: 55, bearing: 0 });
+  }
+  if (!mlActive) {
+    mlActive = true;
+    $('#map3d').classList.add('on');
+    $('#mapFade').classList.add('on');
+    $('#mapNote').classList.add('on');
+    if (renderer) renderer.domElement.style.opacity = '0';
+    state.auto = false;
+  }
+}
+function hideMap() {
+  if (!mlActive) return;
+  mlActive = false;
+  $('#map3d').classList.remove('on');
+  $('#mapFade').classList.remove('on');
+  $('#mapNote').classList.remove('on');
+  if (renderer) renderer.domElement.style.opacity = '1';
+}
+
+/* العتبة: لما الكرة تقرب كتير، مننتقل للخريطة على نفس المركز */
+function globeCenterLatLng() {
+  const p = new THREE.Vector3(0, 0, 1).applyQuaternion(globe.quaternion.clone().invert());
+  return vecToLatLng(p);
+}
+function maybeSwitchToMap() {
+  if (!renderer || mlActive) return;
+  if (camera.position.z > fitDist() * 0.30) return;
+  const c = globeCenterLatLng();
+  showMap(c.lat, c.lng, 15.2, 700);
+}
+
 /* ================= الأحداث ================= */
 function bindPointer() {
   const el = renderer ? renderer.domElement : $('#cv2d');
@@ -679,8 +804,10 @@ function bindPointer() {
   el.addEventListener('pointercancel', () => { dragging = null; });
   el.addEventListener('wheel', (ev) => {
     ev.preventDefault();
+    if (mlActive) return;
     if (!renderer) { zoom2d(ev.deltaY); return; }
     camera.position.z = Math.min(fitDist() * 1.6, Math.max(1.25, camera.position.z + ev.deltaY * 0.0016));
+    maybeSwitchToMap();
   }, { passive: false });
   el.addEventListener('touchstart', (ev) => {
     if (ev.touches.length === 2) {
@@ -798,6 +925,7 @@ function bindControls() {
       } else if (act === 'layers') {
         $('#layersPanel').classList.add('on');
       } else if (act === 'makkah') {
+        showMap(KAABA.lat, KAABA.lng, 17.2, 2600);
         flyTo(KAABA.lat, KAABA.lng, fitDist() * 0.34, 1400);
         state.qiblaOn = true;
         if (arcLine) arcLine.visible = true;
@@ -961,41 +1089,6 @@ function draw2d() {
 }
 
 /* ================= الإقلاع ================= */
-async function boot() {
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, alpha: false });
-  } catch (e) { renderer = null; }
-  if (!renderer || !renderer.getContext()) {
-    document.body.classList.add('flat');
-    init2D();
-    bindPointer();
-  } else {
-    init3d();
-    bindPointer();
-  }
-  bindControls();
-
-  await Promise.all([loadCities(), loadGeo()]);
-  if (renderer) {
-    buildBorders();
-    buildMuslimFill();
-    buildCityPoints();
-    buildLayerMarkers();
-  }
-  /* مكة في المنتصف عند البداية */
-  if (renderer) {
-    const p = latLngToVec(KAABA.lat, KAABA.lng, 1).normalize();
-    globe.quaternion.setFromUnitVectors(p, new THREE.Vector3(0, 0, 1));
-    globe.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.32));
-  } else {
-    fly2d(KAABA.lat, KAABA.lng);
-  }
-  setInfo('الأرض الإسلامية', 'اضغط مدينة أو دولة، أو استخدم الأزرار تحت');
-  locate(false);
-  requestAnimationFrame(loop);
-  setTimeout(refreshPrayerMap, 900);
-  setInterval(() => { if (state.layers.prayermap) refreshPrayerMap(); }, 60000);
-  
 /* ================= وضع الاستوديو: رندر حتمي للإطارات (للفيديو) ================= */
 const PHASES = [
   { name: 'spin', dur: 4.2 },
@@ -1099,6 +1192,131 @@ function studioOn() {
 }
 window.__studio = { on: studioOn, frame: studioFrame, total: STUDIO_TOTAL, phase: studioPhaseAt };
 
-window.__earth = { state, flyTo, selectCity, qiblaMode, locate, prayerTable, setUser, layers3d, refreshPrayerMap, KAABA };
+/* ---------- استوديو ٢: كرة → خريطة بمبانٍ → الكعبة (حتمي) ---------- */
+const MPHASES = [
+  { name: 'spin', dur: 3.2 },
+  { name: 'zoom', dur: 2.8 },
+  { name: 'enter', dur: 4.0 },
+  { name: 'buildings', dur: 2.6 },
+  { name: 'approach', dur: 3.8 },
+  { name: 'orbit', dur: 3.2 },
+];
+const M_TOTAL = MPHASES.reduce((a, b) => a + b.dur, 0);
+let mOn = false;
+let mMapShown = false;
+function mphaseAt(t) {
+  let acc = 0;
+  for (let i = 0; i < MPHASES.length; i++) {
+    if (t < acc + MPHASES[i].dur || i === MPHASES.length - 1) {
+      return { i, p: Math.min(1, Math.max(0, (t - acc) / MPHASES[i].dur)), name: MPHASES[i].name };
+    }
+    acc += MPHASES[i].dur;
+  }
+  return { i: 0, p: 0, name: 'spin' };
+}
+async function mapReady() {
+  if (!mlMap) await ensureMap(KAABA.lat, KAABA.lng, 11.5);
+  if (!mlReady) await new Promise((r) => mlMap.once('load', r));
+  return mlMap;
+}
+async function studio2On() {
+  mOn = true;
+  stOn = true;
+  state.auto = false;
+  stSheet = '';
+  closeSheet();
+  globe.quaternion.copy(spinAt(0));
+  camera.position.z = fitDist();
+  if (renderer) renderer.render(scene, camera);
+  await mapReady();
+  /* تسخين البلاطات على المستويات اللي رح نمرق فيها */
+  await showMap(KAABA.lat, KAABA.lng, 11.5, 0);
+  for (const z of [11.5, 14.0, 15.6, 16.7, 17.65]) {
+    mlMap.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: z, pitch: 55, bearing: 0 });
+    await new Promise((r) => { mlMap.once('idle', r); setTimeout(r, 3500); });
+  }
+  hideMap();
+  mMapShown = false;
+  if (renderer) renderer.domElement.style.opacity = '1';
+}
+async function studio2Frame(t) {
+  const { p, name } = mphaseAt(t);
+  const e = easeInOut(p);
+  const fit = fitDist();
+  if (name === 'spin') {
+    globe.quaternion.copy(spinAt(p));
+    camera.position.z = fit;
+    setInfo('الأرض الإسلامية', 'من موقعك إلى قبلة المسلمين، العالم بين يديك');
+    if (renderer) renderer.render(scene, camera);
+    return { name, p };
+  }
+  if (name === 'zoom') {
+    globe.quaternion.copy(spinAt(1));
+    camera.position.z = fit + (fit * 0.34 - fit) * e;
+    setInfo('الأرض الإسلامية', 'نقترب من مكة المكرمة');
+    if (renderer) renderer.render(scene, camera);
+    return { name, p };
+  }
+  /* من هون ورايح: خريطة حقيقية بمبانٍ */
+  if (!mMapShown) {
+    mMapShown = true;
+    await showMap(KAABA.lat, KAABA.lng, 11.5, 0);
+  }
+  const m = mlMap;
+  if (name === 'enter') {
+    m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 11.5 + (15.6 - 11.5) * e, pitch: 45 + 12 * e, bearing: 0 });
+    setInfo('مكة المكرمة', 'من الكرة إلى الخريطة — مبانٍ وشوارع حقيقية من OpenStreetMap');
+  } else if (name === 'buildings') {
+    m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 15.6 + 1.1 * e, pitch: 57, bearing: 0 });
+    setInfo('الحرم المكي', 'مبانٍ ثلاثية الأبعاد — زوم ١٦+');
+  } else if (name === 'approach') {
+    m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 16.7 + 0.95 * e, pitch: 57 + 6 * e, bearing: -8 * e });
+    setInfo('الكعبة المشرفة', 'المسجد الحرام — مجسّم الكعبة بالكسوة والحزام الذهبي');
+  } else {
+    m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 17.65, pitch: 63, bearing: -8 + 16 * e });
+    setInfo('الكعبة المشرفة', 'المسجد الحرام — مجسّم الكعبة بالكسوة والحزام الذهبي');
+  }
+  await new Promise((r) => { let done = false; const fin = () => { if (!done) { done = true; r(); } }; m.once('render', fin); m.triggerRepaint(); setTimeout(fin, 260); });
+  return { name, p };
+}
+window.__studio2 = { on: studio2On, frame: studio2Frame, total: M_TOTAL, phase: mphaseAt };
+
+async function boot() {
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, alpha: false });
+  } catch (e) { renderer = null; }
+  if (!renderer || !renderer.getContext()) {
+    document.body.classList.add('flat');
+    init2D();
+    bindPointer();
+  } else {
+    init3d();
+    bindPointer();
+  }
+  bindControls();
+
+  await Promise.all([loadCities(), loadGeo()]);
+  if (renderer) {
+    buildBorders();
+    buildMuslimFill();
+    buildCityPoints();
+    buildLayerMarkers();
+  }
+  /* مكة في المنتصف عند البداية */
+  if (renderer) {
+    const p = latLngToVec(KAABA.lat, KAABA.lng, 1).normalize();
+    globe.quaternion.setFromUnitVectors(p, new THREE.Vector3(0, 0, 1));
+    globe.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.32));
+  } else {
+    fly2d(KAABA.lat, KAABA.lng);
+  }
+  setInfo('الأرض الإسلامية', 'اضغط مدينة أو دولة، أو استخدم الأزرار تحت');
+  locate(false);
+  requestAnimationFrame(loop);
+  setTimeout(refreshPrayerMap, 900);
+  setInterval(() => { if (state.layers.prayermap) refreshPrayerMap(); }, 60000);
+  
+
+window.__earth = { showMap, hideMap, getMap: () => mlMap, isMapActive: () => mlActive, state, flyTo, selectCity, qiblaMode, locate, prayerTable, setUser, layers3d, refreshPrayerMap, KAABA };
 }
 boot();

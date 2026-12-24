@@ -95,6 +95,16 @@ body{position:fixed;inset:0}
   display:none;gap:4px;flex-direction:column;backdrop-filter:blur(8px)}
 .legend.on{display:flex}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px}
+#map3d{position:absolute;inset:0;z-index:2;opacity:0;transition:opacity .55s ease;pointer-events:none}
+#map3d.on{opacity:1;pointer-events:auto}
+#map3d .maplibregl-canvas{outline:none}
+#mapFade{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s ease;
+  background:radial-gradient(80% 70% at 50% 45%,rgba(16,45,40,0) 40%,rgba(8,19,15,.85) 100%)}
+#mapFade.on{opacity:1}
+.map-note{position:absolute;z-index:4;left:12px;bottom:calc(96px + env(safe-area-inset-bottom));display:none;
+  background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:10px;
+  color:rgba(245,242,233,.75);backdrop-filter:blur(8px)}
+.map-note.on{display:block}
 #cv2d{position:absolute;inset:0;width:100%;height:100%;display:none}
 body.flat #cv2d{display:block}
 body.flat #gl{display:none}
@@ -104,6 +114,8 @@ body.flat #gl{display:none}
 <canvas id="gl"></canvas>
 <div class="bg-glow"></div>
 <canvas id="cv2d"></canvas>
+<div id="map3d"></div>
+<div id="mapFade"></div>
 
 <header class="top">
   <div class="brand">
@@ -124,6 +136,8 @@ body.flat #gl{display:none}
     <span class="deg" id="miniDeg">—</span>
   </div>
 </div>
+
+<div class="map-note" id="mapNote">مباني ثلاثية الأبعاد — OpenStreetMap</div>
 
 <div class="legend" id="legend">
   <div><i style="background:#6EC1E4"></i>فجر</div>
