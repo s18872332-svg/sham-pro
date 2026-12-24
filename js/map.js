@@ -20,15 +20,19 @@ function loadLeaflet() {
   if (window.L) return Promise.resolve(window.L);
   if (leafletLoading) return leafletLoading;
   leafletLoading = new Promise((resolve, reject) => {
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = 'vendor/leaflet/leaflet.css';
-    document.head.appendChild(css);
-    const js = document.createElement('script');
-    js.src = 'vendor/leaflet/leaflet.js';
-    js.onload = () => resolve(window.L);
-    js.onerror = () => reject(new Error('leaflet'));
-    document.head.appendChild(js);
+    try {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'vendor/leaflet/leaflet.css';
+      document.head.appendChild(css);
+      const js = document.createElement('script');
+      js.src = 'vendor/leaflet/leaflet.js';
+      js.async = true;
+      js.onload = () => (window.L ? resolve(window.L) : reject(new Error('leaflet')));
+      js.onerror = () => reject(new Error('leaflet'));
+      document.head.appendChild(js);
+      setTimeout(() => { if (!window.L) reject(new Error('leaflet-timeout')); }, 7000);
+    } catch (e) { reject(e); }
   });
   return leafletLoading;
 }
@@ -39,6 +43,33 @@ const ROSE = `<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"
   <path d="M20 36 L15 20 L20 23 L25 20 Z" fill="currentColor" fill-opacity=".35"/>
   <text x="20" y="12" text-anchor="middle" font-size="7" font-family="Cairo, sans-serif" font-weight="700" fill="currentColor">N</text>
 </svg>`;
+
+/* خطة بديلة إذا Leaflet ما تحمّل: سهم اتجاه على خلفية بسيطة */
+function fallbackPanel(el, bearing) {
+  const w = el.clientWidth || 360;
+  const h = el.clientHeight || 520;
+  const cx = w / 2;
+  const cy = h / 2 - 10;
+  const r = Math.min(w, h) * 0.3;
+  const a = (bearing - 90) * rad;
+  const x2 = cx + r * Math.cos(a);
+  const y2 = cy + r * Math.sin(a);
+  const hx = x2 - 26 * Math.cos(a - 0.2);
+  const hy = y2 - 26 * Math.sin(a - 0.2);
+  const hx2 = x2 - 26 * Math.cos(a + 0.2);
+  const hy2 = y2 - 26 * Math.sin(a + 0.2);
+  const deg = `${toAr(bearing.toFixed(1))}°`;
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+    <circle cx="${cx}" cy="${cy}" r="${r + 30}" fill="none" stroke="#D9C18B" stroke-opacity=".22" stroke-width="1"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#D9C18B" stroke-opacity=".45" stroke-width="1"/>
+    <text x="${cx}" y="${cy - r - 44}" text-anchor="middle" font-size="14" font-family="Cairo, sans-serif" font-weight="700" fill="#D9C18B">الشمال فوق</text>
+    <path d="M${cx} ${cy - r - 30} l8 15 h-16 z" fill="#D9C18B"/>
+    <line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#F0DCAE" stroke-width="8" stroke-linecap="round"/>
+    <path d="M${x2} ${y2} L${hx} ${hy} L${hx2} ${hy2} Z" fill="#F0DCAE" stroke="#0A211C" stroke-width="1.5"/>
+    <circle cx="${cx}" cy="${cy}" r="10" fill="#F0DCAE" stroke="#0A211C" stroke-width="3"/>
+    <text x="${cx}" y="${cy + r + 46}" text-anchor="middle" font-size="13" font-family="Cairo, sans-serif" fill="#CFE0D8">القبلة <tspan fill="#F0DCAE" font-weight="700">${deg}</tspan> من الشمال</text>
+  </svg>`;
+}
 
 export async function openQiblaMap({ lat, lng, bearing, city }) {
   if (document.querySelector('#qMapScreen')) return;
@@ -52,7 +83,7 @@ export async function openQiblaMap({ lat, lng, bearing, city }) {
         <div class="map-title">القبلة على الخريطة</div>
         <div class="map-sub">${city || ''}</div>
       </div>
-      <button class="map-close" id="qMapClose" aria-label="إغلاق">${icon('close', 20)}</button>
+      <button class="map-close" id="qMapClose" type="button" aria-label="إغلاق">${icon('close', 20)}</button>
     </div>
     <div class="map-canvas" id="qMapCanvas"></div>
     <div class="map-rose">${ROSE}<span>الشمال فوق</span></div>
@@ -62,6 +93,11 @@ export async function openQiblaMap({ lat, lng, bearing, city }) {
     </div>`;
   document.body.appendChild(wrap);
   document.body.classList.add('sheet-open');
+  window.__qMapOpened = (window.__qMapOpened || 0) + 1;
+
+  const canvas = wrap.querySelector('#qMapCanvas');
+  const offEl = wrap.querySelector('#qMapOff');
+  let map = null;
 
   const close = () => {
     try { if (map) map.remove(); } catch (e) { /* ignore */ }
@@ -70,13 +106,16 @@ export async function openQiblaMap({ lat, lng, bearing, city }) {
   };
   wrap.querySelector('#qMapClose').addEventListener('click', close);
 
-  let map = null;
+  /* ننتظر تخطيط فعلي قبل ما نرسم — Leaflet ما بيرسم بخريطة بلا ارتفاع */
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  if (!canvas.clientHeight) canvas.style.height = `${Math.max(260, window.innerHeight - 190)}px`;
+
   try {
     const L = await loadLeaflet();
     if (!document.body.contains(wrap)) return;
 
     const pos = [lat, lng];
-    map = L.map(wrap.querySelector('#qMapCanvas'), {
+    map = L.map(canvas, {
       center: pos,
       zoom: 16,
       zoomControl: false,
@@ -90,11 +129,9 @@ export async function openQiblaMap({ lat, lng, bearing, city }) {
     });
     let tileOk = false;
     tiles.on('tileload', () => { tileOk = true; });
-    tiles.on('tileerror', () => {
-      if (!tileOk) wrap.querySelector('#qMapOff').hidden = false;
-    });
+    tiles.on('tileerror', () => { if (!tileOk) offEl.hidden = false; });
     tiles.addTo(map);
-    if (navigator.onLine === false) wrap.querySelector('#qMapOff').hidden = false;
+    if (navigator.onLine === false) offEl.hidden = false;
 
     const drawLine = (plat, plng) => {
       const tip = destPoint(plat, plng, bearing, 300);
@@ -102,28 +139,20 @@ export async function openQiblaMap({ lat, lng, bearing, city }) {
       const aR = destPoint(plat, plng, bearing + 9, 300 - 34);
       if (window.__qMapLayer) { try { map.removeLayer(window.__qMapLayer); } catch (e) { /* ignore */ } }
       const g = L.layerGroup();
-      L.polyline([[plat, plng], tip], {
-        color: '#F0DCAE', weight: 6, opacity: 0.95, lineCap: 'round',
-      }).addTo(g);
-      L.polyline([[plat, plng], tip], {
-        color: '#0A211C', weight: 2, opacity: 0.35, lineCap: 'round', dashArray: '1 7',
-      }).addTo(g);
-      L.polygon([tip, aL, aR], {
-        color: '#F0DCAE', weight: 1, fillColor: '#F0DCAE', fillOpacity: 1,
-      }).addTo(g);
+      L.polyline([[plat, plng], tip], { color: '#F0DCAE', weight: 6, opacity: 0.95, lineCap: 'round' }).addTo(g);
+      L.polyline([[plat, plng], tip], { color: '#0A211C', weight: 2, opacity: 0.35, lineCap: 'round', dashArray: '1 7' }).addTo(g);
+      L.polygon([tip, aL, aR], { color: '#F0DCAE', weight: 1, fillColor: '#F0DCAE', fillOpacity: 1 }).addTo(g);
       g.addTo(map);
       window.__qMapLayer = g;
     };
 
-    L.circleMarker(pos, {
-      radius: 8, color: '#0A211C', weight: 3, fillColor: '#F0DCAE', fillOpacity: 1,
-    }).addTo(map);
-    L.circleMarker(pos, {
-      radius: 16, color: '#F0DCAE', weight: 1, opacity: 0.45, fillOpacity: 0,
-    }).addTo(map);
+    L.circleMarker(pos, { radius: 8, color: '#0A211C', weight: 3, fillColor: '#F0DCAE', fillOpacity: 1 }).addTo(map);
+    L.circleMarker(pos, { radius: 16, color: '#F0DCAE', weight: 1, opacity: 0.45, fillOpacity: 0 }).addTo(map);
     drawLine(lat, lng);
 
-    /* إن تحدّث الموقع من الـGPS، نحرّك العلامة والخط */
+    setTimeout(() => { try { map.invalidateSize(); } catch (e) { /* ignore */ } }, 60);
+    setTimeout(() => { try { map.invalidateSize(); } catch (e) { /* ignore */ } }, 400);
+
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition((p) => {
         if (!document.body.contains(wrap) || !map) return;
@@ -134,8 +163,12 @@ export async function openQiblaMap({ lat, lng, bearing, city }) {
         drawLine(nl, ng);
       }, () => { /* بلا GPS: منضل على موقع الصفحة */ }, { timeout: 6000, maximumAge: 60000 });
     }
-    setTimeout(() => { try { map.invalidateSize(); } catch (e) { /* ignore */ } }, 120);
   } catch (e) {
-    wrap.querySelector('#qMapOff').hidden = false;
+    /* Leaflet ما تحمّل أو فشل الرسم — منعرض الاتجاه على خلفية بسيطة */
+    if (!document.body.contains(wrap)) return;
+    wrap.classList.add('map-plain');
+    try { fallbackPanel(canvas, bearing); } catch (e2) { /* ignore */ }
+    offEl.hidden = false;
+    offEl.textContent = 'الخريطة ما تحمّل — الاتجاه والمسافة ظاهرين برضو';
   }
 }

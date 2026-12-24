@@ -2,6 +2,7 @@
 import { $, toAr, icon, toast } from './util.js';
 import { qiblaBearing, distanceToKaaba } from './prayer.js';
 import { declinationFor } from './declination.js';
+import { openQiblaMap } from './map.js';
 
 const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
 
@@ -114,9 +115,9 @@ export function solarPosition(date, lat, lng) {
   const eqTime = 4 / rad * (y * Math.sin(2 * L0 * rad) - 2 * e * Math.sin(Mr)
     + 4 * e * y * Math.sin(Mr) * Math.cos(2 * L0 * rad)
     - 0.5 * y * y * Math.sin(4 * L0 * rad) - 1.25 * e * e * Math.sin(2 * Mr));
-  const tzMin = -date.getTimezoneOffset();
-  const minutes = date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
-  let tst = (minutes + eqTime + 4 * lng - tzMin) % 1440;
+  /* بالـUTC — مستقل عن توقيت الجهاز (كان ممكن يكون غلط ويزحف الشمس ساعة) */
+  const minutes = date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60;
+  let tst = (minutes + eqTime + 4 * lng) % 1440;
   if (tst < 0) tst += 1440;
   let H = tst / 4;
   H = H < 0 ? H + 180 : H - 180;
@@ -244,11 +245,14 @@ export function render(root, state) {
 
   const mapBtn = $('#qMapBtn', root);
   if (mapBtn) {
-    mapBtn.addEventListener('click', async () => {
+    mapBtn.setAttribute('type', 'button');
+    mapBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
       try {
-        const mod = await import('./map.js');
-        mod.openQiblaMap({ lat, lng, bearing, city });
-      } catch (e) { toast('الخريطة ما فتحت'); }
+        openQiblaMap({ lat, lng, bearing, city });
+      } catch (e) {
+        try { toast('الخريطة ما فتحت'); } catch (e2) { /* ignore */ }
+      }
     });
   }
 
