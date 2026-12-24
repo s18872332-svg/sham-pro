@@ -1181,7 +1181,13 @@ function renderMore() {
         للمدن التركية تُقرأ المواقيت من جدول ديانات تركيا المنشور (عبر ezanvakti.emushaf.net)،
         ويُخزَّن على الجهاز ويُحدَّث مرة يوميًا. المدن اللي ما إلها جدول تُحسب فلكيًا ويُذكر ذلك على الشاشة.<br><br>
         <b class="gold">المدن</b><br>
-        GeoNames (cities15000) — الإحداثيات والمناطق الزمنية كما هي في المصدر، برخصة CC BY 4.0.
+        GeoNames (cities15000) — الإحداثيات والمناطق الزمنية كما هي في المصدر، برخصة CC BY 4.0.<br><br>
+        <b class="gold">صورة الكعبة</b><br>
+        «The Kaaba during Hajj» للمصوّر Adli Wahid، رخصة CC BY-SA 4.0، من Wikimedia Commons —
+        مستعملة كتكستشر على مجسّم الكعبة وكتكارت صورة داخل صفحة الأرض الإسلامية.<br><br>
+        <b class="gold">الصور الفضائية</b><br>
+        Esri World Imagery (Maxar, Earthstar Geographics) عبر خدمة بلاطات Esri — للإسناد، وشروط
+        الاستخدام التجاري لازم تُراجع قبل النشر على المتجر. المباني المجسّمة: OpenStreetMap عبر OpenMapTiles.
       </div>`);
   });
 
