@@ -205,6 +205,8 @@ export function render(root, state) {
     accClass: null,     // 0..3 من الجسر النيتف
     accDeg: null,       // درجات (iOS) أو تقدير من الاهتزاز
     unreliable: false,  // acc=0 من النظام: ما منعرض زاوية غلط
+    waiting: false,     // الجسر موجود وما بعت بعد: «جارٍ تحديد الاتجاه» بلا مؤقّت
+    webOff: false,      // الجسر هو المصدر — مستشعر الويب ممنوع نهائياً
     aligned: false,
     lastSide: null,
   };
@@ -233,22 +235,26 @@ export function render(root, state) {
     return l ? ` · ${ACC_WORD[l]}` : '';
   };
 
+  const setWaiting = () => {
+    if (S.aligned) {
+      S.aligned = false;
+      dialEl.classList.remove('aligned');
+      stateEl.classList.remove('aligned');
+      guideEl.classList.remove('aligned');
+    }
+    dialEl.classList.add('no-compass');
+    guideEl.classList.add('no-compass');
+    guideText.textContent = '';
+    headEl.textContent = '';
+    capEl.textContent = 'جارٍ تحديد الاتجاه';
+    stateEl.textContent = '';
+  };
+
   const paint = () => {
-    if (S.disp == null) return;
+    if (S.disp == null) { if (S.waiting) setWaiting(); return; }
     if (S.unreliable) {
       /* النظام بيقول القراءة غير موثوقة (acc=0): ما منعرض رقم ولا إبرة */
-      if (S.aligned) {
-        S.aligned = false;
-        dialEl.classList.remove('aligned');
-        stateEl.classList.remove('aligned');
-        guideEl.classList.remove('aligned');
-      }
-      dialEl.classList.add('no-compass');
-      guideEl.classList.add('no-compass');
-      guideText.textContent = '';
-      headEl.textContent = '';
-      capEl.textContent = 'جارٍ تحديد الاتجاه';
-      stateEl.textContent = '';
+      setWaiting();
       return;
     }
     dialEl.classList.remove('no-compass');
@@ -379,25 +385,32 @@ export function render(root, state) {
     if (S.lastBridgeT && at <= S.lastBridgeT) return;
     S.lastBridgeT = at;
     S.src = 'bridge';
+    S.waiting = false;
+    if (!S.webOff) stopWeb();
     const acc = Number(m.acc);
     feed(h, at, m.north === 'true', Number.isFinite(acc) ? acc : null, null);
   };
 
-  let bridgeWatch = null;
   const startBridge = () => {
+    /* الجسر هو المصدر الوحيد: بلا مؤقّت وبلا fallback — بنستنى أول قراءة */
+    S.webOff = true;
+    S.waiting = true;
     window.ShamCompass = onBridge;
+    paint();
     try { if (typeof bridge.compassStart === 'function') bridge.compassStart(); } catch (e) { /* ignore */ }
-    bridgeWatch = setTimeout(() => {
-      if (S.src === 'bridge') return;
-      try { if (typeof bridge.compassStop === 'function') bridge.compassStop(); } catch (e) { /* ignore */ }
-      startWeb();
-    }, 1500);
   };
 
   /* ---------- المصدر ٢ و٣: مستشعرات الويب ---------- */
+  const stopWeb = () => {
+    S.webOff = true;
+    window.removeEventListener('deviceorientationabsolute', onOrient, true);
+    window.removeEventListener('deviceorientation', onOrient, true);
+    if (aosSensor) { try { aosSensor.stop(); } catch (e) { /* ignore */ } aosSensor = null; }
+  };
+
   let relSeen = 0;
   const onOrient = (e) => {
-    if (S.src === 'bridge' || S.src === 'ios') return;
+    if (S.webOff || S.src === 'bridge' || S.src === 'ios') return;
     if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) {
       S.src = 'ios';
       feed(wrap360(e.webkitCompassHeading + screenAngle()), performance.now(), true, null,
@@ -437,6 +450,7 @@ export function render(root, state) {
   };
 
   const startWeb = () => {
+    if (S.webOff || bridge) return;   /* الجسر موجود؟ ما في مستشعر ويب نهائياً */
     window.addEventListener('deviceorientationabsolute', onOrient, true);
     window.addEventListener('deviceorientation', onOrient, true);
     setTimeout(() => {
@@ -493,7 +507,6 @@ export function render(root, state) {
       }
     } catch (e) { /* ignore */ }
     clearTimeout(settleTimer);
-    clearTimeout(bridgeWatch);
     if (bridge) { try { if (typeof bridge.compassStop === 'function') bridge.compassStop(); } catch (e) { /* ignore */ } }
     if (aosSensor) { try { aosSensor.stop(); } catch (e) { /* ignore */ } }
     try { delete window.ShamCompass; } catch (e) { window.ShamCompass = undefined; }
