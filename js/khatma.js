@@ -212,6 +212,10 @@ function juzName(n) {
   const j = JUZ && JUZ[n - 1];
   return j ? j.name : '';
 }
+function juzAyah(n) {
+  const j = JUZ && JUZ[n - 1];
+  return j ? j.a : 0;
+}
 
 function grid(room) {
   let out = '';
@@ -336,7 +340,7 @@ function renderRoom(root, state, save, code, rerender) {
     const nm = cellName || juzName(juz);     /* نفس اللي على المربع بالضبط — بلا أي احتمال خلط */
     openSheet(`تاخد الجزء ${juzWord(juz)}؟`, `
       <div class="kh-sheet">
-        <div class="kh-sheet-line">الجزء ${juzWord(juz)} (${toAr(juz)})${nm ? ' — يبدأ من سورة ' + nm : ''}.</div>
+        <div class="kh-sheet-line">الجزء ${juzWord(juz)} (${toAr(juz)})${nm ? ' — يبدأ من سورة ' + nm + (juzAyah(juz) ? '، الآية ' + toAr(juzAyah(juz)) : '') : ''}.</div>
         <div class="kh-sheet-line kh-sheet-dim">لمّا تخلصو اضغط «خلصت» حتى يشوفو الباقي.</div>
         <button class="btn solid" id="khS_take">${icon('check', 15)} إي، خُده إلي</button>
         <button class="btn" id="khS_cancel">إلغاء</button>
