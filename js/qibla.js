@@ -181,15 +181,6 @@ export function render(root, state) {
       <div class="dial no-compass" id="dial">${dialSvg(bearing)}</div>
       <button class="q-map-btn" id="qSunCamBtn">${icon('sun', 16)}<span>الشمس بالكاميرا</span></button>
 
-      <button class="q-earth" id="qEarthBtn" type="button">
-        <span class="qe-ico">${icon('kaaba', 21)}</span>
-        <span class="qe-txt">
-          <b>الأرض الإسلامية</b>
-          <i>كرة أرضية وخريطة بصور فضائية حقيقية — الكعبة المشرفة بصورتها</i>
-        </span>
-        <span class="qe-go">${icon('chevron', 15)}</span>
-      </button>
-
 
       <div class="q-head">
         <div class="q-num" id="qHeading">${toAr(Math.round(bearing))}°</div>
@@ -247,12 +238,6 @@ export function render(root, state) {
       </div>
     </div>
   `;
-
-  const earthBtn = $('#qEarthBtn', root);
-  if (earthBtn) earthBtn.addEventListener('click', (ev) => {
-    ev.preventDefault(); ev.stopPropagation();
-    window.location.href = 'earth3d.html';
-  });
 
   const needle = $('#needle', root);
   const card = $('#card', root);
