@@ -22,6 +22,7 @@ import * as Account from './account.js';
 import * as Khatma from './khatma.js';
 import * as Halal from './halal.js';
 import * as Gratitude from './gratitude.js';
+import * as Senior from './senior.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
@@ -262,6 +263,8 @@ function renderHome() {
         <div class="ayah-ref" id="ayahRef"></div>
       </div>
 
+      <button class="sn-shortcut" id="snShortcut">${icon('users', 20)} وضع كبار السن</button>
+
       <div class="counters">
         <a class="frame counter" href="#/adhkar">
           <span class="meta"><small>أذكار اليوم</small><strong id="adhkarCount">٠ / ٣</strong></span>
@@ -280,6 +283,8 @@ function renderHome() {
 
   const goalsCard = $('#goalsCard');
   if (goalsCard) goalsCard.addEventListener('click', (e) => { e.preventDefault(); openGoals(); });
+  const snBtn = $('#snShortcut');
+  if (snBtn) snBtn.addEventListener('click', () => Senior.open(state, save, goSeniorRoute, seniorApi()));
 
   // ayah of the day (needs the Quran file)
   Quran.ensure().then(() => {
@@ -940,6 +945,7 @@ function renderMore() {
       <a class="row" href="#/notifications" id="notifRow"><span class="ico badge">${icon('bell2', 17)}</span><span class="txt"><b>التنبيهات</b><small>${inApp() ? 'تنبيهات الجهاز · ' + adhanLabel() : state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/keep-adhan" id="keepRow"><span class="ico badge">${icon('battery', 17)}</span><span class="txt"><b>خلي الأذان يشتغل دايماً</b><small>الإشعارات · التنبيه الدقيق · البطارية</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <button class="row" id="themeRow"><span class="ico badge">${icon('palette', 17)}</span><span class="txt"><b>المظهر</b><small>${themeName()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
+      <button class="row" id="seniorRow"><span class="ico badge">${icon('users', 17)}</span><span class="txt"><b>وضع كبار السن</b><small>خطوط وأزرار كبيرة</small></span><span class="val">${icon('chevron', 18)}</span></button>
 
       <div class="section-title">عن التطبيق</div>
       <button class="row" id="sourcesRow"><span class="ico badge">${icon('info', 17)}</span><span class="txt"><b>المصادر</b><small>القرآن · الأذكار · المواقيت</small></span><span class="val">${icon('chevron', 18)}</span></button>
@@ -948,6 +954,8 @@ function renderMore() {
 
   decorateFrames(view());
   $('#acctRow').addEventListener('click', () => Account.openAccount(state, save, renderMore));
+  const seniorRow = $('#seniorRow');
+  if (seniorRow) seniorRow.addEventListener('click', () => Senior.open(state, save, goSeniorRoute, seniorApi()));
   $('#goalsRow').addEventListener('click', openGoals);
   checkBuildNote();
 
@@ -1523,6 +1531,21 @@ function scheduleReminders() {
 }
 
 /* ------------------------------------------------------------------ */
+/* وضع كبار السن: نفس دوال التطبيق حتى تتطابق المواقيت حرفياً */
+function seniorApi() {
+  return {
+    nextPrayer: () => nextPrayer(),
+    timesFor: (d) => timesFor(d),
+    currentPrayerKey: () => currentPrayerKey(),
+    fmtClock: (h) => fmtClock(h),
+    PRAYER_NAMES: Prayer.PRAYER_NAMES,
+  };
+}
+function goSeniorRoute(hash) {
+  if (hash && location.hash !== hash) location.hash = hash;
+  route();
+}
+
 /* router                                                             */
 /* ------------------------------------------------------------------ */
 function setTab(name) {
@@ -1702,6 +1725,7 @@ function boot() {
   window.addEventListener('hashchange', route);
   /* الحساب: إذا في جلسة محفوظة، نسحب من السحابة وندمج قبل أي شي تاني */
   Account.boot(state, save, route);
+  Senior.boot(state, save, goSeniorRoute, seniorApi());
 
   /* أول شاشة بتصير نقطة بداية بالتاريخ — حتى الرجوع يرجع عليها بدل ما يطلع من التطبيق */
   if (!location.hash) { try { history.replaceState(null, '', '#/'); } catch (e) { /* ignore */ } }
