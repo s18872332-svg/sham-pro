@@ -211,6 +211,12 @@ export function render(root, state) {
     lastSide: null,
   };
 
+  /* الزاوية اللي بتنعرض: عدد صحيح دايماناً بين ٠ و٣٥٩ — بلا تراكم وبلا ٣٦٠ */
+  const shownDeg = (a) => {
+    const n = Number.isFinite(a) ? a : 0;
+    return ((Math.round(n) % 360) + 360) % 360;
+  };
+
   const ACC_WORD = { high: 'دقة عالية', mid: 'دقة متوسطة', low: 'دقة ضعيفة' };
 
   const accLevel = () => {
@@ -270,15 +276,15 @@ export function render(root, state) {
       el.setAttribute('x', (100 + r * Math.sin(a)).toFixed(2));
       el.setAttribute('y', (100 - r * Math.cos(a) + 2.2).toFixed(2));
     });
-    headEl.textContent = `${toAr(Math.round(S.disp))}°`;
+    headEl.textContent = `${toAr(shownDeg(S.disp))}°`;
     capEl.textContent = 'اتجاه الجهاز';
 
-    const off = wrap180(target);
+    const off = wrap180(wrap360(target));   /* «أنت على القبلة» من الزاوية الملتفّة */
     if (!S.aligned && Math.abs(off) <= 3) { S.aligned = true; setAligned(true); }
     else if (S.aligned && Math.abs(off) > 6) { S.aligned = false; setAligned(false); }
     if (!S.aligned) {
       setGuide(off > 0 ? 'right' : 'left');
-      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(S.disp))}°${accWord()}`;
+      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(shownDeg(S.disp))}°${accWord()}`;
     }
   };
 
@@ -301,7 +307,7 @@ export function render(root, state) {
     } else {
       guideIco.innerHTML = ARROW;
       S.lastSide = null;
-      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(Math.round(S.disp || 0))}°${accWord()}`;
+      stateEl.textContent = `البوصلة تعمل — اتجاه الجهاز ${toAr(shownDeg(S.disp || 0))}°${accWord()}`;
     }
   };
 
@@ -318,7 +324,7 @@ export function render(root, state) {
     clearTimeout(settleTimer);
     settleTimer = setTimeout(() => {
       if (S.disp == null) return;
-      S.disp = S.true0 == null ? S.disp : S.true0;
+      S.disp = S.true0 == null ? S.disp : wrap360(S.true0);
       paint();
     }, 400);
   };
@@ -349,7 +355,7 @@ export function render(root, state) {
 
     if (S.disp == null || dt <= 0 || rate > 600) {
       /* أول قراءة، أو قفزة غير معقولة (تشويش/إعادة التقاط) → نعيد التأسيس عليها فوراً */
-      S.disp = hh;
+      S.disp = wrap360(hh);
     } else {
       /* تنعيم زمني: τ قصير وقت اللف، طويل وقت الثبات — مستقل عن معدل الأحداث */
       const tau = rate > 40 ? 70 : 220;
@@ -378,9 +384,10 @@ export function render(root, state) {
       try { m = JSON.parse(m); } catch (e) { return; }
     }
     if (!m || typeof m !== 'object') return;
-    const h = Number(m.h);
+    const hRaw = Number(m.h);
     const t = Number(m.t);
-    if (!Number.isFinite(h) || h < 0 || h > 360.0001) return;
+    if (!Number.isFinite(hRaw)) return;
+    const h = wrap360(hRaw);   /* لو وصل رقم متراكم (٨٧٠ مثلاً) بينلتف لـ٠-٣٦٠ بدل ما ينعرض */
     const at = Number.isFinite(t) ? t : Date.now();
     if (S.lastBridgeT && at <= S.lastBridgeT) return;
     S.lastBridgeT = at;
