@@ -851,7 +851,17 @@ function startTick() {
   }, 1000);
 }
 
-export function isOn() { return !!(ctx && (ctx.state.seniorMode || (ctx.state.senior && ctx.state.senior.on))); }
+export function isOn() { return !!(el && el.classList.contains('on')); }
+
+/* زر الرجوع تبع الأندرويد: خطوة خطوة جوّا الحاوية، وعلى الرئيسية بيسأل قبل الخروج */
+export function back() {
+  if (!isOn()) return false;
+  if (confirmOpen) { confirmOpen = false; render(); return true; }
+  if (stack.length > 1) { pop(); return true; }
+  confirmOpen = true;
+  render();
+  return true;
+}
 
 export function boot(state, save, route, appApi) {
   ctx = { state, save, route };

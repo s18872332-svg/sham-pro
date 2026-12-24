@@ -1749,6 +1749,8 @@ function boot() {
 
   /* هل في وين نرجع؟ (شاشة داخلية أو نافذة آية مفتوحة) */
   window.shamproCanGoBack = function () {
+    /* وضع كبار السن حاوية كاملة: الرجوع دايمًا بيتصرف جوّاها */
+    try { if (Senior.isOn()) return true; } catch (e) { /* ignore */ }
     try {
       if (window.ShamAyah && window.ShamAyah.isOpen && window.ShamAyah.isOpen()) return true;
     } catch (e) { /* ignore */ }
@@ -1766,6 +1768,8 @@ function boot() {
   };
 
   window.shamproBack = function () {
+    /* ٠) وضع كبار السن: رجوع خطوة خطوة جوّاته، وعلى الرئيسية تأكيد خروج — ما بيطلع للتطبيق العادي */
+    try { if (Senior.isOn()) return Senior.back(); } catch (e) { /* ignore */ }
     /* ١) أي نافذة مفتوحة بتنسكّر أول وبتاكل الضغطة */
     try {
       if (window.ShamAyah && window.ShamAyah.isOpen && window.ShamAyah.isOpen()) {
