@@ -917,8 +917,6 @@ function renderMore() {
     <div class="page">
       <div class="section-title">الحساب</div>
       ${Account.moreRow(state)}
-      <div class="section-title">استكشاف</div>
-      <a class="row row-gold" href="earth3d.html" id="earthRow"><span class="ico badge">${icon('kaaba', 17)}</span><span class="txt"><b>الأرض الإسلامية</b><small>كرة أرضية وخريطة حقيقية — الكعبة المشرفة بصورتها</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <div class="section-title">العبادة</div>
       <a class="row row-round" href="#/games"><span class="ico badge">${icon('gamepad', 17)}</span><span class="txt"><b>SHAM PLAY · الألعاب</b><small>برج الفوانيس · المسابقات</small></span><span class="val">${icon('chevron', 18)}</span></a>
       <a class="row" href="#/khatma"><span class="ico badge">${icon('users', 17)}</span><span class="txt"><b>الختمة الجماعية</b><small>${Khatma.rowSub(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>

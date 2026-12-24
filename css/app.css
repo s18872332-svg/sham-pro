@@ -699,15 +699,6 @@ svg { display: block; }
   border-radius: 999px; padding: 9px 16px; margin: 0 auto 8px;
 }
 .q-map-btn:active { transform: scale(.97); }
-/* كارت «الأرض الإسلامية» بصفحة المزيد — ذهبي، بنفس ستايل صفوف الصفحة */
-.row.row-gold {
-  border-color: rgba(217, 193, 139, .55);
-  background: linear-gradient(135deg, rgba(217, 193, 139, .17), rgba(217, 193, 139, .045));
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .30), inset 0 1px 0 rgba(255, 255, 255, .05);
-}
-.row.row-gold .txt b { color: var(--gold); font-size: 13.5px; font-weight: 700; }
-.row.row-gold .txt small { color: rgba(245, 242, 233, .72); }
-.row.row-gold .ico.badge { background: rgba(217, 193, 139, .15); border-color: rgba(217, 193, 139, .5); }
 .q-map-btn svg { color: var(--gold); }
 
 /* خريطة القبلة */

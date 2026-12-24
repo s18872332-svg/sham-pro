@@ -1,1 +1,0 @@
-Package not found: mapbox-gl-rtl-text
