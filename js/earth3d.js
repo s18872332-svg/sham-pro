@@ -806,7 +806,7 @@ function buildLabels() {
   });
 }
 /* كارت صورة الكعبة الحقيقية: بتطلع بالضغط على العلامة، أو عند زوم عالي جداً */
-const KP_ZOOM_AUTO = 17.0; /* آخر الزوم (18.4) قريب من دقة Esri، والكارت تطلع عند 17.9 */
+const KP_ZOOM_AUTO = 17.0; /* آخر الزوم 17.4 (حد تغطية Esri)، والكارت تطلع من 17.0 */
 let kpDismissed = false;
 function showKaabaPhoto() { const kp = $('#kaabaPhoto'); if (kp) { kpDismissed = false; kp.classList.add('on'); } }
 function hideKaabaPhoto(byUser) { const kp = $('#kaabaPhoto'); if (kp) kp.classList.remove('on'); if (byUser) kpDismissed = true; }
@@ -821,7 +821,7 @@ function updateLabels() {
   const kp = $('#kaabaPhoto');
   if (kp) {
     if (!mlActive) kp.classList.remove('on');
-    else if (z < 17.5) { kpDismissed = false; kp.classList.remove('on'); }
+    else if (z < 16.9) { kpDismissed = false; kp.classList.remove('on'); }
     else if (z >= KP_ZOOM_AUTO && !kpDismissed) kp.classList.add('on');
   }
   const pin = $('#kaabaPin');
