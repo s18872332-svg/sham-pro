@@ -222,7 +222,7 @@ function grid(room) {
     else if (j) cls = 'taken';
     if (j && j.mine) cls += ' mine';
     const st = !j ? 'متاح' : j.s === 'done' ? '✓ مكتمل' : j.n;
-    out += `<button class="kh-cell ${cls}" data-j="${i}" aria-label="الجزء ${juzWord(i)} — ${j ? st : 'متاح'}">
+    out += `<button class="kh-cell ${cls}" data-j="${i}" data-nm="${juzName(i)}" aria-label="الجزء ${juzWord(i)} — ${j ? st : 'متاح'}">
       <i class="khn-no">${toAr(i)}</i>
       <b>الجزء ${juzWord(i)}</b>
       <span class="khn">${juzName(i)}</span>
@@ -288,7 +288,7 @@ function renderRoom(root, state, save, code, rerender) {
     const sub = $('#khSub');
     if (sub) sub.textContent = `الكود ${toAr(room.code)} · ${memberWord(room.count)}`;
     body.querySelectorAll('.kh-cell').forEach((b) => {
-      b.addEventListener('click', () => onCell(+b.dataset.j));
+      b.addEventListener('click', () => onCell(+b.dataset.j, b.dataset.nm || ''));
     });
     const done = $('#khDone');
     if (done) done.addEventListener('click', () => onDone());
@@ -318,7 +318,7 @@ function renderRoom(root, state, save, code, rerender) {
     paint(r.data.room);
   };
 
-  const onCell = (juz) => {
+  const onCell = (juz, cellName) => {
     const j = last && last.juz[String(juz)];
     if (j && j.mine) {
       openSheet(`الجزء ${toAr(juz)}`, `
@@ -333,7 +333,7 @@ function renderRoom(root, state, save, code, rerender) {
       return;
     }
     if (j) return toast(`الجزء ${toAr(juz)} مع ${j.n}`);
-    const nm = juzName(juz);
+    const nm = cellName || juzName(juz);     /* نفس اللي على المربع بالضبط — بلا أي احتمال خلط */
     openSheet(`تاخد الجزء ${juzWord(juz)}؟`, `
       <div class="kh-sheet">
         <div class="kh-sheet-line">الجزء ${juzWord(juz)} (${toAr(juz)})${nm ? ' — يبدأ من سورة ' + nm : ''}.</div>
