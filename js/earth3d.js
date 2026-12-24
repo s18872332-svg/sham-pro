@@ -1368,10 +1368,10 @@ async function studio2Frame(t) {
     setInfo('الحرم المكي', 'مبانٍ ثلاثية الأبعاد — زوم ١٦+');
   } else if (name === 'approach') {
     m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 16.9 + 1.15 * e, pitch: 45 + 4 * e, bearing: -6 * e });
-    setInfo('الكعبة المشرفة', 'المسجد الحرام — مجسّم الكعبة بالكسوة والحزام الذهبي');
+    setInfo('الكعبة المشرفة', 'المسجد الحرام — موقع الكعبة المشرفة على الإحداثيات الدقيقة');
   } else {
     m.jumpTo({ center: [KAABA.lng, KAABA.lat], zoom: 18.05, pitch: 49, bearing: -6 + 12 * e });
-    setInfo('الكعبة المشرفة', 'المسجد الحرام — مجسّم الكعبة بالكسوة والحزام الذهبي');
+    setInfo('الكعبة المشرفة', 'المسجد الحرام — موقع الكعبة المشرفة على الإحداثيات الدقيقة');
   }
   await new Promise((r) => { let done = false; const fin = () => { if (!done) { done = true; r(); } }; m.once('render', fin); m.triggerRepaint(); setTimeout(fin, 260); });
   return { name, p };
