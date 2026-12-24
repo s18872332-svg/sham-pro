@@ -3,6 +3,7 @@
    الخادم: نفس worker المزامنة (sham-sync) — بيانات الغرفة بالـKV. */
 import { $, toAr, icon, toast, openSheet } from './util.js';
 import * as Account from './account.js';
+import * as Quran from './quran.js';
 
 const ENDPOINT = 'https://sham-sync.sweets-subhi.workers.dev';
 const POLL_MS = 15000;
@@ -200,6 +201,18 @@ function ring(done, total) {
   </svg><b>${toAr(done)}<small>من ${toAr(total)}</small></b></div>`;
 }
 
+/* أسماء الأجزاء بالترتيب: الجزء الأول … الجزء الثلاثون */
+const JUZ_WORDS = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر',
+  'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر', 'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر', 'العشرون',
+  'الحادي والعشرون', 'الثاني والعشرون', 'الثالث والعشرون', 'الرابع والعشرون', 'الخامس والعشرون', 'السادس والعشرون', 'السابع والعشرون', 'الثامن والعشرون', 'التاسع والعشرون', 'الثلاثون'];
+const juzWord = (n) => JUZ_WORDS[n - 1] || String(n);
+
+let JUZ = null;                 /* أسماء بدايات الأجزاء (من بيانات المصحف) */
+function juzName(n) {
+  const j = JUZ && JUZ[n - 1];
+  return j ? j.name : '';
+}
+
 function grid(room) {
   let out = '';
   for (let i = 1; i <= 30; i++) {
@@ -208,8 +221,13 @@ function grid(room) {
     if (j && j.s === 'done') cls = 'done';
     else if (j) cls = 'taken';
     if (j && j.mine) cls += ' mine';
-    const sub = j ? (j.s === 'done' ? '✓' : j.n) : 'متاح';
-    out += `<button class="kh-cell ${cls}" data-j="${i}">${toAr(i)}<small>${sub}</small></button>`;
+    const st = !j ? 'متاح' : j.s === 'done' ? '✓ مكتمل' : j.n;
+    out += `<button class="kh-cell ${cls}" data-j="${i}" aria-label="الجزء ${juzWord(i)} — ${j ? st : 'متاح'}">
+      <i class="khn-no">${toAr(i)}</i>
+      <b>الجزء ${juzWord(i)}</b>
+      <span class="khn">${juzName(i)}</span>
+      <small>${st}</small>
+    </button>`;
   }
   return out;
 }
@@ -259,6 +277,8 @@ function renderRoom(root, state, save, code, rerender) {
 
   let alive = true;
   let last = null;
+
+  if (!JUZ) Quran.juzList().then((l) => { if (l && l.length) { JUZ = l; if (alive && last) paint(last); } });
 
   const paint = (room) => {
     last = room;
@@ -313,7 +333,17 @@ function renderRoom(root, state, save, code, rerender) {
       return;
     }
     if (j) return toast(`الجزء ${toAr(juz)} مع ${j.n}`);
-    act(juz, 'take');
+    const nm = juzName(juz);
+    openSheet(`تاخد الجزء ${juzWord(juz)}؟`, `
+      <div class="kh-sheet">
+        <div class="kh-sheet-line">الجزء ${juzWord(juz)} (${toAr(juz)})${nm ? ' — يبدأ من سورة ' + nm : ''}.</div>
+        <div class="kh-sheet-line kh-sheet-dim">لمّا تخلصو اضغط «خلصت» حتى يشوفو الباقي.</div>
+        <button class="btn solid" id="khS_take">${icon('check', 15)} إي، خُده إلي</button>
+        <button class="btn" id="khS_cancel">إلغاء</button>
+      </div>`, (sheet, close) => {
+      sheet.querySelector('#khS_take').addEventListener('click', () => { close(); act(juz, 'take'); });
+      sheet.querySelector('#khS_cancel').addEventListener('click', close);
+    });
   };
 
   const onDone = () => {

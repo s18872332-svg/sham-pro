@@ -28,6 +28,21 @@ function idxOf(list, s, a) {
   }
   return ans;
 }
+/* اسم السورة بصيغة الرفع (بلا كسرة الجر) — لعناوين الأجزاء */
+function plainName(n) {
+  const nm = surahName(n);
+  return nm.replace(/[\u0650\u064D]$/, '');
+}
+
+/* أجزاء المصحف الـ٣٠: رقم الجزء + السورة اللي بيبدأ فيها (بيانات حقيقية) */
+export async function juzList() {
+  try {
+    await Promise.all([ensure(), ensurePages()]);
+    if (!PAGES || !Array.isArray(PAGES.juzs)) return [];
+    return PAGES.juzs.map((r, i) => ({ n: i + 1, s: r[0], a: r[1], name: plainName(r[0]) }));
+  } catch (e) { return []; }
+}
+
 function pageOf(s, a) { return PAGES && PAGES.pages ? idxOf(PAGES.pages, s, a) + 1 : 0; }
 function juzOf(s, a) { return PAGES && PAGES.juzs ? idxOf(PAGES.juzs, s, a) + 1 : 0; }
 
