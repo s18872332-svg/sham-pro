@@ -55,7 +55,8 @@ const CSS = `
 #seniorMode .sn-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#B99A5C,#F0E0B8)}
 #seniorMode .sn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 #seniorMode .sn-btn{height:78px;border-radius:18px;font:inherit;font-size:20px;font-weight:700;
-  display:flex;align-items:center;justify-content:center;gap:8px;border:none}
+  display:flex;align-items:center;justify-content:center;gap:8px;border:none;
+  padding:0 12px;text-align:center;line-height:1.15;white-space:normal;overflow-wrap:break-word;word-break:break-word}
 #seniorMode .sn-btn.solid{background:#17483B;color:#F0E0B8}
 #seniorMode .sn-btn.out{background:#fff;color:#17483B;border:1.6px solid rgba(23,72,59,.35)}
 #seniorMode .sn-btn[disabled]{opacity:.38}
