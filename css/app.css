@@ -1446,43 +1446,43 @@ body.sheet-open .sheet { overscroll-behavior: contain; touch-action: pan-y; }
 /* ---------- شاشة «المزيد»: كروت مربّعة (التصميم ٤ المعتمد) ---------- */
 .page.more-cards {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px 18px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
   align-items: start;
-  padding: 6px 28px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 28px);
+  padding: 6px 20px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 28px);
 }
 .page.more-cards > .section-title { grid-column: 1 / -1; margin: 10px 2px 0; }
 .page.more-cards > .row {
   margin: 0; width: auto; aspect-ratio: 1;
-  flex-direction: column; justify-content: center; gap: 8px;
-  text-align: center; padding: 10px 8px; border-radius: 24px;
+  flex-direction: column; justify-content: center; gap: 6px;
+  text-align: center; padding: 6px 4px; border-radius: 18px;
   background: rgba(217, 193, 139, .07);
   border: 1px solid rgba(217, 193, 139, .2);
 }
-.page.more-cards > .row.row-round { border-radius: 24px; padding: 10px 8px; }
+.page.more-cards > .row.row-round { border-radius: 18px; padding: 6px 4px; }
 .page.more-cards > .row .ico.badge {
-  width: 62px; height: 62px; margin: 0;
+  width: 34px; height: 34px; margin: 0;
   border: none; background: transparent;
 }
-.page.more-cards > .row .ico.badge svg { width: 40px; height: 40px; }
+.page.more-cards > .row .ico.badge svg { width: 26px; height: 26px; }
 .page.more-cards > .row .txt { flex: none; }
-.page.more-cards > .row .txt b { font-size: 12px; line-height: 1.4; }
+.page.more-cards > .row .txt b { font-size: 10.5px; line-height: 1.35; white-space: nowrap; letter-spacing: -.2px; }
 .page.more-cards > .row .txt small { display: none; }
 .page.more-cards > .row .val { display: none; }
 .page.more-cards > .ms-feature {
   grid-column: auto; margin: 0; aspect-ratio: 1;
-  flex-direction: column; justify-content: center; gap: 8px; text-align: center;
-  padding: 10px 8px; border-radius: 24px;
+  flex-direction: column; justify-content: center; gap: 6px; text-align: center;
+  padding: 6px 4px; border-radius: 18px;
   background: rgba(217, 193, 139, .16);
   border: 1px solid rgba(217, 193, 139, .4);
   box-shadow: none;
 }
 .page.more-cards > .ms-feature .ic {
-  width: 70px; height: 70px; border-radius: 0; background: transparent; border: none;
+  width: 36px; height: 36px; border-radius: 0; background: transparent; border: none;
 }
-.page.more-cards > .ms-feature .ic svg { width: 44px; height: 44px; }
+.page.more-cards > .ms-feature .ic svg { width: 29px; height: 29px; }
 .page.more-cards > .ms-feature .tx { flex: none; }
-.page.more-cards > .ms-feature .tx b { font-size: 12.5px; }
+.page.more-cards > .ms-feature .tx b { font-size: 10.5px; white-space: nowrap; letter-spacing: -.2px; }
 .page.more-cards > .ms-feature .tx small { display: none; }
 .page.more-cards > .ms-feature .go { display: none; }
 .page.more-cards > div.center { grid-column: 1 / -1; }
