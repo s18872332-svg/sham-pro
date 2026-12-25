@@ -162,3 +162,11 @@
 .ms-place-chip span{flex:1}
 .ms-place-chip button{background:rgba(240,224,184,.16);border:none;color:#F0E0B8;font:inherit;font-size:11.5px;
   font-weight:700;padding:5px 10px;border-radius:9px}
+
+/* حالة تعذّر الوصول لسيرفر الخريطة (بلا رسالة «لازم إنترنت» الغلط) */
+.ms-offline{padding:18px 16px;border-radius:18px;border:1.2px dashed rgba(217,193,139,.4);background:rgba(217,193,139,.06);text-align:center}
+.ms-offline .t{display:flex;gap:10px;align-items:flex-start;text-align:right;margin-bottom:14px}
+.ms-offline .t svg{flex:none;margin-top:2px;color:#E8D3A4}
+.ms-offline b{display:block;font-size:13.5px;color:var(--ivory,#F5F2E9);margin-bottom:4px}
+.ms-offline small{display:block;font-size:12px;line-height:1.7;color:rgba(245,242,233,.7)}
+.ms-offline .ms-btn{width:100%;height:46px;font-size:13.5px}

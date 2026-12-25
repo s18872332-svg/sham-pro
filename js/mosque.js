@@ -70,38 +70,64 @@ function cacheSet(lat, lng, items) {
 }
 
 /* مساجد قريبة من OpenStreetMap (Overpass API) */
-function overpass(lat, lng, radius) {
+const OVERPASS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+];
+const OVERPASS_MS = 12000;
+
+function parseOverpass(j) {
+  return asList(j && j.elements).map((e) => {
+    const la = e.lat != null ? e.lat : (e.center && e.center.lat);
+    const lo = e.lon != null ? e.lon : (e.center && e.center.lon);
+    if (la == null || lo == null) return null;
+    const t = e.tags || {};
+    return {
+      id: 'osm-' + (e.type || 'node') + '-' + e.id,
+      name: t.name || t['name:ar'] || t['name:en'] || '',
+      type: 'mosque',
+      lat: la,
+      lng: lo,
+      city: t['addr:city'] || '',
+      address: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '),
+      services: {
+        water: t.drinking_water === 'yes' ? true : null,
+        wc: t.toilets === 'yes' ? true : null,
+        women: t['prayer_hall:women'] === 'yes' ? true : null,
+        parking: t.parking === 'yes' ? true : null,
+        accessible: t.wheelchair === 'yes' ? true : null,
+        library: t.library === 'yes' ? true : null,
+      },
+      source: 'osm',
+    };
+  }).filter(Boolean);
+}
+
+/* سيرفرات Overpass بالترتيب: أول واحد بيرد منستعملو — محاولة وحدة لكل سيرفر بمهلة ١٢ ثانية */
+async function overpass(lat, lng, radius) {
   const q = `[out:json][timeout:25];(node["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng});way["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${lat},${lng}););out center tags 120;`;
-  return fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'data=' + encodeURIComponent(q),
-  })
-    .then((r) => { if (!r.ok) throw new Error('overpass ' + r.status); return r.json(); })
-    .then((j) => asList(j.elements).map((e) => {
-      const la = e.lat != null ? e.lat : (e.center && e.center.lat);
-      const lo = e.lon != null ? e.lon : (e.center && e.center.lon);
-      if (la == null || lo == null) return null;
-      const t = e.tags || {};
-      return {
-        id: 'osm-' + (e.type || 'node') + '-' + e.id,
-        name: t.name || t['name:ar'] || t['name:en'] || '',
-        type: t.amenity === 'place_of_worship' ? (t.building === 'mosque' ? 'mosque' : 'mosque') : 'mosque',
-        lat: la,
-        lng: lo,
-        city: t['addr:city'] || '',
-        address: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '),
-        services: {
-          water: t.drinking_water === 'yes' ? true : null,
-          wc: t.toilets === 'yes' ? true : null,
-          women: t['prayer_hall:women'] === 'yes' ? true : null,
-          parking: t.parking === 'yes' ? true : null,
-          accessible: t.wheelchair === 'yes' ? true : null,
-          library: t.library === 'yes' ? true : null,
-        },
-        source: 'osm',
-      };
-    }).filter(Boolean));
+  let last = null;
+  for (const url of OVERPASS) {
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ac ? setTimeout(() => { try { ac.abort(); } catch (e) { /* ignore */ } }, OVERPASS_MS) : null;
+    try {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'data=' + encodeURIComponent(q),
+        signal: ac ? ac.signal : undefined,
+      });
+      if (timer) clearTimeout(timer);
+      if (!r.ok) { last = new Error('overpass ' + r.status); continue; }
+      const j = await r.json();
+      return parseOverpass(j);
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      last = e;
+    }
+  }
+  throw last || new Error('overpass');
 }
 
 /* ------------------------------------------------------------------ */
@@ -492,7 +518,7 @@ export async function renderHome(root, state, save, go) {
     else { nearby = []; pins(nearby, a); }
     overpass(a.lat, a.lng, 5000)
       .then((items) => { nearby = items; cacheSet(a.lat, a.lng, items); pins(items, a); })
-      .catch(() => { /* بلا نت: بضل موقع المستخدم */ });
+      .catch(() => { toast('ما قدرنا نجيب مساجد الخريطة هلق — جرّب «القريبة منّي»'); });
   };
   const refresh = () => {
     const a = loc();
@@ -618,9 +644,19 @@ export async function renderNearby(root, state, save, go) {
       cacheSet(a.lat, a.lng, items);
       paint(a, items, false);
     } catch (e) {
-      if (!c) {
-        listEl.innerHTML = `<div class="empty">ما قدرنا نجيب المساجد — لازم إنترنت. جرّب مرة تانية أو شوف «المساجد المشهورة».</div>`;
-      }
+      if (c) { toast('ما قدرنا نحدّث القائمة — هاي آخر قائمة محفوظة'); return; }
+      const online = (typeof navigator === 'undefined' || navigator.onLine !== false);
+      listEl.innerHTML = `<div class="ms-offline">
+        <div class="t">${icon('info', 18)}<span><b>ما قدرنا نوصل لخريطة المساجد هلق</b>
+          <small>${online ? 'الإنترنت شغال عندك، بس سيرفر الخريطة ما رد. جرّب مرة تانية.' : 'الجهاز مش موصول بالإنترنت. وصّل النت وجرّب مرة تانية.'}</small></span></div>
+        <button class="ms-btn solid" id="msRetryFetch">جرّب مرة تانية</button>
+        <div class="ms-src" style="margin-top:8px">أو شوف «المساجد المشهورة» — محفوظة داخل التطبيق.</div>
+      </div>`;
+      const rb = $('#msRetryFetch', listEl);
+      if (rb) rb.addEventListener('click', () => {
+        listEl.innerHTML = '<div class="empty">عم نجيب المساجد…</div>';
+        fetchFor(a);      /* محاولة وحدة بس — بلا حلقة */
+      });
     }
   };
 

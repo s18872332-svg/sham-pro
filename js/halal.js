@@ -7,7 +7,7 @@
 import { $, toAr, icon } from './util.js';
 import * as Geo from './geo.js';
 
-const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const CACHE_MS = 60 * 60 * 1000;
 const MAX_ITEMS = 40;
 const RADIUS = 2000;
