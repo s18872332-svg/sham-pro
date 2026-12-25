@@ -1,5 +1,7 @@
 /* SHAM PRO — Quran module */
 import { $, $$, toAr, icon, toast, openSheet, hijriShort, asList, sectionUnavailable } from './util.js';
+import { t, lang } from './i18n.js';
+import { surahName as surahLatin } from './places.js';
 import * as Wird from './wird.js';
 
 let DATA = null;
@@ -74,7 +76,7 @@ export function ensure() {
 
 export const isLoaded = () => !!DATA;
 
-const REV = { Meccan: 'مكية', Medinan: 'مدنية' };
+const REV = { Meccan: 'quran.meccan', Medinan: 'quran.medinan' };
 
 /* Ayat chosen for "ayah of the day" — short, well known, comforting */
 const AYAH_POOL = [
@@ -182,13 +184,13 @@ function progressPct() {
 
 export function renderList(root, state, save) {
   if (!asList(DATA && DATA.surahs).length) {
-    return sectionUnavailable(root, 'المصحف الشريف', 'ما قدرنا نحمّل المصحف', () => { LOADING = null; renderList(root, state, save); });
+    return sectionUnavailable(root, t('quran.title'), t('quran.loadFailTitle'), () => { LOADING = null; renderList(root, state, save); });
   }
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h1>المصحف الشريف</h1>
-        <div class="sub">${toAr(114)} سورة · ${toAr(6236)} آية</div>
+        <h1>${t('quran.title')}</h1>
+        <div class="sub">${t('quran.sub', { s: toAr(114), a: toAr(6236) })}</div>
       </div>
       <div class="spacer"></div>
       <button class="icon-btn" id="bmBtn" title="المفضلة">${icon('bookmarks', 20)}</button>
@@ -196,16 +198,16 @@ export function renderList(root, state, save) {
     <div class="page tight">
       <div style="padding:0 16px 12px">
         <div class="seg">
-          <button class="on">المصحف</button>
-          <a href="#/quran/wird">رحلتي مع القرآن</a>
+          <button class="on">${t('quran.tabBook')}</button>
+          <a href="#/quran/wird">${t('quran.tabJourney')}</a>
         </div>
       </div>
       <div style="padding:0 16px 12px">
         ${resumeCard(state)}
         <div class="q-tools">
-          <button class="btn" id="qMark">${icon('bookmarks', 15)} علامة</button>
-          <button class="btn" id="qMarks">علاماتي</button>
-          <button class="btn" id="qKhatma">ختمة</button>
+          <button class="btn" id="qMark">${icon('bookmarks', 15)} ${t('quran.mark')}</button>
+          <button class="btn" id="qMarks">${t('quran.marks')}</button>
+          <button class="btn" id="qKhatma">${t('quran.khatma')}</button>
         </div>
       </div>
       <div style="padding:0 16px 10px">
@@ -220,7 +222,7 @@ export function renderList(root, state, save) {
     const last = st.quran.last;
     const pct = progressPct();
     const k = khatma();
-    const sn = last ? surahName(last.s) : (k ? surahName(k.from) : 'الفاتحة');
+    const sn = last ? surahName(last.s) : (k ? surahName(k.from) : surahName(1));
     const ay = last ? toAr(last.a) : toAr(1);
     const pg = last && last.p ? toAr(last.p) : (last ? toAr(pageOf(last.s, last.a)) : '');
     const jz = last && last.j ? toAr(last.j) : (last ? toAr(juzOf(last.s, last.a)) : '');
@@ -234,16 +236,16 @@ export function renderList(root, state, save) {
     const href = last ? `#/quran/${last.s}` : '#/quran/1';
     return `<div class="q-resume">
       <div class="q-resume-top">
-        <div class="q-ring" style="--p:${pct}"><span>${toAr(pct)}٪</span></div>
+        <div class="q-ring" style="--p:${pct}"><span>${pctText(pct)}</span></div>
         <div class="q-resume-txt">
-          <small>${last ? 'آخر ما قرأت' : 'ابدأ من'}</small>
-          <b>${sn} · آية ${ay}${pg && pg !== '٠' ? ` · الصفحة ${pg}` : ''}</b>
+          <small>${last ? t('quran.lastRead') : t('quran.startFrom')}</small>
+          <b>${sn} · ${t('quran.ayahWord')} ${ay}${pg && pg !== '٠' ? ` · ${t('quran.page', { n: pg })}` : ''}</b>
           ${snippet ? `<em>${snippet}</em>` : ''}
-          ${jz && jz !== '٠' ? `<small class="q-juz">الجزء ${jz}</small>` : ''}
-          ${k ? `<small class="q-khat">ختمتك: ${surahName(k.from)} ← ${surahName(k.to)}</small>` : ''}
+          ${jz && jz !== '٠' ? `<small class="q-juz">${t('quran.juz', { n: jz })}</small>` : ''}
+          ${k ? `<small class="q-khat">${surahName(k.from)} ← ${surahName(k.to)}</small>` : ''}
         </div>
       </div>
-      <a class="btn solid q-go" href="${href}">أكمل القراءة</a>
+      <a class="btn solid q-go" href="${href}">${t('quran.continue')}</a>
     </div>`;
   }
 
@@ -255,8 +257,8 @@ export function renderList(root, state, save) {
       .map((s) => `
         <a class="surah" href="#/quran/${s.n}">
           <span class="no">${toAr(s.n)}</span>
-          <span class="name">${s.name}</span>
-          <span class="meta"><span>${REV[s.rev] || s.rev}</span><span>${toAr(s.ayahs.length)} آية</span></span>
+          <span class="name">${surahName(s.n)}</span>
+          <span class="meta"><span>${t(REV[s.rev] || 'quran.meccan')}</span><span>${toAr(s.ayahs.length)} ${t('quran.ayahWord')}</span></span>
         </a>`)
       .join('');
   };
@@ -269,10 +271,10 @@ export function renderList(root, state, save) {
     const last = state.quran.last || { s: 1, a: 1 };
     if (!Array.isArray(state.quran.bookmarks)) state.quran.bookmarks = [];
     const exists = state.quran.bookmarks.some((b) => b.s === last.s && b.a === last.a);
-    if (exists) { toast('هالموضع محفوظ من قبل', 2200); return; }
+    if (exists) { toast(t('quran.alreadyMarked'), 2200); return; }
     state.quran.bookmarks.unshift({ s: last.s, a: last.a, t: Date.now() });
     save();
-    toast(`انحفظت علامة: ${surahName(last.s)} · آية ${toAr(last.a)}`, 2600);
+    toast(`${t('quran.mark')}: ${surahName(last.s)} · ${t('quran.ayahWord')} ${toAr(last.a)}`, 2600);
   });
 
   /* علاماتي */
@@ -283,31 +285,37 @@ export function renderList(root, state, save) {
 
   $('#bmBtn', root).addEventListener('click', () => {
     const bms = state.quran.bookmarks;
-    openSheet('المواضع المحفوظة', bms.length ? bms.map((b, i) => `
+    openSheet(t('quran.marks'), bms.length ? bms.map((b, i) => `
       <a class="opt" href="#/quran/${b.s}" data-i="${i}">
         <span class="check">${icon('bookmarks', 16)}</span>
-        <span style="flex:1">${surahName(b.s)} · الآية ${toAr(b.a)}</span>
+        <span style="flex:1">${surahName(b.s)} · ${t('quran.ayahWord')} ${toAr(b.a)}</span>
         <span class="val small muted">${hijriShort(new Date(b.t || Date.now()))}</span>
-      </a>`).join('') : '<div class="empty">لا مواضع محفوظة بعد</div>', (sheet, close) => {
+      </a>`).join('') : '<div class="empty">' + t('quran.noMarks') + '</div>', (sheet, close) => {
       $$('.opt', sheet).forEach((a) => a.addEventListener('click', () => close()));
     });
   });
 }
 
+/* النسبة المئوية: ٪ بالعربي، % بغيره */
+function pctText(n) {
+  return lang() === 'ar' ? `${toAr(n)}٪` : `${n}%`;
+}
+
 function surahName(n) {
-  return DATA && DATA.surahs[n - 1] ? DATA.surahs[n - 1].name : '';
+  const ar = DATA && DATA.surahs[n - 1] ? DATA.surahs[n - 1].name : '';
+  return surahLatin(n, ar);      /* غير العربي: الاسم بالحروف اللاتينية المتعارف عليها */
 }
 
 /* نافذة «علاماتي» */
 function openMarks(state, save, root) {
   const bms = (state.quran && state.quran.bookmarks) || [];
-  openSheet('علاماتي', bms.length ? bms.map((b, i) => `
+  openSheet(t('quran.marks'), bms.length ? bms.map((b, i) => `
     <a class="opt" href="#/quran/${b.s}" data-i="${i}">
       <span class="check">${icon('bookmarks', 16)}</span>
-      <span style="flex:1">${surahName(b.s)} · الآية ${toAr(b.a)}</span>
+      <span style="flex:1">${surahName(b.s)} · ${t('quran.ayahWord')} ${toAr(b.a)}</span>
       <span class="val small muted">${hijriShort(new Date(b.t || Date.now()))}</span>
-    </a>`).join('') + '<div class="center small muted" style="margin-top:10px">اضغط علامة على أي آية من داخل السورة</div>'
-    : '<div class="empty">لا علامات بعد — افتح أي سورة واضغط أيقونة العلامة فوق</div>', (sheet, close) => {
+    </a>`).join('') + '<div class="center small muted" style="margin-top:10px">' + t('quran.marksHint') + '</div>'
+    : '<div class="empty">' + t('quran.noMarks') + '</div>', (sheet, close) => {
     $$('.opt', sheet).forEach((a) => a.addEventListener('click', () => close()));
   });
 }
@@ -316,27 +324,27 @@ function openMarks(state, save, root) {
 function openKhatma(state, save, root) {
   const k = khatma();
   const opts = (sel) => DATA.surahs.map((s) => `<option value="${s.n}" ${sel === s.n ? 'selected' : ''}>${toAr(s.n)} · ${s.name}</option>`).join('');
-  openSheet('ختمتي', `
-    <div class="small muted" style="line-height:1.8;margin-bottom:10px">حدّد من وين لوين بدك تختم، والتقدّم بيمشي لحاله مع قراءتك.</div>
-    <label class="field"><span>من سورة</span><select id="khFrom">${opts(k ? k.from : 1)}</select></label>
-    <label class="field"><span>لـ سورة</span><select id="khTo">${opts(k ? k.to : 114)}</select></label>
-    <div class="q-khbar"><div class="bar"><i style="width:${progressPct()}%"></i></div><small>${toAr(progressPct())}٪ من ختمتك</small></div>
-    <button class="btn solid" id="khSave" style="width:100%;margin-top:10px">احفظ الختمة</button>
-    ${k ? '<button class="btn" id="khClear" style="width:100%;margin-top:8px">شيل الختمة</button>' : ''}
+  openSheet(t('quran.khatmaTitle'), `
+    <div class="small muted" style="line-height:1.8;margin-bottom:10px">${t('quran.khatmaHint')}</div>
+    <label class="field"><span>${t('quran.fromSurah')}</span><select id="khFrom">${opts(k ? k.from : 1)}</select></label>
+    <label class="field"><span>${t('quran.toSurah')}</span><select id="khTo">${opts(k ? k.to : 114)}</select></label>
+    <div class="q-khbar"><div class="bar"><i style="width:${progressPct()}%"></i></div><small>${pctText(progressPct())} · ${t('quran.khatmaTitle')}</small></div>
+    <button class="btn solid" id="khSave" style="width:100%;margin-top:10px">${t('quran.saveKhatma')}</button>
+    ${k ? `<button class="btn" id="khClear" style="width:100%;margin-top:8px">${t('quran.clearKhatma')}</button>` : ''}
   `, (sheet, close) => {
     $('#khSave', sheet).addEventListener('click', () => {
       const from = +$('#khFrom', sheet).value;
       const to = +$('#khTo', sheet).value;
-      if (from > to) { toast('البداية لازم تكون قبل النهاية', 2600); return; }
+      if (from > to) { toast(t('quran.orderBad'), 2600); return; }
       setKhatma(from, to);
       close();
-      toast('انحفظت ختمتك', 2400);
+      toast(t('quran.saved'), 2400);
       renderList(root, state, save);
     });
     const cl = $('#khClear', sheet);
     if (cl) cl.addEventListener('click', () => {
       try { localStorage.removeItem(KHATMA_KEY); } catch (e) { /* ignore */ }
-      close(); toast('انشالت الختمة', 2200); renderList(root, state, save);
+      close(); toast(t('quran.removed'), 2200); renderList(root, state, save);
     });
   });
 }
@@ -375,7 +383,7 @@ function ensureAudio() {
   audioEl.addEventListener('ended', () => {
     if (!playState.seq) { stopAudio(); return; }
     const next = playState.a + 1;
-    if (next > ayahCount(playState.s)) { stopAudio(); toast('خلصت السورة', 2400); return; }
+    if (next > ayahCount(playState.s)) { stopAudio(); toast(t('quran.surahEnded'), 2400); return; }
     playAyah(playState.s, next, true);
   });
   audioEl.addEventListener('error', () => {
@@ -449,7 +457,7 @@ function playAyah(s, a, seq) {
 window.ShamAudioEnded = function () {
   if (!playState.seq) { stopAudio(); return; }
   const next = playState.a + 1;
-  if (next > ayahCount(playState.s)) { stopAudio(); toast('خلصت السورة', 2400); return; }
+  if (next > ayahCount(playState.s)) { stopAudio(); toast(t('quran.surahEnded'), 2400); return; }
   playAyah(playState.s, next, true);
 };
 
