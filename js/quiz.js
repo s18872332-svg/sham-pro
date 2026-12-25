@@ -1,6 +1,7 @@
 /* SHAM PRO — المسابقات: ٦ أبواب، ١٠ أسئلة في الجولة، نتيجة بحلقة ذهبية.
    كل شي محلي: البنك في data/quiz.json، والتقدّم بحالة التطبيق. بلا حساب وبلا شبكة. */
 import { $, $$, toAr, icon, toast, openSheet, decorateFrames, asList, sectionUnavailable } from './util.js';
+import { t, lang } from './i18n.js';
 
 let DATA = null;
 let LOADING = null;
@@ -27,7 +28,8 @@ export const totalQuestions = () => asList(DATA && DATA.categories).reduce((n, c
 export const categoryCount = () => asList(DATA && DATA.categories).length;
 
 /* ---------- helpers ---------- */
-const LETTERS = ['أ', 'ب', 'ج', 'د'];
+/* حروف الخيارات بلغة الواجهة: عربي أ/ب/ج/د، وغيره A/B/C/D (بلا أي لاحقة) */
+const LETTERS = () => (lang() === 'ar' ? ['أ', 'ب', 'ج', 'د'] : ['A', 'B', 'C', 'D']);
 
 const quizState = (state) => {
   if (!state.quiz || typeof state.quiz !== 'object') state.quiz = { best: {} };
@@ -197,27 +199,27 @@ function renderQuestion(root, state, save) {
 
   root.innerHTML = `
     <div class="page-head">
-      <div><h1 class="quiz-h1">${run.title}</h1><div class="sub">سؤال ${toAr(n)} من ${toAr(total)}</div></div>
+      <div><h1 class="quiz-h1">${run.title}</h1><div class="sub">${t('quiz.qOf', { n: toAr(n), m: toAr(total) })}</div></div>
     </div>
     <div class="page quiz-page">
       <div class="quiz-prog">
         <div class="track"><i style="width:${pct}%"></i></div>
-        <span class="cnt">${toAr(n)} من ${toAr(total)}</span>
+        <span class="cnt">${t('quiz.qOf', { n: toAr(n), m: toAr(total) })}</span>
       </div>
 
       <div class="frame quiz-card" id="qCard">
-        <span class="quiz-tag">اختر الجواب الصحيح</span>
+        <span class="quiz-tag">${t('quiz.pick')}</span>
         <p class="quiz-q">${item.q}</p>
       </div>
 
       <div class="quiz-ans" id="qAns">
         ${item.opts.map((txt, i) => `<button class="qa" data-i="${i}">
-          <span class="qa-l">${LETTERS[i]}</span><span class="qa-t">${txt}</span>
+          <span class="qa-l">${LETTERS()[i]}</span><span class="qa-t">${txt}</span>
         </button>`).join('')}
       </div>
 
       <div class="quiz-foot">
-        <button class="btn solid quiz-cta" id="qCta" disabled>تأكيد الجواب</button>
+        <button class="btn solid quiz-cta" id="qCta" disabled>${t('quiz.confirm')}</button>
       </div>
     </div>`;
 

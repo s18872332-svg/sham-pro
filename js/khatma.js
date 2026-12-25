@@ -2,7 +2,7 @@
    غرفة بكود من ٦ أرقام: كل واحد بياخد جزء من الثلاثين، والتقدّم بيبين للكل.
    الخادم: نفس worker المزامنة (sham-sync) — بيانات الغرفة بالـKV. */
 import { $, toAr, icon, toast, openSheet } from './util.js';
-import { t } from './i18n.js';
+import { t, lang } from './i18n.js';
 import * as Account from './account.js';
 import * as Quran from './quran.js';
 
@@ -240,11 +240,16 @@ function juzAyah(n) {
   const j = JUZ && JUZ[n - 1];
   return j ? j.a : 0;
 }
+/* اسم الجزء بلغة الواجهة: العربي بأسمائه الترتيبية، وغيره «Juz 12» / «12. cüz» */
+function juzLabel(n) {
+  if (lang() === 'ar') return `الجزء ${juzWord(n)}`;
+  return t('khatma.juz', { n });
+}
 /* سطر النطاق: «من الفاتحة إلى البقرة» — من حدود الأجزاء الحقيقية */
 function juzRange(n) {
   const j = JUZ && JUZ[n - 1];
   if (!j || !j.toName) return '';
-  return `من ${j.name} إلى ${j.toName}`;
+  return t('khatma.fromTo', { a: j.name, b: j.toName });
 }
 
 function grid(room) {
@@ -255,10 +260,10 @@ function grid(room) {
     if (j && j.s === 'done') cls = 'done';
     else if (j) cls = 'taken';
     if (j && j.mine) cls += ' mine';
-    const st = !j ? 'متاح' : j.s === 'done' ? '✓ مكتمل' : j.n;
-    out += `<button class="kh-cell ${cls}" data-j="${i}" data-nm="${juzRange(i)}" aria-label="الجزء ${juzWord(i)} — ${juzRange(i)} — ${j ? st : 'متاح'}">
+    const st = !j ? t('khatma.free') : j.s === 'done' ? `✓ ${t('khatma.done')}` : j.n;
+    out += `<button class="kh-cell ${cls}" data-j="${i}" data-nm="${juzRange(i)}" aria-label="${juzLabel(i)} — ${juzRange(i)} — ${j ? st : t('khatma.free')}">
       <i class="khn-no">${toAr(i)}</i>
-      <b>الجزء ${juzWord(i)}</b>
+      <b>${juzLabel(i)}</b>
       <span class="khn">${juzRange(i)}</span>
       <small>${st}</small>
     </button>`;
@@ -299,7 +304,7 @@ function roomHtml(room) {
       <div class="kh-code" id="khCodeChip">الكود <span dir="ltr">${toAr(room.code)}</span></div>
     </div>
     <div class="kh-grid">${grid(room)}</div>
-    <div class="kh-legend"><span><i class="free"></i>متاح</span><span><i class="tk"></i>محجوز</span><span><i class="dn"></i>مكتمل</span></div>
+    <div class="kh-legend"><span><i class="free"></i>${t('khatma.free')}</span><span><i class="tk"></i>${t('khatma.taken')}</span><span><i class="dn"></i>${t('khatma.done')}</span></div>
     ${mineCard}`;
 }
 
@@ -366,16 +371,16 @@ function renderRoom(root, state, save, code, rerender) {
       });
       return;
     }
-    if (j) return toast(`الجزء ${toAr(juz)} مع ${j.n}`);
+    if (j) return toast(t('khatma.takenBy', { juz: juzLabel(juz), n: j.n }));
     const rng = cellName || juzRange(juz);   /* نفس سطر المربع حرفياً */
     const stName = juzName(juz);
-    openSheet(`تاخد الجزء ${juzWord(juz)}؟`, `
+    openSheet(t('khatma.takeQ', { juz: juzLabel(juz) }), `
       <div class="kh-sheet">
-        <div class="kh-sheet-line">${rng ? rng + '.' : 'الجزء ' + toAr(juz) + '.'}</div>
-        ${stName && juzAyah(juz) ? `<div class="kh-sheet-line kh-sheet-dim">يبدأ من ${stName} · الآية ${toAr(juzAyah(juz))}</div>` : ''}
-        <div class="kh-sheet-line kh-sheet-dim">لمّا تخلصو اضغط «خلصت» حتى يشوفو الباقي.</div>
-        <button class="btn solid" id="khS_take">${icon('check', 15)} إي، خُده إلي</button>
-        <button class="btn" id="khS_cancel">إلغاء</button>
+        <div class="kh-sheet-line">${rng ? rng + '.' : juzLabel(juz) + '.'}</div>
+        ${stName && juzAyah(juz) ? `<div class="kh-sheet-line kh-sheet-dim">${t('khatma.startsAt', { s: stName, a: toAr(juzAyah(juz)) })}</div>` : ''}
+        <div class="kh-sheet-line kh-sheet-dim">${t('khatma.whenDoneHint')}</div>
+        <button class="btn solid" id="khS_take">${icon('check', 15)} ${t('khatma.takeYes')}</button>
+        <button class="btn" id="khS_cancel">${t('khatma.cancel')}</button>
       </div>`, (sheet, close) => {
       sheet.querySelector('#khS_take').addEventListener('click', () => { close(); act(juz, 'take'); });
       sheet.querySelector('#khS_cancel').addEventListener('click', close);
