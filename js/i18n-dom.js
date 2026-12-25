@@ -162,8 +162,9 @@ export function localize(root) {
   if (root.nodeType === 3) { doText(root, code); return; }
   if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
   if (root.nodeType === 1) {
-    if (SKIP[root.nodeName]) return;
-    doAttr(root, code);
+    if (SKIP[root.nodeName] && root.nodeName !== 'TEXTAREA') return;
+    doAttr(root, code);              /* placeholder بتاع الـtextarea بينترجم */
+    if (root.nodeName === 'TEXTAREA') return;  /* بس النص اللي بيكتبو المستخدم ما بينلمس */
   }
   const kids = root.childNodes;
   if (!kids) return;
@@ -183,7 +184,7 @@ export function startLocalize() {
       const added = r.addedNodes;
       for (let j = 0; j < added.length; j += 1) {
         const n = added[j];
-        if (n.nodeType === 1 && SKIP[n.nodeName]) continue;
+        if (n.nodeType === 1 && SKIP[n.nodeName] && n.nodeName !== 'TEXTAREA') continue;
         localize(n);
       }
     }

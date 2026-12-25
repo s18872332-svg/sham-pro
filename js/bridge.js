@@ -6,11 +6,23 @@ import { lang, t } from './i18n.js';
 /* بالترتيب الزمني، والشروق معها: البطاقة الموسّعة تعرض الستة، فلا يحسبها التطبيق من عنده */
 const PRAYERS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
+/* اسم المدينة بلغة الواجهة — الغلاف بيعرضو بالإشعار، فما بينبعت عربي إلا بالعربي.
+   cityName هي نفس الدالة اللي بتستعملها الشاشات (بترجع الاسم اللاتيني من داتا المدن). */
+let cityName = null;
+function displayCity(state) {
+  const loc = (state && state.location) || {};
+  const name = loc.city || '';
+  if (!name) return '';
+  if (lang() === 'ar') return name;
+  if (cityName) { try { const v = cityName(); if (v) return v; } catch (e) { /* ignore */ } }
+  return loc.latin || name;
+}
+
 /* سطر صلاة واحد كما يحتاجه التطبيق: الوقت بالدقيقة (مقصوصة لا مقرّبة) وبالثانية وثواني اليوم */
-function prayerRow(t, k) {
-  const h = t[k];
+function prayerRow(tt, k) {
+  const h = tt[k];
   const pad = (n) => String(n).padStart(2, '0');
-  if (h == null) return { key: k, name: Prayer.PRAYER_NAMES[k], hours: null, time: null, exact: null, secondsOfDay: null };
+  if (h == null) return { key: k, name: Prayer.PRAYER_NAMES[k], label: t('prayer.' + k), hours: null, time: null, exact: null, secondsOfDay: null };
   /* الدقائق من التقريب إلى أقرب ثانية ثم إلى أقرب دقيقة — نفس اللي تشوفه على الشاشة،
      ومن غير خطأ الفاصلة العائمة اللي كان ينقص دقيقة من أرقام جدول ديانت */
   const totalSec = Math.round(h * 3600);
@@ -20,6 +32,7 @@ function prayerRow(t, k) {
   return {
     key: k,
     name: Prayer.PRAYER_NAMES[k],
+    label: t('prayer.' + k),
     hours: h,
     time: `${pad(hh)}:${pad(mm)}`,
     exact: `${pad(hh)}:${pad(mm)}:${pad(ss)}`,
@@ -39,21 +52,28 @@ function fallbackAdhan(state) {
   return { voice, length };
 }
 
-export function initBridge(state, save, timesFor) {
+export function initBridge(state, save, timesFor, resolveCity) {
+  cityName = typeof resolveCity === 'function' ? resolveCity : null;
   const readSettings = () => {
     const now = new Date();
-    const t = timesFor(now);
+    const tNow = timesFor(now);
     const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const t2 = timesFor(tomorrow);
     return {
       version: 1,
-      location: { ...state.location },
+      /* city = الاسم بلغة الواجهة (الغلاف بيعرضو)، cityAr = العربي الأصلي */
+      location: { ...state.location, city: displayCity(state), cityAr: (state.location && state.location.city) || '', cityLatin: (state.location && state.location.latin) || '' },
       method: state.method,
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul',
       tzOffset: -now.getTimezoneOffset() / 60,
       /* لغة الواجهة + قوالب نصوص الإشعارات — النيتف بيبني النص منها وقت الإنشاء */
       lang: lang(),
-      strings: { left: t('time.left') },
+      strings: Object.assign(
+        { left: t('time.left') },
+        ...PRAYERS.map((k) => ({ ['prayer.' + k]: t('prayer.' + k), [k]: t('prayer.' + k) })),
+      ),
+      /* أسماء الأوقات الستة بلغة الواجهة بمفتاح الصلاة — الشروق معهم */
+      names: PRAYERS.reduce((o, k) => { o[k] = t('prayer.' + k); return o; }, {}),
       reminders: {
         enabled: !!state.notifications.enabled,
         prayers: state.notifications.prayers !== false,
@@ -63,7 +83,7 @@ export function initBridge(state, save, timesFor) {
       },
       /* نغمة وقت الصلاة الفعلية هي atTone[fajr]؛ adhan احتياط عام بس */
       adhan: fallbackAdhan(state),
-      today: PRAYERS.map((k) => prayerRow(t, k)),
+      today: PRAYERS.map((k) => prayerRow(tNow, k)),
       /* غدًا كاملًا وبنفس الشكل، حتى تُبنى تنبيهات الغد من نفس المصدر (جدول ديانت للمدن التركية) */
       tomorrow: PRAYERS.map((k) => prayerRow(t2, k)),
       /* أذكار المساء: ساعة ثابتة (٢١:٠٠) — eveningAfterAsrMin بقي للتوافق فقط،

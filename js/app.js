@@ -607,6 +607,17 @@ const cityDisplay = () => {
   return (hit && hit.latin) || name;
 };
 
+/* اسم المدينة اللي بيشوفو الغلاف: بلغة الواجهة دايماً — وبينعاد بعتها بس تتبدّل اللغة */
+const pushLocation = () => {
+  try {
+    const l = state.location || {};
+    if (l.lat == null || l.lng == null) return;
+    if (window.ShamNative && typeof window.ShamNative.setLocation === 'function') {
+      window.ShamNative.setLocation(cityDisplay(), l.lat, l.lng);
+    }
+  } catch (e) { /* bridge optional */ }
+};
+
 const pushAlerts = () => {
   try {
     if (window.ShamNative && typeof window.ShamNative.setPrayerAlerts === 'function') {
@@ -647,6 +658,9 @@ const pushAlerts = () => {
       /* أسماء المؤذنين لكل صوت: لاتيني لغير العربي، عربي للعربي */
       out.voices = {};
       ADHAN_VOICES.forEach((v) => { out.voices['voice.' + v.id] = voiceName(v); });
+      /* أسماء الأوقات الستة بلغة الواجهة بمفتاح الصلاة — الشروق معهم */
+      out.names = {};
+      ROW.forEach((k) => { out.names[k] = t('prayer.' + k); });
       /* مواقيت اليوم كاملة جاهزة للعرض (نفس تنسيق التطبيق) — بتشمل الشروق حتى يعبّي الغلاف خانتو */
       try {
         const tt = (nextPrayer() || {}).times || {};
@@ -1063,6 +1077,7 @@ function renderMore() {
         try { showLangChange(t('lang.changing')); } catch (e) { /* الطبقة اختيارية */ }
         /* الإشعارات الجاية لازم تكون باللغة الجديدة */
         try { pushAlerts(); } catch (e) { /* bridge optional */ }
+        try { pushLocation(); } catch (e) { /* bridge optional */ }
       }));
     });
   });
@@ -1072,11 +1087,7 @@ function renderMore() {
     state.location = { lat: c.lat, lng: c.lng, city: c.city, latin: c.latin || '', country: c.country, cc: c.cc || '', tz: c.tz || '', source };
     syncDiyanet(true);
     save();
-    try {
-      if (window.ShamNative && typeof window.ShamNative.setLocation === 'function') {
-        window.ShamNative.setLocation(c.city, c.lat, c.lng);
-      }
-    } catch (e) { /* bridge optional */ }
+    pushLocation();
     renderMore();
     scheduleReminders();
     refreshAdhanSchedule(true);   /* المدينة تغيّرت — نعيد جدولة الأذان */
@@ -1957,8 +1968,9 @@ function boot() {
 
   /* الاسم القديم — نفس السلوك */
   window.ShamBack = window.shamproBack;
-  initBridge(state, save, timesFor);
+  initBridge(state, save, timesFor, cityDisplay);
   pushAlerts();   /* قوالب نصوص الإشعارات بلغة الواجهة — بتتبعت للجسر مع كل فتحة وبس تتبدّل اللغة */
+  pushLocation(); /* اسم المدينة بلغة الواجهة — الغلاف بيخزّنو ويعرضو بالإشعار */
   syncDiyanet(false);
   refreshAdhanSchedule(true);   /* جدولة الأذان عند الإقلاع */
   /* أول تشغيل: شاشة الأذان مرة وحدة (اختيارية — فيها «بعدين») */
