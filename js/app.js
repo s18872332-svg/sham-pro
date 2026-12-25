@@ -25,7 +25,7 @@ import * as Gratitude from './gratitude.js';
 import * as Senior from './senior.js';
 import * as Mosque from './mosque.js';
 import { initBridge } from './bridge.js';
-import { initI18n, t, lang, dir } from './i18n.js';
+import { initI18n, t, lang, dir, LANGS, savedChoice, saveChoice, setLang, detectLang } from './i18n.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
   loadState, saveState, BUILD, fmtClock, fmtCountdown, hijriLine, hijriShort, gregorianLine, todayKey, CITIES, pad2,
@@ -955,6 +955,7 @@ function renderMore() {
         ${card({ tag: 'button', id: 'themeRow', ic: 'palette', label: t('more.theme') })}
         ${card({ tag: 'button', id: 'seniorRow', ic: 'users', label: t('more.senior') })}
         ${card({ href: '#/reminders', ic: 'bell', label: t('more.reminders') })}
+        ${card({ tag: 'button', id: 'langRow', ic: 'device', label: t('more.language') })}
         ${card({ tag: 'button', id: 'sourcesRow', ic: 'info', label: t('more.sources') })}
       </div>
       <div class="center small muted" style="margin-top:18px">${t('app.name')} · <span dir="ltr" style="unicode-bidi:isolate">${BUILD}</span><br><span id="buildNote">${t('more.buildNote')}</span></div>
@@ -965,6 +966,27 @@ function renderMore() {
   const seniorRow = $('#seniorRow');
   if (seniorRow) seniorRow.addEventListener('click', (e) => Senior.open(state, save, goSeniorRoute, seniorApi(), { x: e.clientX, y: e.clientY }));
   $('#goalsRow').addEventListener('click', openGoals);
+  /* اللغة: قائمة الـ١٧ + «لغة الجهاز» — التغيير فوري وبينحفظ */
+  const langRow = $('#langRow');
+  if (langRow) langRow.addEventListener('click', () => {
+    const cur = savedChoice();
+    const row = (code, name, note) => `<button class="opt ${cur === code ? 'on' : ''}" data-lang="${code}" style="width:100%;text-align:start">
+        <span class="check">${cur === code ? icon('check', 16) : ''}</span>
+        <span style="flex:1;margin-inline-start:8px">${name}${note ? ` <span class="small muted">${note}</span>` : ''}</span></button>`;
+    const list = LANGS.map((l) => row(l.c, l.name, l.c === detectLang() && l.c !== 'ar' ? '' : '')).join('');
+    openSheet(t('lang.title'), `
+      ${row('device', t('lang.device'), t('lang.deviceNote'))}
+      <div style="height:8px"></div>
+      ${list}`, (sheet, close) => {
+      sheet.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
+        const code = b.getAttribute('data-lang');
+        saveChoice(code);
+        setLang(code === 'device' ? detectLang() : code);
+        close();
+        renderMore();
+      }));
+    });
+  });
   checkBuildNote();
 
   const applyCity = (c, source) => {

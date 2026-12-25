@@ -73,6 +73,10 @@ const ar = {
   'more.senior': 'وضع كبار السن',
   'more.reminders': 'التذكيرات',
   'more.sources': 'المصادر',
+  'more.language': 'اللغة',
+  'lang.title': 'اختر اللغة',
+  'lang.device': 'لغة الجهاز',
+  'lang.deviceNote': 'بتتبع لغة جهازك تلقائيًا',
   'more.buildNote': 'النسخة التي يعملها جهازك',
   'more.buildUpToDate': 'النسخة الحالية · محدّثة',
   'more.buildStale': 'النسخة المخزنة {build} — حدّث الصفحة',
@@ -127,6 +131,10 @@ const en = {
   'more.senior': 'Senior mode',
   'more.reminders': 'Reminders',
   'more.sources': 'Sources',
+  'more.language': 'Language',
+  'lang.title': 'Choose language',
+  'lang.device': 'Device language',
+  'lang.deviceNote': 'Follows your device language automatically',
   'more.buildNote': 'The build your device runs',
   'more.buildUpToDate': 'Current version · up to date',
   'more.buildStale': 'Stored version {build} — reload the page',
@@ -181,6 +189,10 @@ const tr = {
   'more.senior': 'Yaşlı modu',
   'more.reminders': 'Hatırlatıcılar',
   'more.sources': 'Kaynaklar',
+  'more.language': 'Dil',
+  'lang.title': 'Dil seçin',
+  'lang.device': 'Cihaz dili',
+  'lang.deviceNote': 'Cihaz dilinizi otomatik izler',
   'more.buildNote': 'Cihazınızın çalıştırdığı sürüm',
   'more.buildUpToDate': 'Geçerli sürüm · güncel',
   'more.buildStale': 'Kayıtlı sürüm {build} — sayfayı yenile',
@@ -189,6 +201,17 @@ const tr = {
 const DICT = { ar, en, tr };
 
 let cur = DEFAULT_LANG;
+const STORE = 'shampro.lang';        /* 'device' أو رمز لغة محفوظ */
+
+export function savedChoice() {
+  try { return localStorage.getItem(STORE) || 'device'; } catch (e) { return 'device'; }
+}
+export function saveChoice(choice) {
+  try {
+    if (!choice || choice === 'device') localStorage.removeItem(STORE);
+    else localStorage.setItem(STORE, choice);
+  } catch (e) { /* ignore */ }
+}
 
 /* اللغة المدعومة من رمز الجهاز، وإلا العربي */
 export function detectLang() {
@@ -240,7 +263,8 @@ export function translateDom(root) {
 
 /* الإقلاع: لغة الجهاز (أو ?lang= للتجربة) وبعدها الترجمة */
 export function initI18n() {
-  let code = detectLang();
+  const saved = savedChoice();
+  let code = (saved !== 'device' && DICT[saved]) ? saved : detectLang();
   try {
     const q = new URLSearchParams(location.search).get('lang');
     if (q && DICT[q.toLowerCase().split(/[-_]/)[0]]) code = q.toLowerCase().split(/[-_]/)[0];
