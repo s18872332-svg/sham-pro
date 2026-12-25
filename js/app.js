@@ -28,6 +28,7 @@ import { initBridge } from './bridge.js';
 import { initI18n, t, lang, dir, LANGS, savedChoice, saveChoice, setLang, detectLang } from './i18n.js';
 import { startLocalize } from './i18n-dom.js';
 import { phrase } from './i18n-phrases.js';
+import { NATIVE_UI } from './i18n-native.js';
 import { fetchPlace, cachedPlace, surahName } from './places.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
@@ -618,6 +619,8 @@ const pushAlerts = () => {
         short: shortLabelPlain(),     /* وصف «أذان قصير» بلغة الواجهة بلا رقم */
         full: voiceName(voiceOf((alertsState().at && alertsState().at.fajr || state.adhan.voice))),
       };
+      /* نصوص شاشات الغلاف (جافا) بلغة الواجهة */
+      out.ui = NATIVE_UI[lang()] || NATIVE_UI.en;
       /* أسماء المؤذنين لكل صوت: لاتيني لغير العربي، عربي للعربي */
       out.voices = {};
       ADHAN_VOICES.forEach((v) => { out.voices['voice.' + v.id] = voiceName(v); });
