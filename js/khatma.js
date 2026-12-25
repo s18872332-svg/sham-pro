@@ -176,7 +176,7 @@ function renderStart(root, state, save, rerender) {
           ${ring(room.done, 30)}
           <div class="kh-t"><b>${roomTitle(room.name)}</b>
             <small>${countLine(room.done, room.count)}</small>
-            <div class="kh-code-inline">الكود <span dir="ltr">${toAr(room.code)}</span></div>
+            <div class="kh-code-inline">${t('khatma.code')} <span dir="ltr">${toAr(room.code)}</span></div>
           </div>
         </div>
         <button class="btn solid" id="khOpen">${icon('book', 15)} افتح الختمة</button>
@@ -305,7 +305,7 @@ function roomHtml(room) {
         <div class="kh-t"><b>${roomTitle(room.name)}</b><small>${countLine(room.done, room.count)}</small>
           <div class="kh-chips">${members}</div></div>
       </div>
-      <div class="kh-code" id="khCodeChip">الكود <span dir="ltr">${toAr(room.code)}</span></div>
+      <div class="kh-code" id="khCodeChip">${t('khatma.code')} <span dir="ltr">${toAr(room.code)}</span></div>
     </div>
     <div class="kh-grid">${grid(room)}</div>
     <div class="kh-legend"><span><i class="free"></i>${t('khatma.free')}</span><span><i class="tk"></i>${t('khatma.taken')}</span><span><i class="dn"></i>${t('khatma.done')}</span></div>
