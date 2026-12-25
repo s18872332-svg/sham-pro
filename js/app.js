@@ -471,15 +471,17 @@ function checkBuildNote() {
 }
 
 const ADHAN_VOICES = [
-  { id: 'ramadan_sed', name: 'محمد رمضان سعد', file: 'ramadan-sed' },
-  { id: 'bukhari', name: 'عصام بخاري', file: 'bukhari' },
-  { id: 'qazzaz', name: 'ناحي قزاز', file: 'qazzaz' },
-  { id: 'qatami', name: 'ناصر القطامي', file: 'qatami' },
-  { id: 'ismail', name: 'إسماعيل الشيخ', file: 'ismail' },
-  { id: 'abdulbasit', name: 'عبد الباسط عبد الصمد', file: 'abdulbasit' },
-  { id: 'alafasy', name: 'مشاري راشد العفاسي', file: 'alafasy' },
-  { id: 'amadi', name: 'أحمد العمادي', file: 'amadi' },
+  { id: 'ramadan_sed', name: 'محمد رمضان سعد', latin: 'Muhammad Ramadan Saad', file: 'ramadan-sed' },
+  { id: 'bukhari', name: 'عصام بخاري', latin: 'Issam Bukhari', file: 'bukhari' },
+  { id: 'qazzaz', name: 'ناحي قزاز', latin: 'Nahi Qazzaz', file: 'qazzaz' },
+  { id: 'qatami', name: 'ناصر القطامي', latin: 'Nasser Al-Qatami', file: 'qatami' },
+  { id: 'ismail', name: 'إسماعيل الشيخ', latin: 'Ismail Al-Sheikh', file: 'ismail' },
+  { id: 'abdulbasit', name: 'عبد الباسط عبد الصمد', latin: 'Abdulbasit Abdulsamad', file: 'abdulbasit' },
+  { id: 'alafasy', name: 'مشاري راشد العفاسي', latin: 'Mishary Rashid Alafasy', file: 'alafasy' },
+  { id: 'amadi', name: 'أحمد العمادي', latin: 'Ahmed Al-Imadi', file: 'amadi' },
 ];
+/* اسم المؤذن بلغة الواجهة: العربي عربي، وغيره بالحروف اللاتينية المعتمدة */
+const voiceName = (v) => (lang() === 'ar' ? v.name : (v.latin || v.name));
 const SHORT_LABEL = 'أذان قصير';
 const voiceOf = (id) => ADHAN_VOICES.find((x) => x.id === id) || ADHAN_VOICES[0];
 const adhanSrc = (id, len) => `assets/audio/adhan-${voiceOf(id).file}-${len === 'short' ? 'short' : 'full'}.mp3`;
@@ -493,7 +495,7 @@ const adhanLabel = () => {
   const same = at.every((t) => t === at[0]);
   if (!same) return 'نغمات مختلفة لكل صلاة';
   const [v, l] = at[0].split(':');
-  return l === 'short' ? shortLabelFor(v) : voiceOf(v).name;
+  return l === 'short' ? shortLabelFor(v) : voiceName(voiceOf(v));
 };
 let adhanPreview = null;
 /* الوضع الصامت وعدم الإزعاج: نقرأ الحالة من التطبيق، ولا نشغّل صوت من داخل الصفحة إذا كان الجوال صامتًا */
@@ -571,7 +573,7 @@ const toneOf = (grp, key) => {
   const a = alertsState();
   return normTone(a[grp + 'Tone'][key] || `${state.adhan.voice}:${state.adhan.length === 'short' ? 'short' : 'full'}`);
 };
-const toneLabel = (t) => (String(t).endsWith(':short') ? shortLabelFor(String(t).split(':')[0]) : voiceOf(String(t).split(':')[0]).name);
+const toneLabel = (t) => (String(t).endsWith(':short') ? shortLabelFor(String(t).split(':')[0]) : voiceName(voiceOf(String(t).split(':')[0])));
 /* بنقرأ حالة التنبيهات من التطبيق أول ما تفتح الشاشة، عشان الشاشتين ما يختلفوا */
 const pullAlerts = () => {
   try {
@@ -679,7 +681,7 @@ function renderAlerts() {
 
 function openTonePicker(grp, key) {
   const cur = toneOf(grp, key);
-  const items = ADHAN_VOICES.map((v) => ({ v: v.id + ':full', label: v.name }))
+  const items = ADHAN_VOICES.map((v) => ({ v: v.id + ':full', label: voiceName(v) }))
     .concat(ADHAN_VOICES.map((v) => ({ v: v.id + ':short', label: shortLabelFor(v.id) })));
   openSheet(grp === 'at' ? 'نغمة وقت الصلاة' : 'نغمة ما قبل الصلاة', items.map((it) => `
     <div class="opt ${it.v === cur ? 'on' : ''}" data-v="${it.v}" style="width:100%">
@@ -1061,12 +1063,14 @@ function renderMore() {
       const rowKey = (c) => `${c.lat}|${c.lng}|${c.city}`;
       const lookup = new Map();
 
+      /* اسم المدينة بلغة الواجهة: العربي عربي، وغيره الاسم اللاتيني المعتمد */
+      const cityLabel = (c) => (lang() === 'ar' ? c.city : (c.latin || c.city));
       const rowHtml = (c, extra = '') => {
         lookup.set(rowKey(c), c);
         return `
         <button class="opt ${c.city === loc.city && Math.abs(c.lat - loc.lat) < 0.02 ? 'on' : ''}" data-k="${rowKey(c)}" data-lat="${c.lat}" data-lng="${c.lng}" style="width:100%;text-align:right">
           <span class="check">${icon('check', 16)}</span>
-          <span style="flex:1">${c.city}${extra}</span>
+          <span style="flex:1">${cityLabel(c)}${extra}</span>
         </button>`;
       };
 
@@ -1083,14 +1087,19 @@ function renderMore() {
         });
       };
 
-      const countryLabel = (cc, fallback) => (data && data.countries[cc]) || fallback || cc;
+      let regionNames = null;
+      try { if (lang() !== 'ar' && typeof Intl !== 'undefined' && Intl.DisplayNames) regionNames = new Intl.DisplayNames([lang()], { type: 'region' }); } catch (e) { regionNames = null; }
+      const countryLabel = (cc, fallback) => {
+        if (regionNames && cc) { try { const n = regionNames.of(String(cc).toUpperCase()); if (n && n !== cc) return n; } catch (e) { /* ignore */ } }
+        return (data && data.countries[cc]) || fallback || cc;
+      };
 
       const paint = () => {
         if (view === 'home' && !query) {
           const home = CITIES.slice(0, 30);
           listEl.innerHTML = `
             <div class="small muted loc-group">مدن شائعة</div>
-            ${home.map((c) => rowHtml(c, `<span class="small muted"> · ${c.country}</span>`)).join('')}
+            ${home.map((c) => rowHtml(c, `<span class="small muted"> · ${countryLabel(c.cc, c.country)}</span>`)).join('')}
             <div class="small muted loc-group">كل الدول${data ? ` · ${toAr(Object.keys(data.countries).length)}` : ' · جارٍ التحميل…'}</div>
             <div id="countryGrid" class="country-grid"></div>`;
           const grid = $('#countryGrid', listEl);
@@ -1098,9 +1107,9 @@ function renderMore() {
             const counts = new Map();
             for (const c of data.cities) counts.set(c.cc, (counts.get(c.cc) || 0) + 1);
             const countries = Object.entries(data.countries)
-              .map(([cc, name]) => ({ cc, name, count: counts.get(cc) || 0 }))
+              .map(([cc, name]) => ({ cc, name: countryLabel(cc, name), count: counts.get(cc) || 0 }))
               .filter((c) => c.count > 0)
-              .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+              .sort((a, b) => a.name.localeCompare(b.name, lang() === 'ar' ? 'ar' : 'en'));
             grid.innerHTML = countries
               .map((c) => `<button class="country-chip" data-cc="${c.cc}">${c.name} <span class="small muted">${toAr(c.count)}</span></button>`)
               .join('');
