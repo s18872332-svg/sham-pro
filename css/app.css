@@ -377,10 +377,12 @@ svg { display: block; }
   gap: 5px;
   padding: 2px 0;
   border-radius: 12px;
+  min-width: 0;
 }
 .t svg { color: var(--gold); opacity: .8; }
 .t span { font-size: 10.5px; color: var(--text-dim); }
 .t b {
+  white-space: nowrap;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-soft);

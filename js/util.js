@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.193';
+export const BUILD = 'shampro-v1.6.194';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -17,6 +17,16 @@ export const toAr = (v) => {
 export const toEn = (v) => String(v).replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)));
 
 export const pad2 = (n) => String(n).padStart(2, '0');
+
+/* ساعة مختصرة ٢٤ ساعة بلا ص/م — لصف المواقيت حتى يضل سطر واحد بكل اللغات */
+export function fmtClock24(hours) {
+  if (hours == null || !Number.isFinite(hours)) return '—:—';
+  let h = Math.floor(hours);
+  let m = Math.round((hours - h) * 60);
+  if (m === 60) { m = 0; h = (h + 1) % 24; }
+  const txt = `${pad2(h)}:${pad2(m)}`;
+  return lang() === 'ar' ? toAr(txt) : txt;
+}
 
 export function fmtClock(hours) {
   if (hours == null || !Number.isFinite(hours)) return '—:—';

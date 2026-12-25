@@ -33,6 +33,7 @@ const ar = {
   'nav.more': 'المزيد',
   'prayer.fajr': 'الفجر',
   'prayer.sunrise': 'الشروق',
+  'prayer.sunrise.short': 'الشروق',
   'prayer.dhuhr': 'الظهر',
   'prayer.asr': 'العصر',
   'prayer.maghrib': 'المغرب',
@@ -92,6 +93,7 @@ const en = {
   'nav.more': 'More',
   'prayer.fajr': 'Fajr',
   'prayer.sunrise': 'Sunrise',
+  'prayer.sunrise.short': 'Sunrise',
   'prayer.dhuhr': 'Dhuhr',
   'prayer.asr': 'Asr',
   'prayer.maghrib': 'Maghrib',
@@ -151,6 +153,7 @@ const tr = {
   'nav.more': 'Daha fazla',
   'prayer.fajr': 'İmsak',
   'prayer.sunrise': 'Güneş',
+  'prayer.sunrise.short': 'Güneş',
   'prayer.dhuhr': 'Öğle',
   'prayer.asr': 'İkindi',
   'prayer.maghrib': 'Akşam',
@@ -204,6 +207,7 @@ const tr = {
 const fr = {
   'app.name': 'SHAM PRO', 'nav.home': 'Accueil', 'nav.quran': 'Coran', 'nav.qibla': 'Qibla', 'nav.adhkar': 'Invocations', 'nav.more': 'Plus',
   'prayer.fajr': 'Fajr', 'prayer.sunrise': 'Lever du soleil', 'prayer.dhuhr': 'Dhuhr', 'prayer.asr': 'Asr', 'prayer.maghrib': 'Maghrib', 'prayer.isha': 'Isha',
+  'prayer.sunrise.short': 'Aube',
   'home.remaining': 'Temps avant l’adhan', 'home.ayah': 'Verset du jour', 'home.senior': 'Mode senior', 'home.adhkar': 'Invocations du jour',
   'home.goals': 'Objectifs du jour', 'home.weather': 'Météo sur 3 jours',
   'home.srcDiyanet': 'Horaires du calendrier Diyanet — {label}', 'home.srcSy': 'Calculés selon la méthode de la Ligue islamique mondiale — calendrier syrien',
@@ -223,6 +227,7 @@ const fr = {
 const de = {
   'app.name': 'SHAM PRO', 'nav.home': 'Start', 'nav.quran': 'Koran', 'nav.qibla': 'Qibla', 'nav.adhkar': 'Dhikr', 'nav.more': 'Mehr',
   'prayer.fajr': 'Fajr', 'prayer.sunrise': 'Sonnenaufgang', 'prayer.dhuhr': 'Dhuhr', 'prayer.asr': 'Asr', 'prayer.maghrib': 'Maghrib', 'prayer.isha': 'Ischa',
+  'prayer.sunrise.short': 'Aufgang',
   'home.remaining': 'Zeit bis zum Adhan', 'home.ayah': 'Vers des Tages', 'home.senior': 'Seniorenmodus', 'home.adhkar': 'Dhikr von heute',
   'home.goals': 'Ziele von heute', 'home.weather': 'Wetter für 3 Tage',
   'home.srcDiyanet': 'Zeiten aus dem Diyanet-Kalender — {label}', 'home.srcSy': 'Berechnet nach der Methode der Islamischen Weltliga — syrischer Kalender',
@@ -242,6 +247,7 @@ const de = {
 const es = {
   'app.name': 'SHAM PRO', 'nav.home': 'Inicio', 'nav.quran': 'Corán', 'nav.qibla': 'Alquibla', 'nav.adhkar': 'Dhikr', 'nav.more': 'Más',
   'prayer.fajr': 'Fajr', 'prayer.sunrise': 'Amanecer', 'prayer.dhuhr': 'Dhuhr', 'prayer.asr': 'Asr', 'prayer.maghrib': 'Maghrib', 'prayer.isha': 'Isha',
+  'prayer.sunrise.short': 'Amanecer',
   'home.remaining': 'Tiempo hasta el adhan', 'home.ayah': 'Versículo del día', 'home.senior': 'Modo mayores', 'home.adhkar': 'Dhikr de hoy',
   'home.goals': 'Objetivos de hoy', 'home.weather': 'Clima de 3 días',
   'home.srcDiyanet': 'Horarios del calendario Diyanet — {label}', 'home.srcSy': 'Calculados con el método de la Liga Islámica Mundial — calendario sirio',
@@ -261,6 +267,7 @@ const es = {
 const ru = {
   'app.name': 'SHAM PRO', 'nav.home': 'Главная', 'nav.quran': 'Коран', 'nav.qibla': 'Кибла', 'nav.adhkar': 'Зикр', 'nav.more': 'Ещё',
   'prayer.fajr': 'Фаджр', 'prayer.sunrise': 'Восход', 'prayer.dhuhr': 'Зухр', 'prayer.asr': 'Аср', 'prayer.maghrib': 'Магриб', 'prayer.isha': 'Иша',
+  'prayer.sunrise.short': 'Восход',
   'home.remaining': 'До азана осталось', 'home.ayah': 'Аят дня', 'home.senior': 'Режим для пожилых', 'home.adhkar': 'Зикр на сегодня',
   'home.goals': 'Цели на сегодня', 'home.weather': 'Погода на 3 дня',
   'home.srcDiyanet': 'Время по календарю Diyanet — {label}', 'home.srcSy': 'Рассчитано по методу Всемирной исламской лиги — сирийский календарь',
@@ -280,6 +287,7 @@ const ru = {
 const ur = {
   'app.name': 'SHAM PRO', 'nav.home': 'ہوم', 'nav.quran': 'قرآن', 'nav.qibla': 'قبلہ', 'nav.adhkar': 'اذکار', 'nav.more': 'مزید',
   'prayer.fajr': 'فجر', 'prayer.sunrise': 'طلوعِ آفتاب', 'prayer.dhuhr': 'ظہر', 'prayer.asr': 'عصر', 'prayer.maghrib': 'مغرب', 'prayer.isha': 'عشاء',
+  'prayer.sunrise.short': 'طلوع',
   'home.remaining': 'اذان میں باقی وقت', 'home.ayah': 'آج کی آیت', 'home.senior': 'بزرگوں کا موڈ', 'home.adhkar': 'آج کے اذکار',
   'home.goals': 'آج کے اہداف', 'home.weather': 'تین دن کا موسم',
   'home.srcDiyanet': 'اوقات دیانت کیلنڈر سے — {label}', 'home.srcSy': 'مسلم ورلڈ لیگ کے طریقے پر حساب — شامی کیلنڈر',
@@ -299,6 +307,7 @@ const ur = {
 const id = {
   'app.name': 'SHAM PRO', 'nav.home': 'Beranda', 'nav.quran': 'Al-Qur’an', 'nav.qibla': 'Kiblat', 'nav.adhkar': 'Zikir', 'nav.more': 'Lainnya',
   'prayer.fajr': 'Subuh', 'prayer.sunrise': 'Terbit', 'prayer.dhuhr': 'Zuhur', 'prayer.asr': 'Asar', 'prayer.maghrib': 'Maghrib', 'prayer.isha': 'Isya',
+  'prayer.sunrise.short': 'Terbit',
   'home.remaining': 'Waktu menuju azan', 'home.ayah': 'Ayat hari ini', 'home.senior': 'Mode lansia', 'home.adhkar': 'Zikir hari ini',
   'home.goals': 'Target hari ini', 'home.weather': 'Cuaca 3 hari',
   'home.srcDiyanet': 'Waktu dari kalender Diyanet — {label}', 'home.srcSy': 'Dihitung dengan metode Liga Muslim Dunia — kalender Suriah',
@@ -318,6 +327,7 @@ const id = {
 const ms = {
   'app.name': 'SHAM PRO', 'nav.home': 'Utama', 'nav.quran': 'Al-Quran', 'nav.qibla': 'Kiblat', 'nav.adhkar': 'Zikir', 'nav.more': 'Lagi',
   'prayer.fajr': 'Subuh', 'prayer.sunrise': 'Syuruk', 'prayer.dhuhr': 'Zohor', 'prayer.asr': 'Asar', 'prayer.maghrib': 'Maghrib', 'prayer.isha': 'Isyak',
+  'prayer.sunrise.short': 'Syuruk',
   'home.remaining': 'Masa ke azan', 'home.ayah': 'Ayat hari ini', 'home.senior': 'Mod warga emas', 'home.adhkar': 'Zikir hari ini',
   'home.goals': 'Sasaran hari ini', 'home.weather': 'Cuaca 3 hari',
   'home.srcDiyanet': 'Waktu daripada kalendar Diyanet — {label}', 'home.srcSy': 'Dikira dengan kaedah Liga Muslim Sedunia — kalendar Syria',
@@ -337,6 +347,7 @@ const ms = {
 const fa = {
   'app.name': 'SHAM PRO', 'nav.home': 'خانه', 'nav.quran': 'قرآن', 'nav.qibla': 'قبله', 'nav.adhkar': 'اذکار', 'nav.more': 'بیشتر',
   'prayer.fajr': 'فجر', 'prayer.sunrise': 'طلوع', 'prayer.dhuhr': 'ظهر', 'prayer.asr': 'عصر', 'prayer.maghrib': 'مغرب', 'prayer.isha': 'عشا',
+  'prayer.sunrise.short': 'طلوع',
   'home.remaining': 'زمان تا اذان', 'home.ayah': 'آیه امروز', 'home.senior': 'حالت سالمندان', 'home.adhkar': 'اذکار امروز',
   'home.goals': 'هدف‌های امروز', 'home.weather': 'هوای سه روز',
   'home.srcDiyanet': 'اوقات از تقویم دیانت — {label}', 'home.srcSy': 'محاسبه با روش اتحادیه جهانی مسلمانان — تقویم سوری',
@@ -356,6 +367,7 @@ const fa = {
 const bn = {
   'app.name': 'SHAM PRO', 'nav.home': 'হোম', 'nav.quran': 'কুরআন', 'nav.qibla': 'কিবলা', 'nav.adhkar': 'জিকির', 'nav.more': 'আরও',
   'prayer.fajr': 'ফজর', 'prayer.sunrise': 'সূর্যোদয়', 'prayer.dhuhr': 'যোহর', 'prayer.asr': 'আসর', 'prayer.maghrib': 'মাগরিব', 'prayer.isha': 'ইশা',
+  'prayer.sunrise.short': 'সূর্যোদয়',
   'home.remaining': 'আজান পর্যন্ত সময়', 'home.ayah': 'আজকের আয়াত', 'home.senior': 'প্রবীণ মোড', 'home.adhkar': 'আজকের জিকির',
   'home.goals': 'আজকের লক্ষ্য', 'home.weather': '৩ দিনের আবহাওয়া',
   'home.srcDiyanet': 'সময়সূচি দিয়ানেত ক্যালেন্ডার থেকে — {label}', 'home.srcSy': 'মুসলিম ওয়ার্ল্ড লিগ পদ্ধতিতে গণনা — সিরীয় ক্যালেন্ডার',
@@ -375,6 +387,7 @@ const bn = {
 const uz = {
   'app.name': 'SHAM PRO', 'nav.home': 'Asosiy', 'nav.quran': 'Qur’on', 'nav.qibla': 'Qibla', 'nav.adhkar': 'Zikrlar', 'nav.more': 'Yana',
   'prayer.fajr': 'Bomdod', 'prayer.sunrise': 'Quyosh', 'prayer.dhuhr': 'Peshin', 'prayer.asr': 'Asr', 'prayer.maghrib': 'Shom', 'prayer.isha': 'Xufton',
+  'prayer.sunrise.short': 'Quyosh',
   'home.remaining': 'Azongacha qolgan vaqt', 'home.ayah': 'Kun oyati', 'home.senior': 'Keksalar rejimi', 'home.adhkar': 'Bugungi zikrlar',
   'home.goals': 'Bugungi maqsadlar', 'home.weather': '3 kunlik ob-havo',
   'home.srcDiyanet': 'Vaqtlar Diyanet taqvimidan — {label}', 'home.srcSy': 'Jahon musulmonlar ligasi usulida hisoblangan — Suriya taqvimi',
@@ -394,6 +407,7 @@ const uz = {
 const kk = {
   'app.name': 'SHAM PRO', 'nav.home': 'Басты', 'nav.quran': 'Құран', 'nav.qibla': 'Қибла', 'nav.adhkar': 'Зікірлер', 'nav.more': 'Тағы',
   'prayer.fajr': 'Таң', 'prayer.sunrise': 'Күн шығу', 'prayer.dhuhr': 'Бесін', 'prayer.asr': 'Екінті', 'prayer.maghrib': 'Ақшам', 'prayer.isha': 'Құптан',
+  'prayer.sunrise.short': 'Таң',
   'home.remaining': 'Азанға дейінгі уақыт', 'home.ayah': 'Күн аяты', 'home.senior': 'Егделер режимі', 'home.adhkar': 'Бүгінгі зікірлер',
   'home.goals': 'Бүгінгі мақсаттар', 'home.weather': '3 күндік ауа райы',
   'home.srcDiyanet': 'Уақыттар Diyanet күнтізбесінен — {label}', 'home.srcSy': 'Дүниежүзілік мұсылмандар лигасы әдісімен есептелген — сириялық күнтізбе',
@@ -413,6 +427,7 @@ const kk = {
 const ckb = {
   'app.name': 'SHAM PRO', 'nav.home': 'سەرەکی', 'nav.quran': 'قورئان', 'nav.qibla': 'قیبلە', 'nav.adhkar': 'زیکرەکان', 'nav.more': 'زیاتر',
   'prayer.fajr': 'بەیانی', 'prayer.sunrise': 'خۆرهەڵاتن', 'prayer.dhuhr': 'نیوەڕۆ', 'prayer.asr': 'عەسر', 'prayer.maghrib': 'مەغریب', 'prayer.isha': 'عیشا',
+  'prayer.sunrise.short': 'خۆرهەڵاتن',
   'home.remaining': 'کاتی ماوە بۆ بانگ', 'home.ayah': 'ئایەتی ئەمڕۆ', 'home.senior': 'دۆخی بەساڵاچووان', 'home.adhkar': 'زیکرەکانی ئەمڕۆ',
   'home.goals': 'ئامانجەکانی ئەمڕۆ', 'home.weather': 'کەشوهەوای ٣ ڕۆژ',
   'home.srcDiyanet': 'کاتەکان لە ڕۆژژمێری دیانت — {label}', 'home.srcSy': 'بە شێوازی یەکێتی جیهانی موسڵمانان هەژمارکراوە — ڕۆژژمێری سووری',
@@ -432,6 +447,7 @@ const ckb = {
 const so = {
   'app.name': 'SHAM PRO', 'nav.home': 'Bogga hore', 'nav.quran': 'Quraanka', 'nav.qibla': 'Qiblada', 'nav.adhkar': 'Xuska', 'nav.more': 'Wax dheeraad',
   'prayer.fajr': 'Fajr', 'prayer.sunrise': 'Qorrax soo bax', 'prayer.dhuhr': 'Dhuhr', 'prayer.asr': 'Casr', 'prayer.maghrib': 'Maghrib', 'prayer.isha': 'Cishaa',
+  'prayer.sunrise.short': 'Qorrax',
   'home.remaining': 'Waqtiga aadhan', 'home.ayah': 'Aayada maanta', 'home.senior': 'Habka waayeelka', 'home.adhkar': 'Xuska maanta',
   'home.goals': 'Yoolalka maanta', 'home.weather': 'Cimilada 3 maalmood',
   'home.srcDiyanet': 'Waqtiyada ka yimid jadwalka Diyanet — {label}', 'home.srcSy': 'Lagu xisaabiyay habka Ururka Muslimiinta Adduunka — jadwalka Suuriya',
@@ -451,6 +467,7 @@ const so = {
 const zh = {
   'app.name': 'SHAM PRO', 'nav.home': '首页', 'nav.quran': '古兰经', 'nav.qibla': '朝向', 'nav.adhkar': '赞念', 'nav.more': '更多',
   'prayer.fajr': '晨礼', 'prayer.sunrise': '日出', 'prayer.dhuhr': '晌礼', 'prayer.asr': '晡礼', 'prayer.maghrib': '昏礼', 'prayer.isha': '宵礼',
+  'prayer.sunrise.short': '日出',
   'home.remaining': '距宣礼还有', 'home.ayah': '今日经文', 'home.senior': '长者模式', 'home.adhkar': '今日赞念',
   'home.goals': '今日目标', 'home.weather': '三天天气',
   'home.srcDiyanet': '时间来自 Diyanet 日历 — {label}', 'home.srcSy': '按世界穆斯林联盟方法计算 — 叙利亚日历',

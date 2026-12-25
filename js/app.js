@@ -33,7 +33,7 @@ import { NATIVE_UI } from './i18n-native.js';
 import { fetchPlace, cachedPlace, surahName } from './places.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
-  loadState, saveState, BUILD, fmtClock, fmtCountdown, hijriLine, hijriShort, gregorianLine, todayKey, CITIES, pad2,
+  loadState, saveState, BUILD, fmtClock, fmtClock24, fmtCountdown, hijriLine, hijriShort, gregorianLine, todayKey, CITIES, pad2,
 } from './util.js';
 
 let state = loadState();
@@ -224,6 +224,10 @@ function renderHome() {
   const np = nextPrayer();
   const times = np.times;
   const cur = currentPrayerKey();
+  /* المدينة اللي اختارها المستخدم بلغة الواجهة — مو اسم المنطقة من الخريطة */
+  const heroCity = cityDisplay() || loc.city;
+  const heroPlace = lang() === 'ar' ? null : cachedPlace(loc.lat, loc.lng);
+  const heroCountry = heroPlace ? (heroPlace.country || '') : (lang() === 'ar' ? (loc.country || '') : '');
 
   view().innerHTML = `
   <section class="screen home fade-in">
@@ -231,7 +235,7 @@ function renderHome() {
       <img class="hero-img" src="assets/hero.jpg" alt="">
       <div class="hero-scrim"></div>
       <div class="topbar">
-        <div class="loc">${icon('pin', 15)}<span id="heroLoc">${loc.city}${loc.country ? ' - ' + loc.country : ''}</span></div>
+        <div class="loc">${icon('pin', 15)}<span id="heroLoc">${heroCity}${heroCountry ? ' - ' + heroCountry : ''}</span></div>
         <div class="title">${t('app.name')}</div>
         <div class="topbar-left" aria-hidden="true"></div>
       </div>
@@ -251,8 +255,8 @@ function renderHome() {
         ${ROW.map((k) => `
           <div class="t ${k === cur ? 'now' : ''}" data-k="${k}">
             ${icon(PRAYER_ICON[k], 17)}
-            <span>${t('prayer.' + k)}</span>
-            <b>${fmtClock(times[k])}</b>
+            <span>${t(k === 'sunrise' ? 'prayer.sunrise.short' : 'prayer.' + k)}</span>
+            <b>${fmtClock24(times[k])}</b>
           </div>`).join('')}
       </div>
       ${(() => {
@@ -290,16 +294,15 @@ function renderHome() {
 
   /* اسم المدينة/البلد بلغة الواجهة — من الكاش أولاً، وبعدها طلب واحد بس لكل مدينة/لغة */
   const locEl = $('#heroLoc');
-  if (locEl && lang() !== 'ar') {
+  if (locEl && lang() !== 'ar' && !heroPlace) {
+    /* بس اسم البلد بينحدّث من الخريطة — اسم المدينة بيضل اللي اختاره هو */
     const paintLoc = (v) => {
       if (!v || !locEl.isConnected) return;
-      const city = v.city || loc.city;
-      const country = v.country || loc.country;
+      const city = cityDisplay() || loc.city;
+      const country = v.country || '';
       locEl.textContent = `${city}${country ? ' - ' + country : ''}`;
     };
-    const hit = cachedPlace(loc.lat, loc.lng);
-    if (hit) paintLoc(hit);
-    else fetchPlace(loc.lat, loc.lng).then(paintLoc).catch(() => {});
+    fetchPlace(loc.lat, loc.lng).then(paintLoc).catch(() => {});
   }
 
   const goalsCard = $('#goalsCard');
