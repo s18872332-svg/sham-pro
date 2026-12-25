@@ -853,14 +853,15 @@ function startTick() {
 
 export function isOn() { return !!(el && el.classList.contains('on')); }
 
-/* زر الرجوع تبع الأندرويد: خطوة خطوة جوّا الحاوية، وعلى الرئيسية بيسأل قبل الخروج */
+/* هل الرجوع بيمشي جوّا الحاوية؟ على الرئيسية المبسّطة لأ — التطبيق بيطلع متل أي تطبيق عادي */
+export function canBack() { return isOn() && (confirmOpen || stack.length > 1); }
+
+/* زر الرجوع تبع الأندرويد: خطوة خطوة جوّا الحاوية، وعلى الرئيسية المبسّطة بيطلع من التطبيق بلا حوار */
 export function back() {
   if (!isOn()) return false;
   if (confirmOpen) { confirmOpen = false; render(); return true; }
   if (stack.length > 1) { pop(); return true; }
-  confirmOpen = true;
-  render();
-  return true;
+  return false;
 }
 
 export function boot(state, save, route, appApi) {
