@@ -474,6 +474,28 @@ const TIME = {
 };
 Object.keys(TIME).forEach((k) => { if (DICT[k]) DICT[k]['time.left'] = TIME[k]; });
 
+/* مرجع الآية: اسم السورة بالحروف اللاتينية للنص غير العربي، والنص القرآني نفسه عربي دائمًا */
+const AYAH_REF = {
+  ar: 'سورة {surah} · الآية {n}',
+  en: 'Surah {surah} · Verse {n}',
+  tr: '{surah} Suresi · {n}. ayet',
+  fr: 'Sourate {surah} · verset {n}',
+  de: 'Sure {surah} · Vers {n}',
+  es: 'Sura {surah} · versículo {n}',
+  ru: 'Сура {surah} · аят {n}',
+  ur: 'سورۃ {surah} · آیت {n}',
+  id: 'Surah {surah} · ayat {n}',
+  ms: 'Surah {surah} · ayat {n}',
+  bn: 'সূরা {surah} · আয়াত {n}',
+  fa: 'سوره {surah} · آیه {n}',
+  uz: '{surah} surasi · {n}-oyat',
+  kk: '{surah} сүресі · {n}-аят',
+  ckb: 'سوورەتی {surah} · ئایەتی {n}',
+  so: 'Suuratu {surah} · Aayadda {n}',
+  zh: '《{surah}》章 · 第 {n} 节',
+};
+Object.keys(AYAH_REF).forEach((k) => { if (DICT[k]) DICT[k]['home.ayahRef'] = AYAH_REF[k]; });
+
 let cur = DEFAULT_LANG;
 const STORE = 'shampro.lang';        /* 'device' أو رمز لغة محفوظ */
 

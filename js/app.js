@@ -26,6 +26,7 @@ import * as Senior from './senior.js';
 import * as Mosque from './mosque.js';
 import { initBridge } from './bridge.js';
 import { initI18n, t, lang, dir, LANGS, savedChoice, saveChoice, setLang, detectLang } from './i18n.js';
+import { fetchPlace, cachedPlace, surahName } from './places.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
   loadState, saveState, BUILD, fmtClock, fmtCountdown, hijriLine, hijriShort, gregorianLine, todayKey, CITIES, pad2,
@@ -226,7 +227,7 @@ function renderHome() {
       <img class="hero-img" src="assets/hero.jpg" alt="">
       <div class="hero-scrim"></div>
       <div class="topbar">
-        <div class="loc">${icon('pin', 15)}<span>${loc.city}${loc.country ? ' - ' + loc.country : ''}</span></div>
+        <div class="loc">${icon('pin', 15)}<span id="heroLoc">${loc.city}${loc.country ? ' - ' + loc.country : ''}</span></div>
         <div class="title">${t('app.name')}</div>
         <div class="topbar-left" aria-hidden="true"></div>
       </div>
@@ -283,6 +284,20 @@ function renderHome() {
   decorateFrames(view());
   updateCounters();
 
+  /* اسم المدينة/البلد بلغة الواجهة — من الكاش أولاً، وبعدها طلب واحد بس لكل مدينة/لغة */
+  const locEl = $('#heroLoc');
+  if (locEl && lang() !== 'ar') {
+    const paintLoc = (v) => {
+      if (!v || !locEl.isConnected) return;
+      const city = v.city || loc.city;
+      const country = v.country || loc.country;
+      locEl.textContent = `${city}${country ? ' - ' + country : ''}`;
+    };
+    const hit = cachedPlace(loc.lat, loc.lng);
+    if (hit) paintLoc(hit);
+    else fetchPlace(loc.lat, loc.lng).then(paintLoc).catch(() => {});
+  }
+
   const goalsCard = $('#goalsCard');
   if (goalsCard) goalsCard.addEventListener('click', (e) => { e.preventDefault(); openGoals(); });
   const snBtn = $('#snShortcut');
@@ -295,7 +310,7 @@ function renderHome() {
     const el = $('#ayahText');
     if (el) el.textContent = `﴿ ${a.text} ﴾`;
     const ref = $('#ayahRef');
-    if (ref) ref.textContent = `سورة ${a.name} · الآية ${toAr(a.ayah)}`;
+    if (ref) ref.textContent = `${t('home.ayahRef', { surah: surahName(a.surah, a.name), n: toAr(a.ayah) })}`;
   }).catch(() => {
     const el = $('#ayahText');
     if (el) el.textContent = 'تعذّر تحميل النص';
