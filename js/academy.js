@@ -320,13 +320,13 @@ export function renderSurah(root, state, save, deps = {}, num, mode = 'read') {
 
 function bodyRead(body, n, ayahs, a) {
   const st = surahState(a, n);
-  body.innerHTML = `<div class="ac-ayat">${ayahs.map((t, i) => `
+  body.innerHTML = `<div class="ac-ayat">${ayahs.map((ay, i) => `
     <div class="frame ac-ayah" data-i="${i + 1}">
-      <div class="ac-atxt">${t} <span class="ac-mark">${toAr(i + 1)}</span></div>
+      <div class="ac-atxt">${ay} <span class="ac-mark">${toAr(i + 1)}</span></div>
       <div class="ac-arow">
         <button class="ac-play" data-play="${i + 1}">${icon('play', 14)}</button>
-        <button class="ac-rep" data-rep="${i + 1}">تكرار</button>
-        <span class="ac-mem ${st.mem.includes(i + 1) ? 'on' : ''}">${st.mem.includes(i + 1) ? 'محفوظة' : ''}</span>
+        <button class="ac-rep" data-rep="${i + 1}">${t('academy.repeat')}</button>
+        <span class="ac-mem ${st.mem.includes(i + 1) ? 'on' : ''}">${st.mem.includes(i + 1) ? t('academy.memorized') : ''}</span>
       </div>
     </div>`).join('')}</div>`;
   body.addEventListener('click', (e) => {
@@ -368,15 +368,15 @@ function bodyMemorize(body, state, save, n, ayahs, a) {
         <button class="btn" id="acMore">${t('academy.showMore')}</button>
         <span class="ac-hint">${t('academy.hideHint', { p: toAr(reveal * 25) })}</span>
       </div>
-      <div class="ac-ayat">${ayahs.map((t, i) => {
-        const words = t.split(/\s+/);
+      <div class="ac-ayat">${ayahs.map((ay, i) => {
+        const words = ay.split(/\s+/);
         const hideN = Math.round(words.length * (reveal * 0.25));
         const html = words.map((w, k) => (k >= words.length - hideN && hideN > 0 ? '<span class="hide">▁▁</span>' : w)).join(' ');
         return `<div class="frame ac-ayah ${st.mem.includes(i + 1) ? 'done' : ''}">
           <div class="ac-atxt">${html} <span class="ac-mark">${toAr(i + 1)}</span></div>
           <div class="ac-arow">
             <button class="ac-play" data-play="${i + 1}">${icon('play', 14)}</button>
-            <button class="ac-done" data-done="${i + 1}">${st.mem.includes(i + 1) ? 'محفوظة ✓' : 'حفظتها'}</button>
+            <button class="ac-done" data-done="${i + 1}">${st.mem.includes(i + 1) ? t('academy.memorizedTick') : t('academy.iMemorized')}</button>
           </div>
         </div>`;
       }).join('')}</div>`;
@@ -390,7 +390,7 @@ function bodyMemorize(body, state, save, n, ayahs, a) {
     if (pl) { playRange(n, +pl.dataset.play, +pl.dataset.play, body); return; }
     const d = e.target.closest('[data-done]');
     if (d) {
-      if (markNew(state, save, n, +d.dataset.done)) { toast('انحفظت الآية'); paint(); }
+      if (markNew(state, save, n, +d.dataset.done)) { toast(t('academy.verseSaved')); paint(); }
     }
   });
 }
@@ -446,11 +446,11 @@ function gameComplete(gb, state, save, n, ayahs) {
       addPoints(a, 5);
       touchDay(a);
       save();
-      toast('صح ✓');
+      toast(t('academy.correct'));
       setTimeout(() => gameComplete(gb, state, save, n, ayahs), 700);
     } else {
       $$('.ac-opt', gb).forEach((x) => { if (x.textContent === tail) x.classList.add('ok'); });
-      toast('مو هي — الجواب الصح معلَّم');
+      toast(t('academy.wrongMarked'));
     }
   });
 }
@@ -484,9 +484,9 @@ function gameOrder(gb, state, save, n, ayahs) {
         addPoints(a, 15);
         touchDay(a);
         save();
-        toast('ترتيب صحيح ✓');
+        toast(t('academy.orderOk'));
       } else {
-        toast('الترتيب غلط — جرّب مرة ثانية');
+        toast(t('academy.orderBad'));
       }
       setTimeout(() => gameOrder(gb, state, save, n, ayahs), 900);
     }
@@ -507,10 +507,10 @@ function fmtTime(sec) {
 function micMsg(e) {
   const name = String((e && e.name) || '');
   const msg = String((e && e.message) || '');
-  if (/NotAllowed|Permission/i.test(name) || /not allowed|denied/i.test(msg)) return 'ما في إذن للمايكروفون — اسمح للتطبيق من إعدادات الجوال';
-  if (/NotFound|Devices/i.test(name) || /device not found/i.test(msg)) return 'ما لقيت مايكروفون على الجهاز';
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'الجهاز ما بيدعم التسجيل';
-  return 'تعذّر التسجيل — جرّب مرة ثانية';
+  if (/NotAllowed|Permission/i.test(name) || /not allowed|denied/i.test(msg)) return t('academy.micDenied');
+  if (/NotFound|Devices/i.test(name) || /device not found/i.test(msg)) return t('academy.micNone');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return t('academy.micNoSupport');
+  return t('academy.recError');
 }
 
 /* إيقاف أي تسجيل شغّال لما نغادر الشاشة (المايك ما يضل مفتوح) */
@@ -537,7 +537,7 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
   const to = Math.max(from, Math.min(p.to, ayahs.length));
   const range = ayahs.slice(from - 1, to);
   body.innerHTML = `
-    <div class="frame ac-ay"><div class="ac-atxt">${range.map((t, i) => `${bare(t)} <span class="ac-mark">${toAr(from + i)}</span>`).join(' ')}</div></div>
+    <div class="frame ac-ay"><div class="ac-atxt">${range.map((ay, i) => `${bare(ay)} <span class="ac-mark">${toAr(from + i)}</span>`).join(' ')}</div></div>
 
     <div class="frame ac-stage">
       <div class="ac-live" id="acLive" hidden><span class="ac-dot"></span><span>${t('academy.recording')}</span></div>
@@ -875,26 +875,27 @@ export function renderCert(root, state, save, deps = {}, num) {
   root.innerHTML = `
     <div class="page-head">
       <a class="icon-btn" href="#/academy/levels" aria-label="رجوع">${icon('back', 20)}</a>
-      <div><h1>شهادة المستوى ${toAr(lv.n)}</h1><div class="sub">${lv.title}</div></div>
+      <div><h1>${t('academy.certHead', { n: toAr(lv.n) })}</h1><div class="sub">${lv.title}</div></div>
       <div class="spacer"></div>
     </div>
     <div class="page">
       <div class="frame ac-cert">
         <div class="ac-cert-top">${icon('medal', 26)}</div>
-        <h2>شهادة إتمام</h2>
-        <p>تشهد أكاديمية شام برو أن</p>
+        <h2>${t('academy.certTitle')}</h2>
+        <p>${t('academy.certBody')}</p>
         <b class="ac-name">صبحي قديحة</b>
-        <p>أتمّ حفظ <b>${lv.title}</b>${ok ? '' : ` — باقي ${pctHtml(100 - pct)}`}</p>
-        <div class="ac-cert-date">${ok ? date.split('-').reverse().join(' / ') : 'لسا ما خلص'}</div>
-        ${ok ? `<button class="btn solid" id="acShare">انسخ نص الشهادة</button>` : `<a class="btn solid" href="#/academy/surah/${a.plan.surah}?m=memorize">كمّل الحفظ</a>`}
+        <p>${t('academy.certDone', { t: '<b>' + lv.title + '</b>' })}${ok ? '' : ` ${t('academy.certRemaining', { p: pctHtml(100 - pct) })}`}</p>
+        <div class="ac-cert-date">${ok ? date.split('-').reverse().join(' / ') : t('academy.certPending')}</div>
+        ${ok ? `<button class="btn solid" id="acShare">${t('academy.copyCert')}</button>` : `<a class="btn solid" href="#/academy/surah/${a.plan.surah}?m=memorize">كمّل الحفظ</a>`}
       </div>
     </div>`;
   decorateFrames(root);
   const sh = $('#acShare', root);
   if (sh) sh.addEventListener('click', () => {
-    const txt = `شهادة إتمام — ${lv.title}\nأكاديمية شام برو · ${date}`;
-    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('اننسخ نص الشهادة')).catch(() => toast('ما قدرت أنسخ'));
-    else toast('ما قدرت أنسخ');
+    const lvTxt = (($('.ac-cert p b', root) || {}).textContent || lv.title).trim();
+    const txt = t('academy.certTextFull', { t: lvTxt, d: date });
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast(t('academy.copiedCert'))).catch(() => toast(t('academy.copyFail')));
+    else toast(t('academy.copyFail'));
   });
 }
 

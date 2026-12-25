@@ -193,7 +193,7 @@ export function renderList(root, state, save) {
         <div class="sub">${t('quran.sub', { s: toAr(114), a: toAr(6236) })}</div>
       </div>
       <div class="spacer"></div>
-      <button class="icon-btn" id="bmBtn" title="المفضلة">${icon('bookmarks', 20)}</button>
+      <button class="icon-btn" id="bmBtn" title="${t('quran.fav')}">${icon('bookmarks', 20)}</button>
     </div>
     <div class="page tight">
       <div style="padding:0 16px 12px">
@@ -211,7 +211,7 @@ export function renderList(root, state, save) {
         </div>
       </div>
       <div style="padding:0 16px 10px">
-        <input id="surahSearch" class="surah-search" placeholder="ابحث عن سورة…" />
+        <input id="surahSearch" class="surah-search" placeholder="${t('quran.searchPh')}" />
       </div>
       <div class="surah-list" id="surahList" style="padding:0 16px"></div>
     </div>
@@ -388,7 +388,7 @@ function ensureAudio() {
   });
   audioEl.addEventListener('error', () => {
     stopAudio();
-    toast('ما في اتصال — القارئ بيحتاج إنترنت', 3200);
+    toast(t('quran.offline'), 3200);
   });
   document.body.appendChild(audioEl);
   return audioEl;
@@ -413,15 +413,15 @@ function paintBar() {
     bar.className = 'q-player';
     document.body.appendChild(bar);
   }
-  bar.innerHTML = `<button class="qp-btn" id="qpToggle" aria-label="تشغيل/إيقاف">${playState.paused ? icon('play', 16) : icon('pause', 16)}</button>
+  bar.innerHTML = `<button class="qp-btn" id="qpToggle" aria-label="${t('quran.playToggle')}">${playState.paused ? icon('play', 16) : icon('pause', 16)}</button>
     <div class="qp-txt"><b>${surahName(playState.s)}</b><small>آية ${toAr(playState.a)} · ${reciter().name}</small></div>
     <select class="qp-sel" id="qpRec">${RECITERS.map((r) => `<option value="${r.id}" ${r.id === reciter().id ? 'selected' : ''}>${r.name}</option>`).join('')}</select>
-    <button class="qp-x" id="qpClose" aria-label="إغلاق">✕</button>`;
+    <button class="qp-x" id="qpClose" aria-label="${t('quran.close')}">✕</button>`;
   $('#qpToggle', bar).addEventListener('click', () => {
     const na = nativeAudio();
     if (playState.paused) {
       if (na && typeof na.audioResume === 'function') { na.audioResume(); playState.paused = false; }
-      else if (audioEl) { audioEl.play().then(() => { playState.paused = false; paintBar(); }).catch(() => toast('ما قدرنا نشغّل الصوت', 2400)); }
+      else if (audioEl) { audioEl.play().then(() => { playState.paused = false; paintBar(); }).catch(() => toast(t('quran.playFail'), 2400)); }
     } else {
       if (na && typeof na.audioPause === 'function') { na.audioPause(); playState.paused = true; }
       else if (audioEl && !audioEl.paused) { audioEl.pause(); playState.paused = true; }
@@ -437,17 +437,17 @@ function paintBar() {
 
 function playAyah(s, a, seq) {
   try {
-    if (navigator.onLine === false) { toast('ما في اتصال — القارئ بيحتاج إنترنت', 3200); return; }
+    if (navigator.onLine === false) { toast(t('quran.offline'), 3200); return; }
   } catch (e) { /* ignore */ }
   playState = { s, a, seq: !!seq, on: true, paused: false };
   const url = ayahUrl(s, a);
   const na = nativeAudio();
   if (na) {
-    try { na.audioPlay(url, surahName(s), 'آية ' + toAr(a) + ' · ' + reciter().name); } catch (e) { /* ignore */ }
+    try { na.audioPlay(url, surahName(s), t('quran.ayahLabel', { n: toAr(a) }) + ' · ' + reciter().name); } catch (e) { /* ignore */ }
   } else {
     const el = ensureAudio();
     el.src = url;
-    el.play().catch(() => { toast('ما قدرنا نشغّل الصوت — تأكد من الاتصال', 3000); stopAudio(); });
+    el.play().catch(() => { toast(t('quran.playFailConn'), 3000); stopAudio(); });
   }
   highlightAyah(s, a);
   paintBar();
@@ -473,26 +473,26 @@ function stopAudio() {
 export function renderReader(root, n, state, save) {
   const surah = asList(DATA && DATA.surahs)[n - 1];
   if (!surah || !asList(surah.ayahs).length) {
-    return sectionUnavailable(root, 'المصحف الشريف', 'ما قدرنا نحمّل هذه السورة', () => { LOADING = null; renderReader(root, n, state, save); });
+    return sectionUnavailable(root, t('quran.mushaf'), t('quran.loadFail'), () => { LOADING = null; renderReader(root, n, state, save); });
   }
   const meta = surahMeta(n);
   const font = (state.quran && state.quran.font) || 25;
 
-  const ayahHtml = asList(surah.ayahs).map((t, i) => {
-    const text = i === 0 ? stripBasmala(n, t) : t;
-    return `<span class="ay" data-a="${i + 1}">${text}<span class="amark">${toAr(i + 1)}</span><button class="ay-play" data-a="${i + 1}" aria-label="سمّعني">${icon('play', 12)}</button></span> `;
+  const ayahHtml = asList(surah.ayahs).map((ay, i) => {
+    const text = i === 0 ? stripBasmala(n, ay) : ay;
+    return `<span class="ay" data-a="${i + 1}">${text}<span class="amark">${toAr(i + 1)}</span><button class="ay-play" data-a="${i + 1}" aria-label="${t('quran.playVerse')}">${icon('play', 12)}</button></span> `;
   }).join('');
 
   root.innerHTML = `
     <div class="page-head">
       <a class="icon-btn" href="#/quran" aria-label="رجوع">${icon('back', 20)}</a>
       <div>
-        <h1>${surah.name}</h1>
-        <div class="sub">${meta.rev} · ${toAr(meta.count)} آية · السورة ${toAr(n)}</div>
+        <h1>${surahName(n)}</h1>
+        <div class="sub">${t(meta.rev)} · ${toAr(meta.count)} ${t('quran.ayahWord')} · ${t('quran.surahNo', { n: toAr(n) })}</div>
       </div>
       <div class="spacer"></div>
-      <button class="icon-btn" id="playSurah" title="سمّعني السورة">${icon('speaker', 20)}</button>
-      <button class="icon-btn" id="bmAdd" title="حفظ الموضع">${icon('bookmarks', 20)}</button>
+      <button class="icon-btn" id="playSurah" title="${t('quran.listenAll')}">${icon('speaker', 20)}</button>
+      <button class="icon-btn" id="bmAdd" title="${t('quran.savePos')}">${icon('bookmarks', 20)}</button>
     </div>
     <div class="reader-wrap">
       ${n !== 1 && n !== 9 ? '<div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : ''}
@@ -501,14 +501,14 @@ export function renderReader(root, n, state, save) {
         ${n > 1 ? `<a href="#/quran/${n - 1}">${icon('chevron', 16)} ${surahName(n - 1)}</a>` : '<span></span>'}
         ${n < 114 ? `<a href="#/quran/${n + 1}">${surahName(n + 1)} ${icon('back', 16)}</a>` : '<span></span>'}
       </div>
-      <div class="center small muted" style="margin-top:18px">النص العثماني — مشروع تنزيل (Tanzil)</div>
+      <div class="center small muted" style="margin-top:18px">${t('quran.sourceNote')}</div>
     </div>
     <div class="reader-bar">
       <button id="fMinus">${icon('minus', 16)}</button>
       <span class="small gold" id="fVal">${toAr(font)}</span>
       <button id="fPlus">${icon('plus', 16)}</button>
       <span class="sep"></span>
-      <a href="#/quran" style="padding:6px 10px;font-size:12px">السور</a>
+      <a href="#/quran" style="padding:6px 10px;font-size:12px">${t('quran.surahsLink')}</a>
     </div>
   `;
 
@@ -672,7 +672,7 @@ export function renderReader(root, n, state, save) {
 
   $('#playSurah', root).addEventListener('click', () => {
     playAyah(n, 1, true);
-    toast('عم نتلو السورة كاملة', 2200);
+    toast(t('quran.playingAll'), 2200);
   });
 
   $('#bmAdd', root).addEventListener('click', () => {
@@ -680,11 +680,11 @@ export function renderReader(root, n, state, save) {
     const exists = state.quran.bookmarks.find((b) => b.s === n && b.a === a);
     if (exists) {
       state.quran.bookmarks = state.quran.bookmarks.filter((b) => !(b.s === n && b.a === a));
-      toast('تم حذف الموضع');
+      toast(t('quran.posDeleted'));
     } else {
       state.quran.bookmarks.unshift({ s: n, a, t: Date.now() });
       state.quran.bookmarks = state.quran.bookmarks.slice(0, 30);
-      toast(`حُفظ ${surah.name} · الآية ${toAr(a)}`);
+      toast(t('quran.posSaved', { s: surahName(n), n: toAr(a) }));
     }
     save();
   });
