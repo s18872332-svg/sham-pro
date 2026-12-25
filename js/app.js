@@ -618,6 +618,12 @@ const pushAlerts = () => {
         short: shortLabelPlain(),     /* وصف «أذان قصير» بلغة الواجهة بلا رقم */
         full: voiceName(voiceOf((alertsState().at && alertsState().at.fajr || state.adhan.voice))),
       };
+      /* مواقيت اليوم كاملة جاهزة للعرض (نفس تنسيق التطبيق) — بتشمل الشروق حتى يعبّي الغلاف خانتو */
+      try {
+        const tt = (nextPrayer() || {}).times || {};
+        out.times = {};
+        ROW.forEach((k) => { if (tt[k] != null) out.times[k] = fmtClock(tt[k]); });
+      } catch (e) { out.times = {}; }
       window.ShamNative.setPrayerAlerts(JSON.stringify(out));
     }
   } catch (e) { /* bridge optional */ }
