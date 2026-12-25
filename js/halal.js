@@ -238,16 +238,24 @@ function rowHtml(it, n) {
 
 function permHtml(kind) {
   const denied = kind === 'denied';
+  /* إذن مرفوض نهائي من النظام: ما في فايدة من «جرّب مرة ثانية» — لازم يفتح أذونات التطبيق */
+  const hard = denied && Geo.perm() === 'denied';
   return `<div class="frame hal-perm">
       <span class="ico">${icon('pin', 26)}</span>
       <b>${denied ? 'لازم تشغّل الموقع' : 'ما قدرنا نحدد موقعك'}</b>
-      <small>${denied
-        ? 'دليل المطاعم بيمشي على موقعك بس، وبدون تشغيل الموقع ما منقدر نجيب المطاعم القريبة منك. افتح الموقع من الإعدادات وبعدين جرّب مرة ثانية.'
-        : 'الجهاز ما عطانا موقع. جرّب مرة ثانية، وإذا ضل ما بيجي شغّل الموقع من إعدادات الهاتف.'}</small>
-      <button class="btn solid" id="halSettings">فتح الموقع</button>
-      <button class="btn" id="halRetry">جرّب مرة ثانية</button>
+      <small>${hard
+        ? 'إذن الموقع مرفوض للتطبيق. افتح أذونات التطبيق وشغّل «الموقع»، وبنرجع منحاول لحالنا أول ما ترجع.'
+        : denied
+          ? 'دليل المطاعم بيمشي على موقعك بس، وبدون تشغيل الموقع ما منقدر نجيب المطاعم القريبة منك. افتح الموقع من الإعدادات وبعدين جرّب مرة ثانية.'
+          : 'الجهاز ما عطانا موقع. جرّب مرة ثانية، وإذا ضل ما بيجي شغّل الموقع من إعدادات الهاتف.'}</small>
+      ${hard
+        ? '<button class="btn solid" id="halAppPerm">افتح صلاحيات التطبيق</button>'
+        : '<button class="btn solid" id="halSettings">فتح الموقع</button>'}
+      ${hard ? '' : `<button class="btn" id="halRetry">${st.retrying ? 'عم نحاول…' : 'جرّب مرة ثانية'}</button>`}
       <button class="btn" id="halCity">اختار مدينتك</button>
-      <div class="hint">الطريق اليدوي: الإعدادات ← الموقع ← تشغيل. أو اختار مدينة ومنعرض المطاعم حواليها.</div>
+      <div class="hint">${hard
+        ? 'الطريق اليدوي: إعدادات الهاتف ← التطبيقات ← شام برو ← الأذونات ← الموقع ← السماح. أو اختار مدينتك.'
+        : 'الطريق اليدوي: الإعدادات ← الموقع ← تشغيل. أو اختار مدينة ومنعرض المطاعم حواليها.'}</div>
     </div>`;
 }
 
@@ -267,7 +275,7 @@ function listHtml() {
 
 export function render(view, state, save) {
   const root = typeof view === 'function' ? view() : view;
-  st = { status: 'idle', items: [], centre: null, label: 'موقعك', err: '', ai: {}, aiBusy: false };
+  st = { status: 'idle', items: [], centre: null, label: 'موقعك', err: '', ai: {}, aiBusy: false, retrying: false };
   let detail = null;
 
   const paint = () => {
@@ -282,7 +290,22 @@ export function render(view, state, save) {
     root.querySelectorAll('.hal-row').forEach((r) => r.addEventListener('click', () => openDetail(+r.dataset.i)));
     root.querySelectorAll('.hal-pin').forEach((p) => p.addEventListener('click', () => openDetail(+p.dataset.i)));
     const rt = $('#halRetry');
-    if (rt) rt.addEventListener('click', () => start(true));
+    if (rt) rt.addEventListener('click', () => {
+      if (st.retrying) return;                 /* ما منكرر الضغط */
+      st.retrying = true;
+      Geo.retryPermission();                   /* بفكّ قفل الرفض وبيسمح بطلب إذن جديد */
+      askNativeLocation();                     /* نافذة إذن النظام من جديد إذا الغلاف سمح */
+      paint();                                 /* الزر بيصير «عم نحاول…» */
+      start(true);
+    });
+    const ap = $('#halAppPerm');
+    if (ap) ap.addEventListener('click', () => {
+      const opened = Geo.openSettings('app') || openLocationSettings();
+      if (!opened) {
+        const hint = root.querySelector('.hal-perm .hint');
+        if (hint) { hint.textContent = 'ما قدرنا نفتح الأذونات من هون — افتحها بيدك: إعدادات الهاتف ← التطبيقات ← شام برو ← الأذونات ← الموقع.'; hint.style.color = 'var(--gold)'; }
+      }
+    });
     const stb = $('#halSettings');
     if (stb) stb.addEventListener('click', () => {
       const opened = openLocationSettings();
@@ -304,22 +327,46 @@ export function render(view, state, save) {
   /* ١) موقع الجهاز  ٢) إذن مرفوض؟ شاشة صريحة  ٣) المطاعم من OSM */
   const start = async (fresh) => {
     detail = null;
-    st.items = []; st.centre = null; st.status = 'locating'; paint();
+    st.items = []; st.centre = null; st.status = 'locating'; st.retrying = true; paint();
+    /* حالة التحميل لازم تبان شوي حتى لو الرد رجع فورًا (بلا ما يبين الزر ميت) */
+    const shownAt = Date.now();
+    const keepLoading = async () => {
+      const left = 650 - (Date.now() - shownAt);
+      if (left > 0) await new Promise((r) => setTimeout(r, left));
+    };
     let pos = null;
     /* الإذن بينطلب جوّا Geo.fix مرة وحدة — ما منكرر الطلب من هون */
     try {
       pos = await devicePosition(14000);
     } catch (e) {
       const code = e && e.code;
+      await keepLoading();
+      st.retrying = false;
       if (code === 1) {
         st.status = 'denied'; paint(); return;
       }
       st.status = 'nofix'; paint(); return;
     }
     const lat = Number(pos.lat), lon = Number(pos.lon);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) { st.status = 'nofix'; paint(); return; }
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) { await keepLoading(); st.retrying = false; st.status = 'nofix'; paint(); return; }
+    await keepLoading();          /* حالة «عم نحاول…» لازم تبان قبل ما نروح لجلب المطاعم */
+    st.retrying = false;
     await loadAround(lat, lon, 'موقعك', fresh);
   };
+
+  /* أول ما يرجع من إعدادات النظام وبإذن ممنوح — منحاول لحالنا */
+  const onGranted = () => {
+    if (!root.isConnected) { window.removeEventListener('shampro:locationGranted', onGranted); return; }
+    if (st.status === 'denied' || st.status === 'nofix' || st.status === 'idle') start(true);
+  };
+  window.addEventListener('shampro:locationGranted', onGranted);
+  window.__shamHalalRetry = onGranted;
+  const onVis = () => {
+    if (document.visibilityState !== 'visible') return;
+    if (Geo.perm() !== 'granted') return;
+    if (st.status === 'denied' || st.status === 'nofix') { Geo.clearBlocked(); start(true); }
+  };
+  document.addEventListener('visibilitychange', onVis);
 
   /* جلب المطاعم حول نقطة — موقعك أو مركز المدينة اللي اخترتها */
   const loadAround = async (lat, lon, label, fresh) => {

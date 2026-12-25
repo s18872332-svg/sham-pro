@@ -266,6 +266,8 @@ export const SRC3 = {
   "{n} يوم متتالي": ["{n} يوم متتالي", "{n}-day streak", "{n} günlük seri"],
   "{n} جولات · {p}٪ دقة": ["{n} جولات · {p}٪ دقة", "{n} rounds · {p}% accuracy", "{n} tur · %{p} doğruluk"],
   "{n} جولة · {p}٪ دقة": ["{n} جولة · {p}٪ دقة", "{n} round · {p}% accuracy", "{n} tur · %{p} doğruluk"],
+  "أو بالبريد": ["أو بالبريد", "or by email", "veya e-posta ile"],
+  "المتابعة بحساب Google": ["المتابعة بحساب Google", "Continue with Google", "Google ile devam et"],
   "المظهر": ["المظهر", "Appearance", "Görünüm"],
   "الزمردي الملكي": ["الزمردي الملكي", "Royal Emerald", "Kral Zümrüt"],
   "الأساسي": ["الأساسي", "Default", "Varsayılan"],

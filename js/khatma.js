@@ -2,6 +2,7 @@
    غرفة بكود من ٦ أرقام: كل واحد بياخد جزء من الثلاثين، والتقدّم بيبين للكل.
    الخادم: نفس worker المزامنة (sham-sync) — بيانات الغرفة بالـKV. */
 import { $, toAr, icon, toast, openSheet } from './util.js';
+import { t } from './i18n.js';
 import * as Account from './account.js';
 import * as Quran from './quran.js';
 
@@ -59,6 +60,17 @@ export function render(view, state, save) {
   return renderStart(root, state, save, rerender);
 }
 
+/* اسم الختمة الافتراضي (اللي التطبيق بيحطه لما المستخدم ما بيكتب شي) بينعرض بلغة الواجهة.
+   أي اسم كتبو المستخدم بإيدو — حتى لو عربي — بيضل زي ما هو حرفياً. */
+const APP_DEFAULT_ROOM_NAME = 'ختمة';
+export function roomTitle(name, isDefault) {
+  const n = String(name || '').trim();
+  if (!n) return t('khatma.defaultName');
+  if (isDefault === true) return t('khatma.defaultName');
+  if (n === APP_DEFAULT_ROOM_NAME) return t('khatma.defaultName');
+  return n;
+}
+
 function renderStart(root, state, save, rerender) {
   const k = khatma(state);
   const hasSaved = !!k.code;
@@ -90,7 +102,8 @@ function renderStart(root, state, save, rerender) {
     </div>`;
 
   const create = async () => {
-    const name = ($('#khName').value || '').trim() || 'ختمة';
+    const typed = ($('#khName').value || '').trim();
+    const name = typed || APP_DEFAULT_ROOM_NAME;
     const btn = $('#khCreate');
     btn.disabled = true;
     const r = await api('/room/create', { name }, state.account.token);
@@ -98,6 +111,7 @@ function renderStart(root, state, save, rerender) {
     if (!r.data || !r.data.ok) return toast(MSG[(r.data && r.data.code) || 'net'] || 'ما زبطت — جرّب مرة ثانية');
     khatma(state).code = r.data.room.code;
     khatma(state).name = r.data.room.name;
+    khatma(state).defaultName = !typed;   /* اسم افتراضي — بينعرض بلغة الواجهة */
     save();
     renderRoom(root, state, save, r.data.room.code);
     toast('تمّت الختمة — شارك الكود مع أهلك');
@@ -159,7 +173,7 @@ function renderStart(root, state, save, rerender) {
       box.innerHTML = `<div class="frame kh-saved">
         <div class="kh-saved-top">
           ${ring(room.done, 30)}
-          <div class="kh-t"><b>${room.name}</b>
+          <div class="kh-t"><b>${roomTitle(room.name)}</b>
             <small>${countLine(room.done, room.count)}</small>
             <div class="kh-code-inline">الكود <span dir="ltr">${toAr(room.code)}</span></div>
           </div>
@@ -171,7 +185,7 @@ function renderStart(root, state, save, rerender) {
       return bindSaved(room.code);
     }
     box.innerHTML = `<div class="frame kh-saved">
-      <div class="kh-saved-top"><div class="kh-t"><b>${k.name || 'ختمتك'}</b>
+      <div class="kh-saved-top"><div class="kh-t"><b>${roomTitle(k.name, k.defaultName)}</b>
         <small>الكود ${toAr(k.code)} — ما قدرنا نجيب التقدّم هلق</small></div></div>
       <button class="btn solid" id="khOpen">افتح الختمة</button>
       <button class="btn" id="khLeaveSaved">اطلع من الختمة</button></div>`;
@@ -279,7 +293,7 @@ function roomHtml(room) {
   return `<div class="frame kh-head">
       <div class="kh-head-top">
         ${ring(room.done, 30)}
-        <div class="kh-t"><b>${room.name}</b><small>${countLine(room.done, room.count)}</small>
+        <div class="kh-t"><b>${roomTitle(room.name)}</b><small>${countLine(room.done, room.count)}</small>
           <div class="kh-chips">${members}</div></div>
       </div>
       <div class="kh-code" id="khCodeChip">الكود <span dir="ltr">${toAr(room.code)}</span></div>
@@ -291,7 +305,7 @@ function roomHtml(room) {
 
 function renderRoom(root, state, save, code, rerender) {
   root.innerHTML = `<div class="page-head"><span class="icon-btn" onclick="history.back()">${icon('back', 20)}</span>
-    <div><h1>${khatma(state).name || 'الختمة'}</h1><div class="sub" id="khSub">الكود ${toAr(code)}</div></div>
+    <div><h1>${roomTitle(khatma(state).name, khatma(state).defaultName)}</h1><div class="sub" id="khSub">الكود ${toAr(code)}</div></div>
     <div class="spacer"></div><span class="icon-btn" id="khLeave">${icon('close', 18)}</span></div>
     <div class="page" id="khBody"><div class="kh-loading">عم نجيب الختمة…</div></div>`;
 

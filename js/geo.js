@@ -36,6 +36,8 @@ let blocked = null;                 /* 'denied' | 'gps-off' | null */
 let permAsked = false;              /* طلب إذن النظام مرة وحدة بالجلسة بس */
 export function blockedReason() { return blocked; }
 export function clearBlocked() { blocked = null; }
+/* «جرّب مرة ثانية»: بفكّ القفل وبيسمح بطلب إذن جديد — وإلا الزر ما بيعمل شي */
+export function retryPermission() { blocked = null; permAsked = false; }
 const HARD = ['denied', 'permission', 'gps_off', 'gps-off'];
 const hardReason = (e) => {
   const s = String(e || '');
@@ -44,8 +46,29 @@ const hardReason = (e) => {
   return null;
 };
 
+/* الغلاف بينادي هالدالة (أو بيطلق حدث) أول ما يرجع المستخدم من إعدادات النظام */
+function installGrantHook() {
+  if (typeof window === 'undefined' || window.__shamGeoGrant) return;
+  window.__shamGeoGrant = true;
+  const onGranted = () => {
+    retryPermission();
+    try { window.dispatchEvent(new CustomEvent('shampro:locationGranted')); } catch (e) { /* ignore */ }
+  };
+  window.shamGeoPermissionGranted = onGranted;
+  window.shamGeoResume = onGranted;
+  ['permissionGranted', 'shampro:permissionGranted', 'locationGranted'].forEach((ev) => {
+    try { window.addEventListener(ev, onGranted); } catch (e) { /* ignore */ }
+  });
+  try {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && perm() === 'granted') onGranted();
+    });
+  } catch (e) { /* ignore */ }
+}
+
 function installHook() {
   if (typeof window === 'undefined') return;
+  installGrantHook();
   if (window.__shamGeoHook) return;
   window.__shamGeoHook = true;
   window.shamGeoResult = (raw) => {
