@@ -195,7 +195,8 @@ function renderStart(root, state, save, rerender) {
 }
 
 function memberWord(n) {
-  return n === 1 ? 'عضو واحد' : n === 2 ? 'عضوان' : `${toAr(n)} أعضاء`;
+  if (n === 1) return t('khatma.members1');
+  return t('khatma.membersN', { n: toAr(n) });
 }
 
 /* الكلمات بوسوم منفصلة عشان الترجمة تلقط كل كلمة — الرقم لحاله والكلمة لحالها */
@@ -280,19 +281,21 @@ function roomHtml(room) {
   if (!mine.length) {
     mineCard = `<div class="frame kh-mine kh-empty"><small>${t('khatma.mineEmpty')}</small></div>`;
   } else if (mine.every((k) => room.juz[k].s === 'done')) {
+    const lbl = mine.map((k) => juzLabel(+k)).join(' · ');
     mineCard = `<div class="frame kh-mine">
         <div class="kh-mine-top"><span class="kh-chip me">${me}</span>
-          <div><b>خلصت الجزء ${toAr(mine.join(' · '))} ✓</b>
-          <small>بارك الله فيك — التقدّم بين للكل. خُد جزء تاني إذا بدك.</small></div></div>
-        <button class="btn" id="khRelease">أرجّع الجزء</button>
+          <div><b>${t('khatma.mineDoneTitle', { juz: lbl })}</b>
+          <small>${t('khatma.mineDoneHint')}</small></div></div>
+        <button class="btn" id="khRelease">${t('khatma.releasePart')}</button>
       </div>`;
   } else {
     const open = mine.filter((k) => room.juz[k].s !== 'done');
+    const lbl = open.map((k) => juzLabel(+k)).join(' · ');
     mineCard = `<div class="frame kh-mine">
         <div class="kh-mine-top"><span class="kh-chip me">${me}</span>
-          <div><b>الجزء ${toAr(open.join(' · '))} — إلك</b>
-          <small>لمّا تخلصو اضغط «خلصت» حتى يشوفو الباقي</small></div></div>
-        <button class="btn solid" id="khDone">${icon('check', 15)} خلصت الجزء ${toAr(open[0])}</button>
+          <div><b>${t('khatma.mineTakenTitle', { juz: lbl })}</b>
+          <small>${t('khatma.mineTakenHint')}</small></div></div>
+        <button class="btn solid" id="khDone">${icon('check', 15)} ${t('khatma.markDone', { juz: juzLabel(+open[0]) })}</button>
       </div>`;
   }
 
@@ -326,7 +329,7 @@ function renderRoom(root, state, save, code, rerender) {
     if (!body) return;
     body.innerHTML = roomHtml(room);
     const sub = $('#khSub');
-    if (sub) sub.textContent = `الكود ${toAr(room.code)} · ${memberWord(room.count)}`;
+    if (sub) sub.textContent = `${t('khatma.code')} ${toAr(room.code)} · ${memberWord(room.count)}`;
     body.querySelectorAll('.kh-cell').forEach((b) => {
       b.addEventListener('click', () => onCell(+b.dataset.j, b.dataset.nm || ''));
     });
@@ -361,11 +364,11 @@ function renderRoom(root, state, save, code, rerender) {
   const onCell = (juz, cellName) => {
     const j = last && last.juz[String(juz)];
     if (j && j.mine) {
-      openSheet(`الجزء ${toAr(juz)}`, `
+      openSheet(juzLabel(juz), `
         <div class="kh-sheet">
-          <div class="kh-sheet-line">${j.s === 'done' ? 'خلّصته — بارك الله فيك.' : 'هذا الجزء إلك. لمّا تخلصو اضغط «خلصت».'}</div>
-          <button class="btn solid" id="khS_done">${icon('check', 15)} خلصت الجزء ${toAr(juz)}</button>
-          <button class="btn" id="khS_rel">أتركه لأحد غيري</button>
+          <div class="kh-sheet-line">${j.s === 'done' ? t('khatma.mineDoneHint') : t('khatma.mineTakenHint')}</div>
+          <button class="btn solid" id="khS_done">${icon('check', 15)} ${t('khatma.markDone', { juz: juzLabel(juz) })}</button>
+          <button class="btn" id="khS_rel">${t('khatma.releasePart')}</button>
         </div>`, (sheet, close) => {
         sheet.querySelector('#khS_done').addEventListener('click', () => { close(); act(juz, 'done'); });
         sheet.querySelector('#khS_rel').addEventListener('click', () => { close(); act(juz, 'release'); });
@@ -401,8 +404,8 @@ function renderRoom(root, state, save, code, rerender) {
   });
 
   load(false);
-  const t = setInterval(() => { if (alive) load(true); }, POLL_MS);
-  window.__screenCleanup = () => { alive = false; clearInterval(t); };
+  const poll = setInterval(() => { if (alive) load(true); }, POLL_MS);
+  window.__screenCleanup = () => { alive = false; clearInterval(poll); };
 }
 
 export function rowSub(state) {
