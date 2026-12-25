@@ -280,12 +280,16 @@ export function render(root, state) {
 
   /* القراءة عبر جسر الموقع الموحّد (نيتف أولًا) — وإذا رفض، شيت عربي فيه فعّل الموقع/الإعدادات/اختار مدينتك */
   const readLoc = (manual) => {
+    if (readLoc.busy || document.querySelector('.sheet.on')) return;   /* طلب واحد بس، وبلا شي والشيت ظاهر */
+    readLoc.busy = true;
     if (manual && locBtn) locBtn.classList.add('busy');
     Geo.fix().then((p) => {
+      readLoc.busy = false;
       if (locBtn) locBtn.classList.remove('busy');
       applyLocation(p.lat, p.lng, p.acc);
       if (manual) toast('تم تحديث الموقع');
     }).catch((e) => {
+      readLoc.busy = false;
       if (locBtn) locBtn.classList.remove('busy');
       Geo.blockedSheet({
         reason: (e && e.error) || 'failed',
@@ -299,20 +303,10 @@ export function render(root, state) {
     });
   };
 
-  let watchId = null;
-  let lastWatch = 0;
+  /* ما في متابعة تلقائية للموقع (watchPosition): طلب واحد بس لما يضغط المستخدم.
+     المتابعة المستمرة كانت تعيد الرسم والقراءة كل شوية وتعمل رجفة، وخصوصاً لما الإذن مرفوض. */
   if (locBtn) {
     locBtn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); readLoc(true); });
-  }
-  if (navigator.geolocation && typeof navigator.geolocation.watchPosition === 'function') {
-    try {
-      watchId = navigator.geolocation.watchPosition((p) => {
-        const now = Date.now();
-        if (now - lastWatch < 5000) return;
-        lastWatch = now;
-        applyLocation(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
-      }, () => { /* بلا إذن: منضل على موقع الصفحة */ }, { enableHighAccuracy: true, maximumAge: 5000 });
-    } catch (e) { /* ignore */ }
   }
 
   /* ---------- المعايرة: تغطية حقيقية للدائرة (١٢ قطاع) + إعادة تشغيل الحساس ---------- */
@@ -836,7 +830,8 @@ export function render(root, state) {
       }
     } catch (e) { /* ignore */ }
     clearTimeout(settleTimer);
-    if (watchId != null) { try { navigator.geolocation.clearWatch(watchId); } catch (e) { /* ignore */ } }
+    /* ما في watch للموقع بعد اليوم — بس نأكد إنو ما ضل ولا واحد شغال */
+    try { if (typeof navigator !== 'undefined' && navigator.geolocation && typeof navigator.geolocation.clearWatch === 'function') navigator.geolocation.clearWatch(0); } catch (e) { /* ignore */ }
     if (bridge) { try { if (typeof bridge.compassStop === 'function') bridge.compassStop(); } catch (e) { /* ignore */ } }
     if (aosSensor) { try { aosSensor.stop(); } catch (e) { /* ignore */ } }
     try { delete window.ShamCompass; } catch (e) { window.ShamCompass = undefined; }

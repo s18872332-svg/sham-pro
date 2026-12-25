@@ -760,9 +760,10 @@ function pickCity(after) {
 }
 function locPanel(opt) {
   const o = opt || {};
+  if (document.querySelector('.sheet.on')) return;   /* شيت واحد بس — بلا فتح/تسكير متكرر */
   Geo.blockedSheet({
-    reason: Geo.perm() === 'denied' ? 'denied'
-      : (geoErr === 'gps_off' || geoErr === 'gps-off') ? 'gps-off' : 'failed',
+    reason: Geo.blockedReason() || (Geo.perm() === 'denied' ? 'denied'
+      : (geoErr === 'gps_off' || geoErr === 'gps-off') ? 'gps-off' : 'failed'),
     headline: o.text,
     /* الشيت بيضل مفتوح لحتى يوصل الرد — ما بينعاد فتحه، فما في رجفة */
     onFix: (p) => { setGps(p); if (o.onDone) o.onDone(); toast('تم تحديد موقعك'); },
@@ -859,10 +860,14 @@ export async function renderHome(root, state, save, go) {
     map.centerOn(a.lat, a.lng, a.fromCity ? 12 : 14);
     load(a);
   };
-  /* «موقعي»: بيطلب الموقع، وإذا ما زبط بيفتح لوحة فيها فعّل الموقع / اختار مدينتك */
+  /* «موقعي»: طلب واحد بس — وإذا فشل بيفتح شيت الحالة مرة وحدة بلا أي حركة للخريطة */
+  let locating = false;
   const locate = async () => {
+    if (locating || document.querySelector('.sheet.on')) return;
+    locating = true;
     toast('عم نحدد موقعك…');
     const pos = await geolocate();
+    locating = false;
     if (!pos) { locPanel({ onDone: refresh }); return; }
     setGps(pos);
     refresh();

@@ -29,6 +29,19 @@ export function perm() {
    فأي نداء متأخر أو مكرر من الجسر بينتجاهل بهدوء بدل ما يكسّر الصفحة */
 let waiter = null;
 let inflight = null;
+/* قفل: إذا الإذن مرفوض نهائيًا أو الـGPS مقفول بالنظام، ما منعيد الطلب أبدًا.
+   كل نداء بعدها بيرجع فورًا بلا ما نلمس النيتف — فما تطلع نافذة إذن كل مرة ولا ترجف الشاشة. */
+let blocked = null;                 /* 'denied' | 'gps-off' | null */
+let permAsked = false;              /* طلب إذن النظام مرة وحدة بالجلسة بس */
+export function blockedReason() { return blocked; }
+export function clearBlocked() { blocked = null; }
+const HARD = ['denied', 'permission', 'gps_off', 'gps-off'];
+const hardReason = (e) => {
+  const s = String(e || '');
+  if (s === 'gps_off' || s === 'gps-off') return 'gps-off';
+  if (s === 'denied' || s === 'permission') return 'denied';
+  return null;
+};
 
 function installHook() {
   if (typeof window === 'undefined') return;
@@ -54,6 +67,7 @@ function installHook() {
    - مرة وحدة بس بنفس الوقت (أي نداء تاني بيرجع نفس الوعد)
    - بتطلب إذن النظام أول مرة إذا الجسر فيه requestLocationPermission */
 export function fix(ms) {
+  if (blocked) return Promise.reject({ error: blocked });   /* مقفول: بلا محاولة جديدة */
   if (inflight) return inflight;
   const wait = Number(ms) || 20000;
   inflight = new Promise((resolve, reject) => {
@@ -65,8 +79,12 @@ export function fix(ms) {
       waiter = null;
       clearTimeout(timer);
       inflight = null;
-      if (ok) resolve(v);
-      else reject(v || { error: 'failed' });
+      if (ok) { blocked = null; resolve(v); }
+      else {
+        const hard = hardReason(v && v.error);
+        if (hard) blocked = hard;
+        reject(v || { error: 'failed' });
+      }
     };
     waiter = { done: fin };
     const timer = setTimeout(() => fin(false, { error: 'timeout' }), wait);
@@ -74,7 +92,10 @@ export function fix(ms) {
     if (b && typeof b.requestLocation === 'function') {
       /* الإذن أولاً — هاد اللي بيفتح نافذة أندرويد (مرة وحدة) */
       try {
-        if (perm() !== 'granted' && typeof b.requestLocationPermission === 'function') b.requestLocationPermission();
+        if (perm() !== 'granted' && !permAsked && typeof b.requestLocationPermission === 'function') {
+          permAsked = true;
+          b.requestLocationPermission();
+        }
       } catch (e) { /* ignore */ }
       try { b.requestLocation(); } catch (e) { fin(false, { error: 'bridge' }); }
       return;
@@ -117,8 +138,8 @@ function injectCss() {
 .geo-ask{padding:4px 2px 2px;text-align:center}
 .geo-ico{width:62px;height:62px;margin:2px auto 12px;border-radius:20px;display:grid;place-items:center;
   background:rgba(217,193,139,.16);border:1.3px solid rgba(217,193,139,.5);color:#E8D3A4}
-.geo-t{font-size:16.5px;font-weight:700;color:var(--ivory,#F5F2E9);line-height:1.55;margin-bottom:8px}
-.geo-s{font-size:13px;font-weight:600;color:var(--muted,rgba(245,242,233,.65));line-height:1.65;margin-bottom:16px}
+.geo-t{font-size:16.5px;font-weight:700;color:var(--ivory,#F5F2E9);line-height:1.55;margin-bottom:8px;min-height:52px}
+.geo-s{font-size:13px;font-weight:600;color:var(--muted,rgba(245,242,233,.65));line-height:1.65;margin-bottom:16px;min-height:44px}
 .geo-yes{width:100%;height:56px;border-radius:18px;border:none;font:inherit;font-size:16px;font-weight:800;
   display:flex;align-items:center;justify-content:center;gap:8px;
   background:var(--grad-gold,linear-gradient(135deg,#B99A5C,#D9C18B 48%,#F0E0B8));color:#3A2C12}
@@ -164,65 +185,84 @@ export function askSheet(o) {
 export function blockedSheet(o) {
   injectCss();
   const opt = o || {};
-  const why = String(opt.reason || 'failed');
+  const why = String(opt.reason || blocked || 'failed');
   let busy = false;
   const isDenied = () => why === 'denied' || why === 'no-geo' || perm() === 'denied';
   const isGps = () => why === 'gps-off';
+  const hard = isDenied() || isGps();      /* مرفوض نهائيًا أو الـGPS مقفول: بلا إعادة محاولة */
+  let locked = hard;                        /* الحالة النهائية الثابتة */
+
+  /* شيت واحد بس: إذا في شيت مفتوح ما منفتح تاني ولا منعيد رسمه */
+  if (typeof document !== 'undefined' && document.querySelector('.sheet.on')) return;
 
   const title = opt.title || (isGps() ? 'خدمة الموقع مقفولة' : isDenied() ? 'إذن الموقع مقفول' : 'ما قدرنا نحدد موقعك');
-  openSheet(title, '<div id="geoBody"></div>', (sheet, close) => {
+  openSheet(title, '<div id="geoBody"></div>', (sheet, close0) => {
     const body = $('#geoBody', sheet);
-    const head = opt.headline || (isGps()
-      ? 'خدمة الموقع (GPS) مقفولة بالجهاز. فعّلها وارجع جرّب، أو اختار مدينتك.'
-      : isDenied()
-        ? 'إذن الموقع مرفوض للتطبيق. افتح الإعدادات وفعّل «الموقع»، أو اختار مدينتك.'
-        : 'ما وصلنا موقع من الجهاز. جرّب مرة تانية، أو اختار مدينتك.');
-
-    const drawBusy = () => {
-      body.innerHTML = `<div class="geo-ask">
-        <div class="geo-ico">${icon('target', 30)}</div>
-        <div class="geo-t">عم نحدد موقعك…</div>
-        <div class="geo-wait"><span class="geo-spin"></span><span>استنى ثانية — إذا طلعت نافذة الإذن اضغط «سماح»</span></div>
-      </div>`;
+    /* مستمع الرجوع من الإعدادات بينشال أول ما بينسكّر الشيت */
+    const stopWatch = () => {
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onBack);
+      if (typeof window !== 'undefined') window.removeEventListener('focus', onBack);
     };
+    const close = () => { stopWatch(); close0(); };
+    const head = opt.headline || 'ما وصلنا موقع من الجهاز.';
+    const sub = opt.note || 'إذا اخترت مدينة بتنحسب المسافات من مركزها، وأول ما يرجع الموقع يشتغل بيرجع لموقعك.';
+    const FINAL_T = 'فعّل الموقع من الإعدادات';
+    const FINAL_S = 'التطبيق ما بيقدر يفتح خدمة الموقع لحالو — فعّلها من إعدادات الجهاز، وبعدها ارجع للتطبيق.';
 
-    const draw = (note) => {
+    /* الهيكل نفسه بكل الحالات (عنوان + سطر + ٣ أزرار) — فالارتفاع ما بيتغيّر ولا بكسل،
+       والفرق بس بالنص وبلون الزر. ولا حالة «جاري…» منفصلة. */
+    const draw = () => {
       body.innerHTML = `<div class="geo-ask">
         <div class="geo-ico">${icon('pin', 30)}</div>
-        <div class="geo-t">${note || head}</div>
-        <div class="geo-s">${opt.note || 'إذا اخترت مدينة بتنحسب المسافات من مركزها، وأول ما يرجع الموقع يشتغل بيرجع لموقعك.'}</div>
-        <button class="geo-yes" id="geoRetry">${icon('target', 18)} فعّل الموقع</button>
-        ${isDenied() || isGps() ? '<button class="geo-no" id="geoSettings">افتح الإعدادات</button>' : ''}
+        <div class="geo-t">${locked ? FINAL_T : head}</div>
+        <div class="geo-s">${locked ? FINAL_S : sub}</div>
+        <button class="geo-yes" id="geoMain"><span>${locked ? 'افتح إعدادات التطبيق' : 'فعّل الموقع'}</span></button>
         ${opt.onCity ? '<button class="geo-no" id="geoCity">اختار مدينتك</button>' : ''}
         <button class="geo-skip" id="geoSkip">بعدين</button>
       </div>`;
-      $('#geoRetry', body).addEventListener('click', () => {
-        if (busy) return;              /* ضغطة وحدة بس */
+      const main = $('#geoMain', body);
+      main.addEventListener('click', () => {
+        if (busy) return;                       /* ضغطة وحدة بس */
+        if (locked) {                            /* نهائي: بنفتح الإعدادات، بلا أي محاولة موقع */
+          const opened = openSettings(isGps() ? 'gps' : 'app');
+          if (!opened) toast(isGps() ? 'افتح إعدادات الجهاز ← الموقع' : 'افتح إعدادات التطبيق ← الأذونات ← الموقع');
+          return;
+        }
         busy = true;
-        drawBusy();
+        main.disabled = true;
+        const lbl = main.querySelector('span');
+        if (lbl) lbl.textContent = 'عم نحدد موقعك…';   /* نفس الزر، نفس الارتفاع */
         fix(25000).then((p) => {
           busy = false;
           close();
           if (opt.onFix) opt.onFix(p);
         }).catch((e) => {
           busy = false;
-          const err = String((e && e.error) || 'failed');
-          draw(err === 'denied' || err === 'permission'
-            ? 'إذن الموقع مرفوض. افتح الإعدادات وفعّل «الموقع»، أو اختار مدينتك.'
-            : err === 'timeout'
-              ? 'ما وصل موقع من الجهاز. جرّب مرة تانية، أو اختار مدينتك.'
-              : 'ما قدرنا نحدد موقعك. جرّب مرة تانية، أو اختار مدينتك.');
+          if (hardReason(e && e.error)) locked = true;  /* صار نهائي → الحالة النهائية تثبت */
+          draw();
         });
-      });
-      const sb = $('#geoSettings', body);
-      if (sb) sb.addEventListener('click', () => {
-        const opened = openSettings(isGps() ? 'gps' : 'app');
-        if (!opened) toast(isGps() ? 'افتح إعدادات الجهاز ← الموقع' : 'افتح إعدادات التطبيق ← الأذونات ← الموقع');
       });
       const cb = $('#geoCity', body);
       if (cb) cb.addEventListener('click', () => { close(); citySheet({ onPick: opt.onCity }); });
-      $('#geoSkip', body).addEventListener('click', () => close());
+      const sk = $('#geoSkip', body);
+      if (sk) sk.addEventListener('click', () => close());
     };
+    /* رجع من الإعدادات والإذن صار مفتوح → محاولة وحدة بس، وبلا أي إعادة أخرى */
+    let resumed = false;
+    const onBack = () => {
+      if (resumed || busy) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (perm() !== 'granted') return;
+      resumed = true;
+      clearBlocked();
+      busy = true;
+      const main = $('#geoMain', body);
+      if (main) { main.disabled = true; const lbl = main.querySelector('span'); if (lbl) lbl.textContent = 'عم نحدد موقعك…'; }
+      fix(20000).then((p) => { busy = false; close(); if (opt.onFix) opt.onFix(p); })
+        .catch(() => { busy = false; resumed = false; draw(); });
+    };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onBack);
+    if (typeof window !== 'undefined') window.addEventListener('focus', onBack);
     draw();
   });
 }
