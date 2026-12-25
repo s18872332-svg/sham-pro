@@ -306,14 +306,12 @@ export function render(view, state, save) {
     detail = null;
     st.items = []; st.centre = null; st.status = 'locating'; paint();
     let pos = null;
-    if (fresh) askNativeLocation();
+    /* الإذن بينطلب جوّا Geo.fix مرة وحدة — ما منكرر الطلب من هون */
     try {
       pos = await devicePosition(14000);
     } catch (e) {
       const code = e && e.code;
       if (code === 1) {
-        /* إذن مرفوض: منطلب الإذن من النظام مرة، وإذا ضل مرفوض منعرض شاشة الصلاحية */
-        askNativeLocation();
         st.status = 'denied'; paint(); return;
       }
       st.status = 'nofix'; paint(); return;

@@ -356,6 +356,7 @@ function msState() {
   return m;
 }
 const GPS_FRESH = 1000 * 60 * 60 * 6;
+let nearbyAsked = false;   /* طلب موقع واحد لكل فتحة للشاشة */
 function loc() {
   const ms = ctx.state.mosques || {};
   if (ms.city && Number.isFinite(Number(ms.city.lat)) && Number.isFinite(Number(ms.city.lng))) {
@@ -401,20 +402,11 @@ function pickCity(after) {
 }
 function locPanel(opt) {
   const o = opt || {};
-  const retry = () => {
-    toast('عم نحدد موقعك…');
-    geolocate().then((pos) => {
-      if (!pos) { locPanel(o); return; }
-      setGps(pos);
-      if (o.onDone) o.onDone();
-      toast('تم تحديد موقعك');
-    });
-  };
   Geo.blockedSheet({
     reason: Geo.perm() === 'denied' ? 'denied' : 'failed',
     headline: o.text,
-    onRetry: retry,
-    /* blockedSheet بيفتح قائمة المدن بنفسه — فهاي بتستقبل المدينة المختارة */
+    /* الشيت بيضل مفتوح لحتى يوصل الرد — ما بينعاد فتحه، فما في رجفة */
+    onFix: (p) => { setGps(p); if (o.onDone) o.onDone(); toast('تم تحديد موقعك'); },
     onCity: (c) => { setCity(c); if (o.onDone) o.onDone(); },
   });
 }
@@ -633,8 +625,13 @@ export async function renderNearby(root, state, save, go) {
   };
 
   /* طلب الموقع بيصير هون — لأنو المستخدم هو اللي ضغط «المساجد القريبة منّي» */
+  /* طلب واحد بس بنفس الوقت — ما في إعادة طلب تلقائية، وما في إعادة رسم أثناء الانتظار */
   const askGps = async () => {
-    const pos = await geolocate();
+    if (askGps.busy) return;
+    askGps.busy = true;
+    let pos = null;
+    try { pos = await geolocate(); } catch (e) { pos = null; }
+    askGps.busy = false;
     if (!pos) {
       const a = loc();
       notice(a.city
@@ -648,6 +645,7 @@ export async function renderNearby(root, state, save, go) {
       return;
     }
     setGps(pos);
+    nearbyAsked = true;
     const a = loc();
     setSub('موقعك الحالي');
     noteEl.innerHTML = '';
@@ -661,7 +659,15 @@ export async function renderNearby(root, state, save, go) {
   }));
 
   if (ms.gps && !ms.city) { setSub('موقعك الحالي'); fetchFor(a0); }
-  else askGps();
+  else if (!nearbyAsked) { nearbyAsked = true; askGps(); }
+  else {
+    /* رجعنا لنفس الشاشة بعد محاولة سابقة: منعرض الحالة بلا ما نعيد الطلب */
+    const a = loc();
+    notice(a.city
+      ? `ما قدرنا نحدد موقعك. عم نعرض مساجد ${a.city} — المسافات من مركز المدينة.`
+      : 'ما قدرنا نحدد موقعك. اسمح للتطبيق بالوصول للموقع، أو اختار مدينتك لنعرضلك المساجد حواليها.', true);
+    if (a.city) { setSub(`${a.city} — المسافات من مركز المدينة`); fetchFor(a); }
+  }
 }
 /* ٣ — صفحة مسجد */
 export async function renderPlace(root, state, save, go, id) {

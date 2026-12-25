@@ -290,7 +290,7 @@ export function render(root, state) {
       Geo.blockedSheet({
         reason: (e && e.error) || 'failed',
         headline: 'ما قدرنا نحدد موقعك عشان نحسب القبلة.',
-        onRetry: () => readLoc(true),
+        onFix: (p) => applyLocation(p.lat, p.lng, p.acc),
         onCity: (c) => {
           applyLocation(Number(c.lat), Number(c.lng), null);
           toast('القبلة محسوبة من مركز ' + c.city);
