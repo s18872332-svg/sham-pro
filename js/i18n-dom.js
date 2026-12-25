@@ -122,7 +122,12 @@ function translateText(text, code) {
         if (tr != null) { core = core.split(f).join(tr); touched = true; }
       }
     }
-    if (touched) out = core;
+    /* ما منخلط لغتين: إذا ضل بالجملة كلمة عربية وحدة، منرجّع النص الأصلي كامل
+       بدل ما يطلع «نص عربي + كلمة مترجمة» متل ما صار بشيت الختمة */
+    if (touched) {
+      const left = (core.match(/[\u0600-\u06FF]+/g) || []).length;
+      out = left > 0 ? null : core;
+    }
   }
   if (out == null) {
     /* ما في ترجمة للنص، بس فيه أرقام عربية أو ٪ — منحوّلها للاتيني بغير العربي */

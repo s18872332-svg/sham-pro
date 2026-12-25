@@ -23,13 +23,14 @@ async function api(path, body, token) {
   return { status: r.status, data: d };
 }
 
+/* رسائل الأخطاء — كلها من القاموس، بلا نص عربي ثابت */
 const MSG = {
-  nocode: 'ما في ختمة بهذا الكود — تأكد من الأرقام',
-  notmember: 'ما إنت عضو بهي الختمة',
-  taken: 'حدا أخده قبلك — جرّب جزء تاني',
-  full: 'الختمة وصلت حدها (٢٠ عضو)',
-  auth: 'سجّل دخولك أول',
-  net: 'ما في اتصال — جرّب لما يرجع الشبك',
+  get nocode() { return t('khatma.errCode'); },
+  get notmember() { return t('khatma.errNotMember'); },
+  get taken() { return t('khatma.errTaken'); },
+  get full() { return t('khatma.errFull'); },
+  get auth() { return t('khatma.errAuth'); },
+  get net() { return t('khatma.errNet'); },
 };
 
 export function khatma(state) {
@@ -108,27 +109,27 @@ function renderStart(root, state, save, rerender) {
     btn.disabled = true;
     const r = await api('/room/create', { name }, state.account.token);
     btn.disabled = false;
-    if (!r.data || !r.data.ok) return toast(MSG[(r.data && r.data.code) || 'net'] || 'ما زبطت — جرّب مرة ثانية');
+    if (!r.data || !r.data.ok) return toast(MSG[(r.data && r.data.code) || 'net'] || t('khatma.errNet'));
     khatma(state).code = r.data.room.code;
     khatma(state).name = r.data.room.name;
     khatma(state).defaultName = !typed;   /* اسم افتراضي — بينعرض بلغة الواجهة */
     save();
     renderRoom(root, state, save, r.data.room.code);
-    toast('تمّت الختمة — شارك الكود مع أهلك');
+    toast(t('khatma.doneAll'));
   };
   const join = async () => {
     const code = toEn($('#khCode').value).replace(/\D/g, '').slice(0, 6);
-    if (code.length !== 6) return toast('الكود ٦ أرقام');
+    if (code.length !== 6) return toast(t('khatma.code6'));
     const btn = $('#khJoin');
     btn.disabled = true;
     const r = await api('/room/join', { code }, state.account.token);
     btn.disabled = false;
-    if (!r.data || !r.data.ok) return toast(MSG[(r.data && r.data.code) || 'net'] || 'ما زبط — جرّب مرة ثانية');
+    if (!r.data || !r.data.ok) return toast(MSG[(r.data && r.data.code) || 'net'] || t('khatma.errNet'));
     khatma(state).code = code;
     khatma(state).name = r.data.room.name;
     save();
     renderRoom(root, state, save, code);
-    toast('انضممت — خُد جزء');
+    toast(t('khatma.joined'));
   };
   $('#khCreate').addEventListener('click', create);
   $('#khJoin').addEventListener('click', join);
@@ -149,10 +150,10 @@ function renderStart(root, state, save, rerender) {
     if (open) open.addEventListener('click', () => renderRoom(root, state, save, code, rerender));
     const lv = $('#khLeaveSaved');
     if (lv) lv.addEventListener('click', () => {
-      openSheet('تطلع من الختمة؟', `<div class="kh-sheet">
-        <div class="kh-sheet-line">رح تنمسح من عندك بس — أجزاؤك بالختمة بتضل محفوظة.</div>
-        <button class="btn solid" id="khS_leave">اطلع</button>
-        <button class="btn" id="khS_cancel">إلغاء</button>
+      openSheet(t('khatma.leaveQ'), `<div class="kh-sheet">
+        <div class="kh-sheet-line">${t('khatma.leaveBody')}</div>
+        <button class="btn solid" id="khS_leave">${t('khatma.leaveYes')}</button>
+        <button class="btn" id="khS_cancel">${t('khatma.cancel')}</button>
       </div>`, (sheet, close) => {
         sheet.querySelector('#khS_leave').addEventListener('click', () => {
           close();
@@ -160,13 +161,13 @@ function renderStart(root, state, save, rerender) {
           khatma(state).name = '';
           save();
           rerender();
-          toast('طلعنا من الختمة');
+          toast(t('khatma.leftOk'));
         });
         sheet.querySelector('#khS_cancel').addEventListener('click', close);
       });
     });
   };
-  box.innerHTML = `<div class="frame kh-saved"><div class="kh-loading">عم نجيب ختمتك…</div></div>`;
+  box.innerHTML = `<div class="frame kh-saved"><div class="kh-loading">${t('khatma.loading')}</div></div>`;
   api('/room/get?code=' + encodeURIComponent(k.code), null, state.account.token).then((r) => {
     if (r.data && r.data.ok && r.data.room) {
       const room = r.data.room;
@@ -277,7 +278,7 @@ function roomHtml(room) {
   const me = (room.members.find((m) => m.id === 'me') || {}).name || 'أ';
   let mineCard;
   if (!mine.length) {
-    mineCard = `<div class="frame kh-mine kh-empty"><small>ما أخدت جزء بعد — اضغط على أي جزء فاضي لتاخده.</small></div>`;
+    mineCard = `<div class="frame kh-mine kh-empty"><small>${t('khatma.mineEmpty')}</small></div>`;
   } else if (mine.every((k) => room.juz[k].s === 'done')) {
     mineCard = `<div class="frame kh-mine">
         <div class="kh-mine-top"><span class="kh-chip me">${me}</span>
@@ -312,7 +313,7 @@ function renderRoom(root, state, save, code, rerender) {
   root.innerHTML = `<div class="page-head"><span class="icon-btn" onclick="history.back()">${icon('back', 20)}</span>
     <div><h1>${roomTitle(khatma(state).name, khatma(state).defaultName)}</h1><div class="sub" id="khSub">الكود ${toAr(code)}</div></div>
     <div class="spacer"></div><span class="icon-btn" id="khLeave">${icon('close', 18)}</span></div>
-    <div class="page" id="khBody"><div class="kh-loading">عم نجيب الختمة…</div></div>`;
+    <div class="page" id="khBody"><div class="kh-loading">${t('khatma.loadingRoom')}</div></div>`;
 
   let alive = true;
   let last = null;
@@ -344,7 +345,7 @@ function renderRoom(root, state, save, code, rerender) {
     if (!r.data || !r.data.ok) {
       if (!silent) {
         if (r.data && r.data.code === 'nocode') { khatma(state).code = ''; save(); rerender(); toast(MSG.nocode); }
-        else toast(MSG[(r.data && r.data.code) || 'net'] || 'ما زبط — جرّب مرة ثانية');
+        else toast(MSG[(r.data && r.data.code) || 'net'] || t('khatma.errNet'));
       }
       return;
     }
@@ -353,7 +354,7 @@ function renderRoom(root, state, save, code, rerender) {
 
   const act = async (juz, what) => {
     const r = await api('/room/juz', { code, juz, act: what }, state.account.token);
-    if (!r.data || !r.data.ok) return toast(MSG[(r.data && r.data.code) || 'net'] || 'ما زبط — جرّب مرة ثانية');
+    if (!r.data || !r.data.ok) return toast(MSG[(r.data && r.data.code) || 'net'] || t('khatma.errNet'));
     paint(r.data.room);
   };
 
@@ -396,7 +397,7 @@ function renderRoom(root, state, save, code, rerender) {
   $('#khLeave').addEventListener('click', () => {
     if (window.__screenCleanup) window.__screenCleanup();
     rerender();
-    toast('الختمة محفوظة — بتلاقيها بالشاشة');
+    toast(t('khatma.savedToast'));
   });
 
   load(false);
