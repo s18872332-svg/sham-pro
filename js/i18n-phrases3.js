@@ -114,4 +114,7 @@ export const SRC3 = {
   "تم — الذكر التالي": ["تم — الذكر التالي", "Done — next dhikr", "Tamam — sonraki zikir"],
   "اضغط للتسبيح": ["اضغط للتسبيح", "Tap to count", "Saymak için dokun"],
   "استمع لي": ["استمع لي", "Listen to me", "Beni dinle"],
+  "الطقس ٣ أيام": ["الطقس ٣ أيام", "3-day weather", "3 günlük hava durumu"],
+  "يشعر وكأنه": ["يشعر وكأنه", "Feels like", "Hissedilen"],
+  "{city} · بيانات Open-Meteo": ["{city} · بيانات Open-Meteo", "{city} · Open-Meteo data", "{city} · Open-Meteo verisi"],
 };
