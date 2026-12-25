@@ -1,12 +1,19 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.158';
+export const BUILD = 'shampro-v1.6.159';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
 const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-export const toAr = (v) => String(v).replace(/[0-9]/g, (d) => AR_DIGITS[+d]);
+import { lang } from './i18n.js';
+
+export const toAr = (v) => {
+  const s = String(v);
+  /* العربي بيضل ٠١٢٣ — وباقي اللغات أرقام لاتينية 0-9 */
+  if (lang() !== 'ar') return s;
+  return s.replace(/[0-9]/g, (d) => AR_DIGITS[+d]);
+};
 export const toEn = (v) => String(v).replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)));
 
 export const pad2 = (n) => String(n).padStart(2, '0');
