@@ -452,6 +452,28 @@ const zh = {
 
 const DICT = { ar, en, tr, fr, de, es, ru, ur, id, ms, fa, bn, uz, kk, ckb, so, zh };
 
+/* عدّاد الإشعارات: ساعات/دقايق/ثواني — بينبني وقت إنشاء الإشعار وبينثبّت بعدها */
+const TIME = {
+  ar: 'باقي {h} ساعة و{m} دقيقة و{s} ثانية',
+  en: '{h} hours, {m} minutes and {s} seconds left',
+  tr: '{h} saat {m} dakika {s} saniye kaldı',
+  fr: 'Il reste {h} heures, {m} minutes et {s} secondes',
+  de: 'Noch {h} Stunden, {m} Minuten und {s} Sekunden',
+  es: 'Quedan {h} horas, {m} minutos y {s} segundos',
+  ru: 'Осталось {h} ч, {m} мин и {s} с',
+  ur: 'باقی {h} گھنٹے {m} منٹ اور {s} سیکنڈ',
+  id: 'Tersisa {h} jam {m} menit {s} detik',
+  ms: 'Tinggal {h} jam {m} minit {s} saat',
+  bn: 'বাকি {h} ঘণ্টা {m} মিনিট {s} সেকেন্ড',
+  fa: '{h} ساعت و {m} دقیقه و {s} ثانیه باقی مانده',
+  uz: '{h} soat {m} daqiqa {s} soniya qoldi',
+  kk: '{h} сағат {m} минут {s} секунд қалды',
+  ckb: '{h} کاتژمێر و {m} خولەک و {s} چرکە ماوە',
+  so: 'Waxaa hadhay {h} saacadood {m} daqiiqo iyo {s} ilbiriqsi',
+  zh: '还剩 {h} 小时 {m} 分 {s} 秒',
+};
+Object.keys(TIME).forEach((k) => { if (DICT[k]) DICT[k]['time.left'] = TIME[k]; });
+
 let cur = DEFAULT_LANG;
 const STORE = 'shampro.lang';        /* 'device' أو رمز لغة محفوظ */
 

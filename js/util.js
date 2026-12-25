@@ -1,12 +1,12 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.160';
+export const BUILD = 'shampro-v1.6.161';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
 const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-import { lang, localeTag } from './i18n.js';
+import { lang, localeTag, t } from './i18n.js';
 
 export const toAr = (v) => {
   const s = String(v);
@@ -44,9 +44,8 @@ export function fmtCountdown(ms) {
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  if (h > 0) return `${toAr(h)} س ${toAr(pad2(m))} د`;
-  if (m > 0) return `${toAr(m)} دقيقة`;
-  return `${toAr(s)} ثانية`;
+  /* ساعات/دقايق/ثواني بلا اختصار، وبأرقام اللغة */
+  return t('time.left', { h: toAr(h), m: toAr(m), s: toAr(s) });
 }
 
 /* ---------- hijri ---------- */

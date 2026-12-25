@@ -1,6 +1,7 @@
 /* SHAM PRO — native bridge for the Android app (FCM token + reminder settings) */
 import * as Prayer from './prayer.js';
 import { ADHAN_VOICE_IDS, ADHAN_DEFAULT_VOICE } from './util.js';
+import { lang, t } from './i18n.js';
 
 /* بالترتيب الزمني، والشروق معها: البطاقة الموسّعة تعرض الستة، فلا يحسبها التطبيق من عنده */
 const PRAYERS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -50,6 +51,9 @@ export function initBridge(state, save, timesFor) {
       method: state.method,
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul',
       tzOffset: -now.getTimezoneOffset() / 60,
+      /* لغة الواجهة + قوالب نصوص الإشعارات — النيتف بيبني النص منها وقت الإنشاء */
+      lang: lang(),
+      strings: { left: t('time.left') },
       reminders: {
         enabled: !!state.notifications.enabled,
         prayers: state.notifications.prayers !== false,
