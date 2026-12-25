@@ -637,7 +637,13 @@ const pushAlerts = () => {
         full: voiceName(voiceOf((alertsState().at && alertsState().at.fajr || state.adhan.voice))),
       };
       /* نصوص شاشات الغلاف (جافا) بلغة الواجهة */
-      out.ui = NATIVE_UI[lang()] || NATIVE_UI.en;
+      /* اسم الشروق كمان بمفاتيح بديلة — الغلاف بيقراه من أكتر من مكان */
+      out.strings.sunrise = t('prayer.sunrise');
+      out.ui = Object.assign({}, NATIVE_UI[lang()] || NATIVE_UI.en, {
+        'prayer.fajr': t('prayer.fajr'), 'prayer.sunrise': t('prayer.sunrise'),
+        'prayer.dhuhr': t('prayer.dhuhr'), 'prayer.asr': t('prayer.asr'),
+        'prayer.maghrib': t('prayer.maghrib'), 'prayer.isha': t('prayer.isha'),
+      });
       /* أسماء المؤذنين لكل صوت: لاتيني لغير العربي، عربي للعربي */
       out.voices = {};
       ADHAN_VOICES.forEach((v) => { out.voices['voice.' + v.id] = voiceName(v); });

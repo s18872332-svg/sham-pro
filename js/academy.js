@@ -243,7 +243,7 @@ export function renderSurahs(root, state, save, deps = {}) {
       return `
         <a class="frame ac-sr ${st.code}" href="#/academy/surah/${n}">
           <span class="ac-num">${toAr(list.indexOf(n) + 1)}</span>
-          <div class="ac-srt"><b>سورة ${surahName(n)}</b><small>${bare(ayahsOf(n)[0] || '').slice(0, 26)}… · ${toAr(st.total)} آية</small>
+          <div class="ac-srt"><b>سورة ${surahName(n)}</b><small>${bare(ayahsOf(n)[0] || '').slice(0, 26)}… · <span>${toAr(st.total)} آية</span></small>
             <div class="bar"><i style="width:${pct}%"></i></div></div>
           <span class="ac-state ${st.code}">${st.label}</span>
         </a>`;

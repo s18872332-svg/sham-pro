@@ -3,7 +3,7 @@
    openAppSettings / openLocationSettings)، وإذا ما في جسر — المتصفح.
    كل طلب موقع واحد بس بنفس الوقت، والشيت ما بينعاد فتحه وقت الانتظار (بلا رجفة). */
 import { $, $$, icon, toast, openSheet, CITIES, loadCities } from './util.js';
-import { t } from './i18n.js';
+import { t, lang } from './i18n.js';
 
 /* ------------------------------------------------------------------ */
 /* الجسر                                                              */
@@ -282,7 +282,7 @@ export function citySheet(o) {
     let all = null;
     const label = (c) => c.country || c.cc || '';
     const rows = (items) => items.map((c, i) => `<button class="geo-row" data-k="${i}">
-        <b>${c.city}</b><small>${label(c)}</small></button>`).join('');
+        <b>${lang() === 'ar' ? c.city : (c.latin || c.city)}</b><small>${label(c)}</small></button>`).join('');
     const paint = () => {
       const t = String(q.value || '').trim().toLowerCase();
       let items = CITIES.slice(0, 14);
