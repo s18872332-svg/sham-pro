@@ -496,6 +496,32 @@ const AYAH_REF = {
 };
 Object.keys(AYAH_REF).forEach((k) => { if (DICT[k]) DICT[k]['home.ayahRef'] = AYAH_REF[k]; });
 
+/* نصوص الإشعارات: عنوان الأذان وبطاقة المواقيت (بلا ثواني — الثواني بس بعدّاد «قبل الأذان») */
+const NOTIF = {
+  ar: ['صلاة {p}', 'باقي {h} ساعة و{m} دقيقة'],
+  en: ['{p} prayer', '{h} hours and {m} minutes left'],
+  tr: ['{p} namazı', '{h} saat {m} dakika kaldı'],
+  fr: ['Prière {p}', 'Il reste {h} heures et {m} minutes'],
+  de: ['Gebet {p}', 'Noch {h} Stunden und {m} Minuten'],
+  es: ['Oración {p}', 'Quedan {h} horas y {m} minutos'],
+  ru: ['Намаз {p}', 'Осталось {h} ч {m} мин'],
+  ur: ['{p} کی نماز', 'باقی {h} گھنٹے اور {m} منٹ'],
+  id: ['Salat {p}', 'Tersisa {h} jam {m} menit'],
+  ms: ['Solat {p}', 'Tinggal {h} jam {m} minit'],
+  bn: ['{p} নামাজ', 'বাকি {h} ঘণ্টা {m} মিনিট'],
+  fa: ['نماز {p}', '{h} ساعت و {m} دقیقه باقی مانده'],
+  uz: ['{p} namozi', '{h} soat {m} daqiqa qoldi'],
+  kk: ['{p} намазы', '{h} сағат {m} минут қалды'],
+  ckb: ['نوێژی {p}', '{h} کاتژمێر و {m} خولەک ماوە'],
+  so: ['Salaadda {p}', 'Waxaa hadhay {h} saacadood {m} daqiiqo'],
+  zh: ['{p} 礼拜', '还剩 {h} 小时 {m} 分'],
+};
+Object.keys(NOTIF).forEach((k) => {
+  if (!DICT[k]) return;
+  DICT[k]['notif.at'] = NOTIF[k][0];
+  DICT[k]['notif.card'] = NOTIF[k][1];
+});
+
 let cur = DEFAULT_LANG;
 const STORE = 'shampro.lang';        /* 'device' أو رمز لغة محفوظ */
 

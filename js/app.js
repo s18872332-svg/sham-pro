@@ -596,6 +596,20 @@ const pushAlerts = () => {
         out.preTone[k] = toneOf('pre', k);
         out.atTone[k] = toneOf('at', k);
       });
+      /* قوالب نصوص الإشعارات بلغة الواجهة — النيتف ببني النص منها وقت الإنشاء،
+         والأرقام بيحوّلها هو. إذا ما وصل قالب بيرجع عربي عندو. */
+      out.lang = lang();
+      out.strings = {
+        'prayer.fajr': t('prayer.fajr'),
+        'prayer.sunrise': t('prayer.sunrise'),
+        'prayer.dhuhr': t('prayer.dhuhr'),
+        'prayer.asr': t('prayer.asr'),
+        'prayer.maghrib': t('prayer.maghrib'),
+        'prayer.isha': t('prayer.isha'),
+        at: t('notif.at'),        /* فيه {p} */
+        card: t('notif.card'),    /* فيه {h} و{m} بس */
+        left: t('time.left'),     /* فيه {h} {m} {s} */
+      };
       window.ShamNative.setPrayerAlerts(JSON.stringify(out));
     }
   } catch (e) { /* bridge optional */ }
@@ -1886,6 +1900,7 @@ function boot() {
   /* الاسم القديم — نفس السلوك */
   window.ShamBack = window.shamproBack;
   initBridge(state, save, timesFor);
+  pushAlerts();   /* قوالب نصوص الإشعارات بلغة الواجهة — بتتبعت للجسر مع كل فتحة وبس تتبدّل اللغة */
   syncDiyanet(false);
   refreshAdhanSchedule(true);   /* جدولة الأذان عند الإقلاع */
   /* أول تشغيل: شاشة الأذان مرة وحدة (اختيارية — فيها «بعدين») */
