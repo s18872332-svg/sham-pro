@@ -1501,4 +1501,4 @@ body.sheet-open .sheet { overscroll-behavior: contain; touch-action: pan-y; }
 .more-row2 .more-card b{font-size:14px}
 .more-row3 .more-card{aspect-ratio:1}
 .more-card:active{transform:scale(.97);transition:transform .12s}
-.more-sec{margin:14px 2px 8px;font-size:14px;font-weight:700;color:rgba(217,193,139,.85);text-align:right}
+.more-sec{margin:14px 2px 8px;font-size:14px;font-weight:700;color:rgba(217,193,139,.85);text-align:start}

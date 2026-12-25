@@ -25,6 +25,7 @@ import * as Gratitude from './gratitude.js';
 import * as Senior from './senior.js';
 import * as Mosque from './mosque.js';
 import { initBridge } from './bridge.js';
+import { initI18n, t, lang, dir } from './i18n.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
   loadState, saveState, BUILD, fmtClock, fmtCountdown, hijriLine, hijriShort, gregorianLine, todayKey, CITIES, pad2,
@@ -226,15 +227,15 @@ function renderHome() {
       <div class="hero-scrim"></div>
       <div class="topbar">
         <div class="loc">${icon('pin', 15)}<span>${loc.city}${loc.country ? ' - ' + loc.country : ''}</span></div>
-        <div class="title">شام برو</div>
+        <div class="title">${t('app.name')}</div>
         <div class="topbar-left" aria-hidden="true"></div>
       </div>
-      <div class="wstrip" id="wStrip" role="button" tabindex="0" aria-label="الطقس ٣ أيام" hidden></div>
+      <div class="wstrip" id="wStrip" role="button" tabindex="0" aria-label="${t('home.weather')}" hidden></div>
       <div class="hero-center">
         <span class="hero-crescent">${icon('crescent', 24)}</span>
-        <div class="hc-label">الوقت المتبقي للأذان</div>
+        <div class="hc-label">${t('home.remaining')}</div>
         <div class="hc-time" id="npCount" dir="ltr">—</div>
-        <div class="hc-name" id="npName">${Prayer.PRAYER_NAMES[np.key]} · ${fmtClock(np.hours)}</div>
+        <div class="hc-name" id="npName">${t('prayer.' + np.key)} · ${fmtClock(np.hours)}</div>
         <div class="hc-date" id="heroDate">${gregorianLine()} · ${hijriShort()}</div>
         ${zoneChanged() ? `<div class="hc-zone">${zoneLabel()}</div>` : ''}
       </div>
@@ -245,34 +246,34 @@ function renderHome() {
         ${ROW.map((k) => `
           <div class="t ${k === cur ? 'now' : ''}" data-k="${k}">
             ${icon(PRAYER_ICON[k], 17)}
-            <span>${Prayer.PRAYER_NAMES[k]}</span>
+            <span>${t('prayer.' + k)}</span>
             <b>${fmtClock(times[k])}</b>
           </div>`).join('')}
       </div>
       ${(() => {
         const p = zoneParts(new Date(), cityTz());
         const src = Diyanet.source(state.location, `${p.y}-${pad2(p.m)}-${pad2(p.d)}`);
-        if (src.kind === 'diyanet') return `<div class="small muted" style="padding:2px 18px 0">المواقيت من تقويم ديانت — ${src.label}</div>`;
-        if (state.location.cc === 'SY') return `<div class="small muted" style="padding:2px 18px 0">محسوبة على طريقة رابطة العالم الإسلامي — التقويم السوري</div>`;
-        if (src.label || src.tr) return `<div class="small muted" style="padding:2px 18px 0">المواقيت محسوبة لهذه المدينة — ما في جدول ديانت مطابق</div>`;
+        if (src.kind === 'diyanet') return `<div class="small muted" style="padding:2px 18px 0">${t('home.srcDiyanet', { label: src.label })}</div>`;
+        if (state.location.cc === 'SY') return `<div class="small muted" style="padding:2px 18px 0">${t('home.srcSy')}</div>`;
+        if (src.label || src.tr) return `<div class="small muted" style="padding:2px 18px 0">${t('home.srcCalc')}</div>`;
         return '';
       })()}
 
       <div class="frame ayah" id="ayahCard">
-        <div class="ayah-label">آية اليوم</div>
+        <div class="ayah-label">${t('home.ayah')}</div>
         <p class="ayah-text" id="ayahText">…</p>
         <div class="ayah-ref" id="ayahRef"></div>
       </div>
 
-      <button class="sn-shortcut" id="snShortcut">${icon('users', 20)} وضع كبار السن</button>
+      <button class="sn-shortcut" id="snShortcut">${icon('users', 20)} ${t('home.senior')}</button>
 
       <div class="counters">
         <a class="frame counter" href="#/adhkar">
-          <span class="meta"><small>أذكار اليوم</small><strong id="adhkarCount">٠ / ٣</strong></span>
+          <span class="meta"><small>${t('home.adhkar')}</small><strong id="adhkarCount">٠ / ٣</strong></span>
           <span id="adhkarRing">${ring(0)}</span>
         </a>
         <a class="frame counter" href="#/more" id="goalsCard">
-          <span class="meta"><small>إنجازات اليوم</small><strong id="goalsCount">٠ / ١٠</strong></span>
+          <span class="meta"><small>${t('home.goals')}</small><strong id="goalsCount">٠ / ١٠</strong></span>
           <span id="goalsRing">${ring(0)}</span>
         </a>
       </div>
@@ -343,7 +344,7 @@ function renderHome() {
       cd.setAttribute('dir', 'ltr');
     }
     const nm = $('#npName');
-    if (nm) nm.textContent = `${Prayer.PRAYER_NAMES[p.key]} · ${fmtClock(p.hours)}`;
+    if (nm) nm.textContent = `${t('prayer.' + p.key)} · ${fmtClock(p.hours)}`;
     const dt = $('#heroDate');
     if (dt) dt.textContent = `${gregorianLine(now)} · ${hijriShort(now)}`;
     const curKey = currentPrayerKey(now);
@@ -441,16 +442,16 @@ function openGoals() {
 function checkBuildNote() {
   const note = $('#buildNote');
   if (!note) return;
-  if (!('caches' in window)) { note.textContent = 'النسخة الحالية'; return; }
+  if (!('caches' in window)) { note.textContent = t('more.buildNote'); return; }
   caches.keys().then((keys) => {
     const mine = keys.filter((k) => k.startsWith('shampro-'));
-    if (!mine.length) { note.textContent = 'النسخة الحالية'; return; }
+    if (!mine.length) { note.textContent = t('more.buildNote'); return; }
     mine.sort();
     const newest = mine[mine.length - 1];
     note.textContent = newest === BUILD
-      ? 'النسخة الحالية · محدّثة'
-      : `النسخة المخزنة ${newest} — حدّث الصفحة`;
-  }).catch(() => { note.textContent = 'النسخة الحالية'; });
+      ? t('more.buildUpToDate')
+      : t('more.buildStale', { build: newest });
+  }).catch(() => { note.textContent = t('more.buildNote'); });
 }
 
 const ADHAN_VOICES = [
@@ -922,41 +923,41 @@ function renderMore() {
       <span class="g">${icon(o.ic, o.big ? 34 : 24)}</span><b dir="auto">${o.label}</b></${o.tag || 'a'}>`;
   view().innerHTML = `
     <div class="page-head">
-      <div><h1>المزيد</h1><div class="sub">الإعدادات والمصادر</div></div>
+      <div><h1>${t('more.title')}</h1><div class="sub">${t('more.sub')}</div></div>
     </div>
     <div class="page more-page">
       <div class="more-row2">
-        ${card({ href: '#/mosques', ic: 'kaaba', label: 'دليل المساجد', big: true })}
-        ${card({ tag: 'button', id: 'acctRow', ic: 'user', label: 'حسابي', big: true })}
+        ${card({ href: '#/mosques', ic: 'kaaba', label: t('more.mosques'), big: true })}
+        ${card({ tag: 'button', id: 'acctRow', ic: 'user', label: t('more.account'), big: true })}
       </div>
-      <div class="more-sec">العبادة</div>
+      <div class="more-sec">${t('more.secWorship')}</div>
       <div class="more-row3">
-        ${card({ href: '#/games', ic: 'gamepad', label: 'SHAM PLAY · الألعاب' })}
-        ${card({ href: '#/khatma', ic: 'users', label: 'الختمة الجماعية' })}
-        ${card({ href: '#/halal', ic: 'utensils', label: 'دليل الطعام الحلال' })}
-        ${card({ href: '#/occasions', ic: 'isha', label: 'المناسبات الإسلامية', id: 'occRow' })}
-        ${card({ href: '#/fasting', ic: 'crescent', label: 'تقويم الصيام' })}
-        ${card({ href: '#/gratitude', ic: 'star', label: 'جرة الحمد' })}
-        ${card({ tag: 'button', id: 'goalsRow', ic: 'medal', label: 'إنجازات اليوم' })}
-        ${card({ href: '#/ramadan', ic: 'isha', label: 'وضع رمضان' })}
-        ${card({ href: '#/studio', ic: 'card', label: 'استوديو البطاقات' })}
-        ${card({ href: '#/academy', ic: 'medal', label: 'أكاديمية القرآن' })}
-        ${card({ href: '#/ai', ic: 'spark', label: 'الذكاء الاصطناعي' })}
-        ${card({ href: '#/insights', ic: 'chart', label: 'الإحصائيات' })}
+        ${card({ href: '#/games', ic: 'gamepad', label: t('more.games') })}
+        ${card({ href: '#/khatma', ic: 'users', label: t('more.khatma') })}
+        ${card({ href: '#/halal', ic: 'utensils', label: t('more.halal') })}
+        ${card({ href: '#/occasions', ic: 'isha', label: t('more.occasions'), id: 'occRow' })}
+        ${card({ href: '#/fasting', ic: 'crescent', label: t('more.fasting') })}
+        ${card({ href: '#/gratitude', ic: 'star', label: t('more.gratitude') })}
+        ${card({ tag: 'button', id: 'goalsRow', ic: 'medal', label: t('more.goals') })}
+        ${card({ href: '#/ramadan', ic: 'isha', label: t('more.ramadan') })}
+        ${card({ href: '#/studio', ic: 'card', label: t('more.studio') })}
+        ${card({ href: '#/academy', ic: 'medal', label: t('more.academy') })}
+        ${card({ href: '#/ai', ic: 'spark', label: t('more.ai') })}
+        ${card({ href: '#/insights', ic: 'chart', label: t('more.insights') })}
       </div>
-      <div class="more-sec">الإعدادات والمصادر</div>
+      <div class="more-sec">${t('more.secSettings')}</div>
       <div class="more-row3 settings">
-        ${card({ tag: 'button', id: 'locRow', ic: 'pin', label: 'تحديد موقعك' })}
-        ${card({ tag: 'button', id: 'methodRow', ic: 'sun', label: 'طريقة حساب المواقيت' })}
-        ${card({ href: '#/alerts', id: 'alertsRow', ic: 'bellSound', label: 'تنبيهات الصلاة' })}
-        ${card({ href: '#/notifications', id: 'notifRow', ic: 'bell2', label: 'التنبيهات' })}
-        ${card({ href: '#/keep-adhan', id: 'keepRow', ic: 'battery', label: 'خلي الأذان يشتغل دايماً' })}
-        ${card({ tag: 'button', id: 'themeRow', ic: 'palette', label: 'المظهر' })}
-        ${card({ tag: 'button', id: 'seniorRow', ic: 'users', label: 'وضع كبار السن' })}
-        ${card({ href: '#/reminders', ic: 'bell', label: 'التذكيرات' })}
-        ${card({ tag: 'button', id: 'sourcesRow', ic: 'info', label: 'المصادر' })}
+        ${card({ tag: 'button', id: 'locRow', ic: 'pin', label: t('more.loc') })}
+        ${card({ tag: 'button', id: 'methodRow', ic: 'sun', label: t('more.method') })}
+        ${card({ href: '#/alerts', id: 'alertsRow', ic: 'bellSound', label: t('more.alerts') })}
+        ${card({ href: '#/notifications', id: 'notifRow', ic: 'bell2', label: t('more.notif') })}
+        ${card({ href: '#/keep-adhan', id: 'keepRow', ic: 'battery', label: t('more.keepAdhan') })}
+        ${card({ tag: 'button', id: 'themeRow', ic: 'palette', label: t('more.theme') })}
+        ${card({ tag: 'button', id: 'seniorRow', ic: 'users', label: t('more.senior') })}
+        ${card({ href: '#/reminders', ic: 'bell', label: t('more.reminders') })}
+        ${card({ tag: 'button', id: 'sourcesRow', ic: 'info', label: t('more.sources') })}
       </div>
-      <div class="center small muted" style="margin-top:18px">شام برو · <span dir="ltr" style="unicode-bidi:isolate">${BUILD}</span><br><span id="buildNote">النسخة التي يعملها جهازك</span></div>
+      <div class="center small muted" style="margin-top:18px">${t('app.name')} · <span dir="ltr" style="unicode-bidi:isolate">${BUILD}</span><br><span id="buildNote">${t('more.buildNote')}</span></div>
     </div>`;
 
   decorateFrames(view());
@@ -1750,6 +1751,7 @@ async function route() {
 /* boot                                                               */
 /* ------------------------------------------------------------------ */
 function boot() {
+  initI18n();                       /* لغة الجهاز أول شي — قبل أي نص بالواجهة */
   loadAyahModule();
   applyTheme();
   document.getElementById('app').appendChild(Object.assign(document.createElement('main'), { id: 'view' }));
