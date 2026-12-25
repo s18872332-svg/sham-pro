@@ -410,4 +410,9 @@ export const SRC2 = {
   'حفظ جديد · الآيات {a}': ['حفظ جديد · الآيات {a}', 'New memorisation · verses {a}'],
   'جزء تبارك · {n} سورة': ['جزء تبارك · {n} سورة', 'Tabarak juz · {n} surahs'],
   'التذكير مفعّل على {n} {w}': ['التذكير مفعّل على {n} {w}', 'Reminders on for {n} {w}'],
+
+  'هـ': ['هـ', ' AH', ' H'],
+  'باقي {n} يوم': ['باقي {n} يوم', '{n} days left'],
+
+  'التواريخ حسب تقويم التطبيق الهجري — قد تفرق يومًا عن الرؤية المحلية.': ['التواريخ حسب تقويم التطبيق الهجري — قد تفرق يومًا عن الرؤية المحلية.', 'Dates follow the app’s Hijri calendar — they may differ by a day from local sighting.'],
 };
