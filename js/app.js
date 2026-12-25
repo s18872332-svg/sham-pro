@@ -23,6 +23,7 @@ import * as Khatma from './khatma.js';
 import * as Halal from './halal.js';
 import * as Gratitude from './gratitude.js';
 import * as Senior from './senior.js';
+import * as Mosque from './mosque.js';
 import { initBridge } from './bridge.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
@@ -921,6 +922,11 @@ function renderMore() {
       <div><h1>المزيد</h1><div class="sub">الإعدادات والمصادر</div></div>
     </div>
     <div class="page">
+      <a class="ms-feature" href="#/mosques">
+        <span class="ic">${icon('kaaba', 30)}</span>
+        <span class="tx"><b>دليل المساجد</b><small>كل مسجد أقرب إليك</small></span>
+        <span class="go">${icon('chevron', 20)}</span>
+      </a>
       <div class="section-title">الحساب</div>
       ${Account.moreRow(state)}
       <div class="section-title">العبادة</div>
@@ -1546,6 +1552,29 @@ function goSeniorRoute(hash) {
   route();
 }
 
+/* مواقيت مسجد بمكان تاني: نفس مكتبة التطبيق ونفس طريقة الحساب، بتوقيت خط طول المسجد */
+function timesForPoint(lat, lng) {
+  const off = Math.round(lng / 15);
+  const ms = Date.now() + off * 3600000;
+  const d = new Date(ms);
+  const day = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12));
+  const t = Prayer.computeTimes({ date: day, lat, lng, method: activeMethod(), tzOffset: off });
+  const nowH = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
+  return { t, nowH };
+}
+function mosqueApi() {
+  return {
+    PRAYER_NAMES: Prayer.PRAYER_NAMES,
+    fmtClock: (h) => fmtClock(h),
+    timesForPlace: (lat, lng) => timesForPoint(lat, lng).t,
+    nextKeyForPlace: (lat, lng) => {
+      const { t, nowH } = timesForPoint(lat, lng);
+      for (const k of PRAYERS) if (t[k] != null && t[k] > nowH) return k;
+      return 'fajr';
+    },
+  };
+}
+
 /* router                                                             */
 /* ------------------------------------------------------------------ */
 function setTab(name) {
@@ -1677,6 +1706,16 @@ async function route() {
     } else if (section === 'insights') {
       setTab('more');
       await Insights.render(view(), state, save, { goals: goalsScore });
+    } else if (section === 'mosques') {
+      setTab('more');
+      Mosque.boot(mosqueApi());
+      const parts = location.hash.replace(/^#\/?/, '').split('/');
+      const sub = parts[1] || '';
+      if (sub === 'nearby') await Mosque.renderNearby(view(), state, save, null);
+      else if (sub === 'famous') await Mosque.renderFamous(view(), state, save, null);
+      else if (sub === 'favs') Mosque.renderFavs(view(), state, save, null);
+      else if (sub === 'place') await Mosque.renderPlace(view(), state, save, null, parts[2] || '');
+      else await Mosque.renderHome(view(), state, save, null);
     } else if (section === 'more') {
       setTab('more');
       renderMore();
