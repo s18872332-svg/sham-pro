@@ -1,0 +1,21 @@
+{
+  "tr": {
+    "quran": [
+      { "q": "Âyetü'l-Kürsî hangi sûrede yer alır?", "a": ["Bakara sûresi", "Âl-i İmrân sûresi", "Nisâ sûresi", "Kehf sûresi"] },
+      { "q": "Kur'an-ı Kerim'de kaç sûre vardır?", "a": ["114 sûre", "100 sûre", "120 sûre", "99 sûre"] },
+      { "q": "Kur'an-ı Kerim'in en uzun sûresi hangisidir?", "a": ["Bakara sûresi", "Âl-i İmrân sûresi", "Nisâ sûresi", "A'râf sûresi"] },
+      { "q": "Kur'an-ı Kerim'in en kısa sûresi hangisidir?", "a": ["Kevser sûresi", "İhlâs sûresi", "Asr sûresi", "Nâs sûresi"] },
+      { "q": "Hangi sûre «Kur'an'ın kalbi» olarak anılır?", "a": ["Yâsîn sûresi", "Rahmân sûresi", "Vâkıa sûresi", "Mülk sûresi"] },
+      { "q": "Ashâb-ı Kehf'in kıssası hangi sûrede anlatılır?", "a": ["Kehf sûresi", "Meryem sûresi", "Tâhâ sûresi", "Enbiyâ sûresi"] },
+      { "q": "Besmele ile başlamayan sûre hangisidir?", "a": ["Tevbe sûresi", "Enfâl sûresi", "Hicr sûresi", "Neml sûresi"] },
+      { "q": "«Biz seni ancak âlemlere rahmet olarak gönderdik» âyeti hangi sûrede geçer?", "a": ["Enbiyâ sûresi", "Ahzâb sûresi", "Kalem sûresi", "Furkân sûresi"] },
+      { "q": "Kur'an-ı Kerim kaç yılda indirilmiştir?", "a": ["23 yıl", "13 yıl", "10 yıl", "40 yıl"] },
+      { "q": "Kur'an'dan ilk inen âyetler hangi sûredendir?", "a": ["Alak sûresinin başı", "Fâtiha sûresi", "Müddessir sûresi", "Bakara sûresi"] },
+      { "q": "Kur'an-ı Kerim kaç cüze ayrılmıştır?", "a": ["30 cüz", "20 cüz", "40 cüz", "60 cüz"] },
+      { "q": "Hz. Meryem'in adını taşıyan sûre hangisidir?", "a": ["Meryem sûresi", "Âl-i İmrân sûresi", "Nisâ sûresi", "Enbiyâ sûresi"] },
+      { "q": "Hangi sûre Kur'an'ın üçte birine denk sayılır?", "a": ["İhlâs sûresi", "Fâtiha sûresi", "Kevser sûresi", "Nâs sûresi"] },
+      { "q": "Fil vakası hangi sûrede anlatılır?", "a": ["Fîl sûresi", "Kureyş sûresi", "Kevser sûresi", "Tebbet sûresi"] },
+      { "q": "«Mülk elinde olan Allah yücedir» âyetiyle başlayan sûre hangisidir?", "a": ["Mülk sûresi", "Kalem sûresi", "Hâkka sûresi", "Meâric sûresi"] }
+    ]
+  }
+}

@@ -9,6 +9,17 @@ let LOADING = null;
 const PER_ROUND = 10;
 const POINTS_PER_ANSWER = 15;
 
+/* ترجمات بنك الأسئلة: data/quiz-i18n.json → { tr: { quran: [{q, a:[…]}, …] }, en: {…} }
+   مفتاح كل سؤال = ترتيبه داخل بابِه، والخيارات بنفس ترتيب الأصل حتى يضل الجواب الصحيح مربوط. */
+export let QI = null;
+function loadQuizI18n() {
+  if (QI) return Promise.resolve(QI);
+  return fetch('data/quiz-i18n.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => { QI = j && typeof j === 'object' ? j : {}; return QI; })
+    .catch(() => { QI = {}; return QI; });
+}
+
 export function ensure() {
   if (DATA) return Promise.resolve(DATA);
   if (!LOADING) {
@@ -17,7 +28,7 @@ export function ensure() {
         if (!r.ok) throw new Error('quiz ' + r.status);
         return r.json();
       })
-      .then((j) => { DATA = j; return j; })
+      .then((j) => { DATA = j; return loadQuizI18n().then(() => j); })
       .catch((e) => { LOADING = null; throw e; });
   }
   return LOADING;
@@ -48,13 +59,26 @@ const shuffle = (arr) => {
 
 /* الأجوبة بتنخلط لكل سؤال: الجواب الصحيح بينتقل لأي خانة (أ/ب/ج/د)،
    وبنتبعه بالهوية (نصه) مو بالفهرس، فالتصحيح بيضل صح مهما كان الترتيب. */
+/* سؤال مترجم إذا موجود بلغة الواجهة — نفس ترتيب الخيارات، فالفهرس الصحيح ما بيتغيّر */
+function localizeQ(item) {
+  const code = lang();
+  if (code === 'ar' || !QI) return item;
+  const pack = QI[code];
+  const rows = pack && pack[item.cat];
+  const row = rows && rows[item.idx];
+  if (!row || !row.q || !Array.isArray(row.a) || row.a.length !== item.a.length) return item;
+  return { ...item, q: row.q, a: row.a };
+}
+
 function mixOptions(item) {
-  const pairs = shuffle(item.a.map((text, i) => ({ text, correct: i === item.c })));
+  const src = localizeQ(item);
+  const pairs = shuffle(src.a.map((text, i) => ({ text, correct: i === src.c })));
   return {
-    q: item.q,
+    q: src.q,
     opts: pairs.map((x) => x.text),
     c: pairs.findIndex((x) => x.correct),
     cat: item.cat,
+    idx: item.idx,
   };
 }
 
@@ -87,11 +111,11 @@ function startRun(state, save, catId) {
   let title = '';
   let cat = null;
   if (catId === 'daily' || !catId) {
-    for (const c of cats) pool = pool.concat(asList(c && c.questions).map((x) => ({ ...x, cat: c.id })));
+    for (const c of cats) pool = pool.concat(asList(c && c.questions).map((x, i) => ({ ...x, cat: c.id, idx: i })));
     title = 'تحدي اليوم';
   } else {
     cat = cats.find((c) => c.id === catId) || cats[0];
-    pool = asList(cat && cat.questions).map((x) => ({ ...x, cat: cat.id }));
+    pool = asList(cat && cat.questions).map((x, i) => ({ ...x, cat: cat.id, idx: i }));
     title = cat.name;
   }
   const picked = shuffle(pool).slice(0, Math.min(PER_ROUND, pool.length)).map(mixOptions);
@@ -257,7 +281,7 @@ function renderQuestion(root, state, save) {
     note.className = 'quiz-note ' + (ok ? 'ok' : 'bad');
     note.innerHTML = ok
       ? `${icon('check', 15)}<span>إجابة صحيحة · +${toAr(POINTS_PER_ANSWER)} نقطة</span>`
-      : `${icon('info', 15)}<span>الجواب الصحيح: ${item.opts[item.c]}</span>`;
+      : `${icon('info', 15)}<span>${t('quiz.correctWas', { a: item.opts[item.c] })}</span>`;
     $('.quiz-foot', root).insertBefore(note, cta);
     cta.textContent = run.idx + 1 >= run.items.length ? 'أظهر النتيجة' : 'التالي';
     cta.disabled = false;

@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.6.196';
+const VERSION = 'shampro-v1.6.197';
 const CORE = [
   './',
   'index.html',
@@ -55,6 +55,7 @@ const CORE = [
   'data/quran-pages.json',
   'data/adhkar.json',
   'data/quiz.json',
+  'data/quiz-i18n.json',
   'assets/hero.jpg',
   'manifest.webmanifest',
   'icons/icon-192.png',
