@@ -919,7 +919,7 @@ function renderMore() {
   const loc = state.location;
   const acct = (() => { try { return Account.rowInfo ? Account.rowInfo(state) : null; } catch (e) { return null; } })();
   const card = (o) => `<${o.tag || 'a'} class="more-card"${o.href ? ` href="${o.href}"` : ''}${o.id ? ` id="${o.id}"` : ''} data-g="${o.big ? 'big' : 'sm'}">
-      <span class="g">${icon(o.ic, o.big ? 34 : 24)}</span><b>${o.label}</b></${o.tag || 'a'}>`;
+      <span class="g">${icon(o.ic, o.big ? 34 : 24)}</span><b dir="auto">${o.label}</b></${o.tag || 'a'}>`;
   view().innerHTML = `
     <div class="page-head">
       <div><h1>المزيد</h1><div class="sub">الإعدادات والمصادر</div></div>
@@ -945,7 +945,7 @@ function renderMore() {
         ${card({ href: '#/insights', ic: 'chart', label: 'الإحصائيات' })}
       </div>
       <div class="more-sec">الإعدادات والمصادر</div>
-      <div class="more-row3">
+      <div class="more-row3 settings">
         ${card({ tag: 'button', id: 'locRow', ic: 'pin', label: 'تحديد موقعك' })}
         ${card({ tag: 'button', id: 'methodRow', ic: 'sun', label: 'طريقة حساب المواقيت' })}
         ${card({ href: '#/alerts', id: 'alertsRow', ic: 'bellSound', label: 'تنبيهات الصلاة' })}
