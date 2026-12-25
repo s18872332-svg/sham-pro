@@ -1,12 +1,29 @@
-/* SHAM PRO — شاشة تغيير اللغة
-   طبقة كاملة بتطلع لحظة تغيير اللغة وبتضل ٣ ثواني بالضبط، وبعدها تنكشف الواجهة باللغة الجديدة.
-   التصميم ٢: كرة أرضية خطية ذهبية بلا تعبئة + مدار بيضاوي بيلف دورة كاملة كل ٣ ثواني ونقطة ضوء على راسه. */
+/* SHAM PRO — شاشة تغيير اللغة (التصميم ٦)
+   حلقة من ٤٨ شرطة رفيعة بتتملى من ٠٪ لـ١٠٠٪ على مدى ٣ ثواني بالضبط،
+   ونقطة ضوء بتمشي مع راس التعبئة وبتلف دورة كاملة، والنص تحتها.
+   كل شي SVG + CSS — بلا أي صورة أو ملف إضافي. */
 
-const HOLD = 3000;   /* مدة الظهور */
-const FADE = 260;    /* مدة التلاشي */
+const HOLD = 3000;   /* مدة التعبئة */
+const FADE = 220;    /* مدة التلاشي بعدها */
+const TICKS = 48;
 
 let timer = null;
 let fadeTimer = null;
+
+/* حلقة الشرطات: خطوط شعاعية من r=72 لـr=84 داخل viewBox 200×200 */
+function ringMarkup() {
+  let out = '';
+  for (let i = 0; i < TICKS; i += 1) {
+    const a = (i * 360) / TICKS - 90;          /* نبلّش من فوق */
+    const rad = (a * Math.PI) / 180;
+    const x1 = 100 + 70 * Math.cos(rad);
+    const y1 = 100 + 70 * Math.sin(rad);
+    const x2 = 100 + 86 * Math.cos(rad);
+    const y2 = 100 + 86 * Math.sin(rad);
+    out += `<line class="langov-tick" style="--i:${i}" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"/>`;
+  }
+  return out;
+}
 
 export function showLangChange(text) {
   const prev = document.getElementById('langOv');
@@ -23,17 +40,11 @@ export function showLangChange(text) {
   wrap.innerHTML = `
     <div class="langov-in">
       <div class="langov-stage">
-        <svg class="langov-globe" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-          <circle cx="60" cy="60" r="34"></circle>
-          <ellipse cx="60" cy="60" rx="12.5" ry="34"></ellipse>
-          <path d="M26 60h68"></path>
-          <path d="M34 43h52"></path>
-          <path d="M34 77h52"></path>
-        </svg>
-        <div class="langov-orbit" aria-hidden="true">
-          <svg viewBox="0 0 240 240" focusable="false">
-            <ellipse cx="120" cy="120" rx="104" ry="40"></ellipse>
-            <circle class="langov-dot" cx="224" cy="120" r="3.4"></circle>
+        <span class="langov-halo" aria-hidden="true"></span>
+        <svg class="langov-ring" viewBox="0 0 200 200" aria-hidden="true" focusable="false">${ringMarkup()}</svg>
+        <div class="langov-head" aria-hidden="true">
+          <svg viewBox="0 0 200 200" focusable="false">
+            <circle class="langov-dot" cx="100" cy="22" r="2.4"></circle>
           </svg>
         </div>
       </div>

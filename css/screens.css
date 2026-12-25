@@ -1340,46 +1340,52 @@ body.has-qplayer #toast { bottom: calc(var(--tabbar-h) + 78px); }
 .qibla-guide.no-compass .guide-ico { opacity: .35; }
 .qibla-guide.no-compass .guide-text { color: var(--muted); }
 
-/* ── شاشة تغيير اللغة (التصميم ٢) — كرة خطية ذهبية + مدار ٣ ثواني ── */
+/* ── شاشة تغيير اللغة (التصميم ٦) — حلقة ٤٨ شرطة بتتملى بـ٣ ثواني ── */
 .langov{
   position:fixed; inset:0; z-index:99999;
   display:grid; place-items:center;
   background:linear-gradient(160deg,#06120C 0%,#0A2016 100%);
-  opacity:0; transition:opacity .26s ease;
-  pointer-events:none;            /* ما بتمنع أي تفاعل، وما بتعلق */
-  -webkit-tap-highlight-color:transparent;
+  opacity:0; transition:opacity .22s ease;
+  pointer-events:none; -webkit-tap-highlight-color:transparent;
 }
 .langov.on{opacity:1}
 .langov.out{opacity:0}
 .langov-in{
   display:flex; flex-direction:column; align-items:center; justify-content:center;
-  gap:26px; padding:24px; max-width:min(92vw,520px); text-align:center;
+  gap:clamp(30px,9vw,56px); padding:24px; max-width:min(92vw,520px); text-align:center;
 }
-.langov-stage{position:relative; width:min(72vw,260px); aspect-ratio:1/1; display:grid; place-items:center}
-.langov-globe{width:58%; height:58%; display:block; overflow:visible}
-.langov-globe circle,.langov-globe ellipse,.langov-globe path{
-  fill:none; stroke:#D8B863; stroke-width:1.7; stroke-linecap:round; vector-effect:non-scaling-stroke;
+.langov-stage{position:relative; width:min(36vw,140px); aspect-ratio:1/1; display:grid; place-items:center}
+.langov-halo{
+  position:absolute; inset:-14%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle,rgba(216,184,99,.16) 0%,rgba(216,184,99,.05) 45%,rgba(216,184,99,0) 70%);
 }
-.langov-orbit{
-  position:absolute; inset:0; display:block;
-  animation:langovSpin 3s linear infinite;
-  will-change:transform; transform:translateZ(0); backface-visibility:hidden;
+.langov-ring{position:absolute; inset:0; width:100%; height:100%; overflow:visible}
+.langov-tick{
+  stroke:#D8B863; stroke-width:1.15; stroke-linecap:round; opacity:.2;
+  animation:langovTick .55s ease-out forwards;
+  animation-delay:calc(var(--i) * 62.5ms);
 }
-.langov-orbit svg{width:100%; height:100%; display:block; overflow:visible}
-.langov-orbit ellipse{fill:none; stroke:#F7E9BE; stroke-width:1.1; opacity:.5}
-.langov-orbit .langov-dot{fill:#F7E9BE; filter:drop-shadow(0 0 4px rgba(247,233,190,.85))}
+@keyframes langovTick{
+  0%{opacity:.2; stroke:#D8B863}
+  18%{opacity:1; stroke:#F7E9BE}
+  100%{opacity:.72; stroke:#F7E9BE}
+}
+.langov-head{position:absolute; inset:0; animation:langovSpin 3s linear infinite; will-change:transform; transform:translateZ(0)}
+.langov-head svg{width:100%; height:100%; display:block; overflow:visible}
+.langov-dot{fill:#F7E9BE; filter:drop-shadow(0 0 3px rgba(247,233,190,.95)) drop-shadow(0 0 9px rgba(216,184,99,.7))}
 @keyframes langovSpin{from{transform:rotate(0deg)} to{transform:rotate(360deg)}}
 .langov-text{
-  margin:0; color:#F1E9D6; font-size:17px; line-height:1.7;
-  font-family:'IBM Plex Sans Arabic','Cairo',system-ui,sans-serif; font-weight:600;
+  margin:0; color:#F1E9D6; font-weight:700; line-height:1.5; letter-spacing:.2px;
+  font-size:clamp(19px,5.4vw,26px);
+  font-family:'IBM Plex Sans Arabic','Cairo',system-ui,sans-serif;
 }
-html[dir="rtl"] .langov-text{font-weight:700}
+html[dir="ltr"] .langov-text{font-weight:600}
 @media (prefers-reduced-motion:reduce){
-  .langov-orbit{animation:none}
+  .langov-tick{animation:none; opacity:.85; stroke:#F7E9BE}
+  .langov-head{animation:none; opacity:0}
   .langov{transition:none}
 }
 @media (max-height:560px){
-  .langov-stage{width:min(52vw,190px)}
+  .langov-stage{width:min(30vw,116px)}
   .langov-in{gap:16px}
-  .langov-text{font-size:15px}
 }
