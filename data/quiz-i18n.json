@@ -1,21 +1,1376 @@
 {
-  "tr": {
-    "quran": [
-      { "q": "Âyetü'l-Kürsî hangi sûrede yer alır?", "a": ["Bakara sûresi", "Âl-i İmrân sûresi", "Nisâ sûresi", "Kehf sûresi"] },
-      { "q": "Kur'an-ı Kerim'de kaç sûre vardır?", "a": ["114 sûre", "100 sûre", "120 sûre", "99 sûre"] },
-      { "q": "Kur'an-ı Kerim'in en uzun sûresi hangisidir?", "a": ["Bakara sûresi", "Âl-i İmrân sûresi", "Nisâ sûresi", "A'râf sûresi"] },
-      { "q": "Kur'an-ı Kerim'in en kısa sûresi hangisidir?", "a": ["Kevser sûresi", "İhlâs sûresi", "Asr sûresi", "Nâs sûresi"] },
-      { "q": "Hangi sûre «Kur'an'ın kalbi» olarak anılır?", "a": ["Yâsîn sûresi", "Rahmân sûresi", "Vâkıa sûresi", "Mülk sûresi"] },
-      { "q": "Ashâb-ı Kehf'in kıssası hangi sûrede anlatılır?", "a": ["Kehf sûresi", "Meryem sûresi", "Tâhâ sûresi", "Enbiyâ sûresi"] },
-      { "q": "Besmele ile başlamayan sûre hangisidir?", "a": ["Tevbe sûresi", "Enfâl sûresi", "Hicr sûresi", "Neml sûresi"] },
-      { "q": "«Biz seni ancak âlemlere rahmet olarak gönderdik» âyeti hangi sûrede geçer?", "a": ["Enbiyâ sûresi", "Ahzâb sûresi", "Kalem sûresi", "Furkân sûresi"] },
-      { "q": "Kur'an-ı Kerim kaç yılda indirilmiştir?", "a": ["23 yıl", "13 yıl", "10 yıl", "40 yıl"] },
-      { "q": "Kur'an'dan ilk inen âyetler hangi sûredendir?", "a": ["Alak sûresinin başı", "Fâtiha sûresi", "Müddessir sûresi", "Bakara sûresi"] },
-      { "q": "Kur'an-ı Kerim kaç cüze ayrılmıştır?", "a": ["30 cüz", "20 cüz", "40 cüz", "60 cüz"] },
-      { "q": "Hz. Meryem'in adını taşıyan sûre hangisidir?", "a": ["Meryem sûresi", "Âl-i İmrân sûresi", "Nisâ sûresi", "Enbiyâ sûresi"] },
-      { "q": "Hangi sûre Kur'an'ın üçte birine denk sayılır?", "a": ["İhlâs sûresi", "Fâtiha sûresi", "Kevser sûresi", "Nâs sûresi"] },
-      { "q": "Fil vakası hangi sûrede anlatılır?", "a": ["Fîl sûresi", "Kureyş sûresi", "Kevser sûresi", "Tebbet sûresi"] },
-      { "q": "«Mülk elinde olan Allah yücedir» âyetiyle başlayan sûre hangisidir?", "a": ["Mülk sûresi", "Kalem sûresi", "Hâkka sûresi", "Meâric sûresi"] }
+ "tr": {
+  "seerah": [
+   {
+    "q": "Hz. Muhammed (s.a.v.) hangi yılda doğdu?",
+    "a": [
+     "Fil Yılı",
+     "Hicret Yılı",
+     "Fetih Yılı",
+     "Veda Yılı"
     ]
-  }
+   },
+   {
+    "q": "Hz. Peygamber'in annesinin adı nedir?",
+    "a": [
+     "Âmine bint Vehb",
+     "Hatice bint Huveylid",
+     "Halime es-Sa'diyye",
+     "Fatıma bint Esed"
+    ]
+   },
+   {
+    "q": "Vahiy ilk kez hangi mağarada indi?",
+    "a": [
+     "Hira Mağarası",
+     "Sevr Mağarası",
+     "Kehf Mağarası",
+     "Arafat Mağarası"
+    ]
+   },
+   {
+    "q": "İslam'da ilk ezanı kim okudu?",
+    "a": [
+     "Bilâl b. Rebâh",
+     "Abdullah b. Mesud",
+     "Selmân-ı Fârisî",
+     "Ebû Zer el-Gıfârî"
+    ]
+   },
+   {
+    "q": "Hicrette Hz. Peygamber ve Hz. Ebû Bekir hangi mağarada saklandı?",
+    "a": [
+     "Sevr Mağarası",
+     "Hira Mağarası",
+     "Kehf Mağarası",
+     "Arafat Mağarası"
+    ]
+   },
+   {
+    "q": "Hicretten sonra Hz. Peygamber'in inşa ettiği ilk mescit hangisidir?",
+    "a": [
+     "Kuba Mescidi",
+     "Mescid-i Nebevî",
+     "Mescid-i Aksâ",
+     "Kıbleteyn Mescidi"
+    ]
+   },
+   {
+    "q": "Hz. Peygamber vefat ettiğinde kaç yaşındaydı?",
+    "a": [
+     "63 yaşında",
+     "60 yaşında",
+     "65 yaşında",
+     "70 yaşında"
+    ]
+   },
+   {
+    "q": "Erkeklerden ilk Müslüman olan kimdir?",
+    "a": [
+     "Ebû Bekir es-Sıddîk",
+     "Ömer b. Hattâb",
+     "Ali b. Ebî Tâlib",
+     "Osman b. Affân"
+    ]
+   },
+   {
+    "q": "Kadınlardan ilk Müslüman olan kimdir?",
+    "a": [
+     "Hatice bint Huveylid",
+     "Âişe bint Ebî Bekir",
+     "Hz. Peygamber'in kızı Fâtıma",
+     "Sümeyye bint Hayyât"
+    ]
+   },
+   {
+    "q": "Bedir Gazvesi hicretin kaçıncı yılında oldu?",
+    "a": [
+     "İkinci yıl",
+     "Birinci yıl",
+     "Üçüncü yıl",
+     "Beşinci yıl"
+    ]
+   },
+   {
+    "q": "Bedir Gazvesi'nde kaç Müslüman vardı?",
+    "a": [
+     "313 savaşçı",
+     "300 savaşçı",
+     "1000 savaşçı",
+     "700 savaşçı"
+    ]
+   },
+   {
+    "q": "Medine'nin hicretten önceki adı neydi?",
+    "a": [
+     "Yesrib",
+     "Mekke",
+     "Hayber",
+     "Tâif"
+    ]
+   },
+   {
+    "q": "«Seyfullah» lakabıyla anılan sahâbî kimdir?",
+    "a": [
+     "Hâlid b. Velîd",
+     "Sa'd b. Ebî Vakkâs",
+     "Amr b. Âs",
+     "Zübeyr b. Avvâm"
+    ]
+   },
+   {
+    "q": "Hangi gazve «Ahzâb Gazvesi» olarak da bilinir?",
+    "a": [
+     "Hendek Gazvesi",
+     "Bedir Gazvesi",
+     "Uhud Gazvesi",
+     "Huneyn Gazvesi"
+    ]
+   },
+   {
+    "q": "Hz. Peygamber'in «Fârûk» lakabını verdiği sahâbî kimdir?",
+    "a": [
+     "Ömer b. Hattâb",
+     "Ebû Bekir es-Sıddîk",
+     "Osman b. Affân",
+     "Ali b. Ebî Tâlib"
+    ]
+   }
+  ],
+  "fiqh": [
+   {
+    "q": "İslam'ın kaç şartı vardır?",
+    "a": [
+     "Beş",
+     "Üç",
+     "Dört",
+     "Altı"
+    ]
+   },
+   {
+    "q": "Günde kaç vakit namaz farzdır?",
+    "a": [
+     "Beş vakit",
+     "Üç vakit",
+     "Dört vakit",
+     "Altı vakit"
+    ]
+   },
+   {
+    "q": "Akşam namazı kaç rekâttır?",
+    "a": [
+     "Üç rekât",
+     "İki rekât",
+     "Dört rekât",
+     "Beş rekât"
+    ]
+   },
+   {
+    "q": "Sabah namazı kaç rekâttır?",
+    "a": [
+     "İki rekât",
+     "Üç rekât",
+     "Dört rekât",
+     "Bir rekât"
+    ]
+   },
+   {
+    "q": "Yatsı namazı kaç rekâttır?",
+    "a": [
+     "Dört rekât",
+     "Üç rekât",
+     "İki rekât",
+     "Beş rekât"
+    ]
+   },
+   {
+    "q": "Ramazan orucu hangi hicrî ayda farz kılındı?",
+    "a": [
+     "Şaban",
+     "Recep",
+     "Ramazan",
+     "Muharrem"
+    ]
+   },
+   {
+    "q": "Fitre (zekât-ı fıtır) kişi başına ne kadardır?",
+    "a": [
+     "Bir sâ' yiyecek",
+     "Bir müd yiyecek",
+     "Yarım sâ'",
+     "Sınırı yok"
+    ]
+   },
+   {
+    "q": "Kâbe'nin etrafında kaç tavaf yapılır?",
+    "a": [
+     "Yedi şavt",
+     "Üç şavt",
+     "Beş şavt",
+     "Dokuz şavt"
+    ]
+   },
+   {
+    "q": "Haccın en büyük rüknü nedir?",
+    "a": [
+     "Arafat'ta vakfe",
+     "İfâza tavafı",
+     "Sa'y",
+     "Şeytan taşlama"
+    ]
+   },
+   {
+    "q": "Kıyamet günü kulun ilk hesaba çekileceği şey nedir?",
+    "a": [
+     "Namaz",
+     "Zekât",
+     "Oruç",
+     "Hac"
+    ]
+   },
+   {
+    "q": "Altının zekât nisabı nedir?",
+    "a": [
+     "Yirmi miskal, yaklaşık 85 gram",
+     "Elli gram",
+     "Yüz gram",
+     "İki yüz gram"
+    ]
+   },
+   {
+    "q": "Mukim için mest üzerine mesh süresi ne kadardır?",
+    "a": [
+     "Bir gün bir gece",
+     "Üç gün üç gecesiyle",
+     "İki gün",
+     "Mesh caiz değildir"
+    ]
+   },
+   {
+    "q": "Aşağıdakilerden hangisi orucu bozar?",
+    "a": [
+     "Kasten yemek ve içmek",
+     "Gündüz uyumak",
+     "Yolculuk",
+     "Konuşmak"
+    ]
+   },
+   {
+    "q": "Cenaze namazında kaç tekbir vardır?",
+    "a": [
+     "Dört tekbir",
+     "Üç tekbir",
+     "Beş tekbir",
+     "Yedi tekbir"
+    ]
+   },
+   {
+    "q": "Vitir namazının vakti nedir?",
+    "a": [
+     "Yatsıdan sonra imsaka kadar",
+     "Sadece akşamdan sonra",
+     "Yatsıdan önce",
+     "İmsaktan sonra"
+    ]
+   }
+  ],
+  "aqeedah": [
+   {
+    "q": "İmanın kaç şartı vardır?",
+    "a": [
+     "Altı",
+     "Beş",
+     "Dört",
+     "Yedi"
+    ]
+   },
+   {
+    "q": "İmanın ilk şartı nedir?",
+    "a": [
+     "Allah'a iman",
+     "Meleklere iman",
+     "Kitaplara iman",
+     "Peygamberlere iman"
+    ]
+   },
+   {
+    "q": "Kavmine gönderilen ilk peygamber kimdir?",
+    "a": [
+     "Nûh (a.s.)",
+     "Âdem (a.s.)",
+     "İbrâhim (a.s.)",
+     "Mûsâ (a.s.)"
+    ]
+   },
+   {
+    "q": "Peygamberlerin sonuncusu kimdir?",
+    "a": [
+     "Muhammed (s.a.v.)",
+     "Îsâ (a.s.)",
+     "Mûsâ (a.s.)",
+     "İbrâhim (a.s.)"
+    ]
+   },
+   {
+    "q": "Mûsâ (a.s.)'a hangi kitap indirildi?",
+    "a": [
+     "Tevrat",
+     "İncil",
+     "Zebur",
+     "Suhuf"
+    ]
+   },
+   {
+    "q": "Dâvûd (a.s.)'a hangi kitap indirildi?",
+    "a": [
+     "Zebur",
+     "Tevrat",
+     "İncil",
+     "Furkân"
+    ]
+   },
+   {
+    "q": "Îsâ (a.s.)'a hangi kitap indirildi?",
+    "a": [
+     "İncil",
+     "Tevrat",
+     "Zebur",
+     "Furkân"
+    ]
+   },
+   {
+    "q": "Vahiyle görevli melek hangisidir?",
+    "a": [
+     "Cebrâil (a.s.)",
+     "Mîkâil (a.s.)",
+     "İsrâfil (a.s.)",
+     "Mâlik (a.s.)"
+    ]
+   },
+   {
+    "q": "Sûra üflemekle görevli melek hangisidir?",
+    "a": [
+     "İsrâfil (a.s.)",
+     "Cebrâil (a.s.)",
+     "Mîkâil (a.s.)",
+     "Rıdvân (a.s.)"
+    ]
+   },
+   {
+    "q": "Allah katında en büyük günah nedir?",
+    "a": [
+     "Allah'a şirk koşmak",
+     "Hırsızlık",
+     "Yalan",
+     "Gıybet"
+    ]
+   },
+   {
+    "q": "Meşhur hadiste geçen Allah'ın en güzel isimleri kaç tanedir?",
+    "a": [
+     "Doksan dokuz",
+     "Yetmiş",
+     "Yüz",
+     "Kırk"
+    ]
+   },
+   {
+    "q": "Tevhidin anlamı nedir?",
+    "a": [
+     "İbadeti yalnız Allah'a has kılmak",
+     "Sadakayı çoğaltmak",
+     "Ramazan'da oruç tutmak",
+     "Kur'an'ı ezberlemek"
+    ]
+   },
+   {
+    "q": "Hangi sûre şirki reddedip tevhidi bildirir?",
+    "a": [
+     "İhlâs sûresi",
+     "Fâtiha sûresi",
+     "Kevser sûresi",
+     "Felak sûresi"
+    ]
+   },
+   {
+    "q": "Hangi ayda cennet kapıları açılır, cehennem kapıları kapanır?",
+    "a": [
+     "Ramazan",
+     "Recep",
+     "Şaban",
+     "Muharrem"
+    ]
+   },
+   {
+    "q": "Ehl-i kitap kimlerdir?",
+    "a": [
+     "Yahudiler ve Hristiyanlar",
+     "Mecusiler",
+     "Sâbiîler",
+     "Müşrikler"
+    ]
+   }
+  ],
+  "anbiya": [
+   {
+    "q": "Peygamberlerin babası kimdir?",
+    "a": [
+     "İbrâhim (a.s.)",
+     "Nûh (a.s.)",
+     "Âdem (a.s.)",
+     "Ya'kûb (a.s.)"
+    ]
+   },
+   {
+    "q": "İlk peygamber kimdir?",
+    "a": [
+     "Âdem (a.s.)",
+     "Nûh (a.s.)",
+     "İdrîs (a.s.)",
+     "İbrâhim (a.s.)"
+    ]
+   },
+   {
+    "q": "Hangi peygamber hastalıkla imtihan olup sabretti?",
+    "a": [
+     "Eyyûb (a.s.)",
+     "Yûnus (a.s.)",
+     "Yûsuf (a.s.)",
+     "Zekeriyyâ (a.s.)"
+    ]
+   },
+   {
+    "q": "Hangi peygamberi balık yuttu?",
+    "a": [
+     "Yûnus (a.s.)",
+     "Eyyûb (a.s.)",
+     "Yûsuf (a.s.)",
+     "İlyâs (a.s.)"
+    ]
+   },
+   {
+    "q": "Allah'ın kendisiyle konuştuğu peygamber kimdir?",
+    "a": [
+     "Mûsâ (a.s.)",
+     "Îsâ (a.s.)",
+     "İbrâhim (a.s.)",
+     "Dâvûd (a.s.)"
+    ]
+   },
+   {
+    "q": "Rüzgârın ve cinlerin emrine verildiği peygamber kimdir?",
+    "a": [
+     "Süleyman (a.s.)",
+     "Dâvûd (a.s.)",
+     "Yûsuf (a.s.)",
+     "Mûsâ (a.s.)"
+    ]
+   },
+   {
+    "q": "Kendisine Zebur verilen ve demiri yumuşatılan peygamber kimdir?",
+    "a": [
+     "Dâvûd (a.s.)",
+     "Süleyman (a.s.)",
+     "Mûsâ (a.s.)",
+     "Îsâ (a.s.)"
+    ]
+   },
+   {
+    "q": "Göğe kaldırılan ve çarmıha gerilmeyen peygamber kimdir?",
+    "a": [
+     "Îsâ (a.s.)",
+     "Yahyâ (a.s.)",
+     "Zekeriyyâ (a.s.)",
+     "İlyâs (a.s.)"
+    ]
+   },
+   {
+    "q": "Nûh (a.s.) kavmini kaç yıl davet etti?",
+    "a": [
+     "950 yıl",
+     "40 yıl",
+     "500 yıl",
+     "1000 yıl"
+    ]
+   },
+   {
+    "q": "Kaybolduktan sonra Mısır hazinelerinin başına geçen peygamber kimdir?",
+    "a": [
+     "Yûsuf (a.s.)",
+     "Ya'kûb (a.s.)",
+     "Mûsâ (a.s.)",
+     "Hârûn (a.s.)"
+    ]
+   },
+   {
+    "q": "Yûsuf (a.s.)'ın babası kimdir?",
+    "a": [
+     "Ya'kûb (a.s.)",
+     "İshak (a.s.)",
+     "İbrâhim (a.s.)",
+     "Yehûda"
+    ]
+   },
+   {
+    "q": "Mûsâ (a.s.)'ın Firavun'un önünde gösterdiği büyük mûcize nedir?",
+    "a": [
+     "Asâsı",
+     "Ölüleri diriltmek",
+     "Körü ve alacalıyı iyileştirmek",
+     "Çamurdan kuş yaratmak"
+    ]
+   },
+   {
+    "q": "Kavmine Allah'ın devesinden bahseden peygamber kimdir?",
+    "a": [
+     "Sâlih (a.s.)",
+     "Hûd (a.s.)",
+     "Lût (a.s.)",
+     "Şuayb (a.s.)"
+    ]
+   },
+   {
+    "q": "Âd kavmine gönderilen peygamber kimdir?",
+    "a": [
+     "Hûd (a.s.)",
+     "Sâlih (a.s.)",
+     "Nûh (a.s.)",
+     "Lût (a.s.)"
+    ]
+   },
+   {
+    "q": "Semûd kavmine gönderilen peygamber kimdir?",
+    "a": [
+     "Sâlih (a.s.)",
+     "Hûd (a.s.)",
+     "Şuayb (a.s.)",
+     "Lût (a.s.)"
+    ]
+   }
+  ],
+  "adhkar": [
+   {
+    "q": "Tuvalete girerken hangi dua okunur?",
+    "a": [
+     "اللهم إني أعوذ بك من الخبث والخبائث",
+     "بسم الله توكلت على الله",
+     "الحمد لله الذي أطعمني",
+     "اللهم افتح لي أبواب رحمتك"
+    ]
+   },
+   {
+    "q": "Evden çıkarken ne söylenir?",
+    "a": [
+     "بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله",
+     "اللهم إني أسألك خير المولج",
+     "سبحان الله وبحمده",
+     "أستغفر الله"
+    ]
+   },
+   {
+    "q": "Yatmadan önce hangi dua okunur?",
+    "a": [
+     "باسمك اللهم أموت وأحيا",
+     "بسم الله توكلت على الله",
+     "اللهم افتح لي أبواب رحمتك",
+     "الحمد لله الذي أطعمني"
+    ]
+   },
+   {
+    "q": "Ezanı duyunca ne yapılır?",
+    "a": [
+     "قول مثل ما يقول المؤذن",
+     "السكوت حتى ينتهي",
+     "الصلاة على النبي فقط",
+     "قراءة آية الكرسي"
+    ]
+   },
+   {
+    "q": "Farz namazdan sonra kaç kez sübhânallah denir?",
+    "a": [
+     "ثلاثًا وثلاثين",
+     "عشرًا",
+     "خمسين",
+     "مئة"
+    ]
+   },
+   {
+    "q": "Farz namazdan sonra kaç kez elhamdülillah denir?",
+    "a": [
+     "ثلاثًا وثلاثين",
+     "عشرًا",
+     "خمسين",
+     "مئة"
+    ]
+   },
+   {
+    "q": "Mescide girerken hangi dua okunur?",
+    "a": [
+     "اللهم افتح لي أبواب رحمتك",
+     "اللهم إني أعوذ بك من الخبث والخبائث",
+     "باسمك اللهم أموت وأحيا",
+     "الحمد لله الذي أطعمني"
+    ]
+   },
+   {
+    "q": "Aksıran kişi ne söyler?",
+    "a": [
+     "الحمد لله",
+     "سبحان الله",
+     "بسم الله",
+     "الله أكبر"
+    ]
+   },
+   {
+    "q": "Aksırana nasıl karşılık verilir?",
+    "a": [
+     "يرحمك الله",
+     "عافاك الله",
+     "غفر الله لك",
+     "بارك الله فيك"
+    ]
+   },
+   {
+    "q": "Günde yüz kez söyleyenin günahlarına kefaret olan zikir hangisidir?",
+    "a": [
+     "سبحان الله وبحمده",
+     "لا حول ولا قوة إلا بالله",
+     "أستغفر الله",
+     "الحمد لله"
+    ]
+   },
+   {
+    "q": "En faziletli zikir nedir?",
+    "a": [
+     "لا إله إلا الله",
+     "سبحان الله",
+     "الله أكبر",
+     "الحمد لله"
+    ]
+   },
+   {
+    "q": "Mîzanda ağır, dile hafif iki kelime hangileridir?",
+    "a": [
+     "سبحان الله وبحمده، سبحان الله العظيم",
+     "لا إله إلا الله وحده",
+     "أستغفر الله وأتوب إليه",
+     "الحمد لله رب العالمين"
+    ]
+   },
+   {
+    "q": "Yemeğe başlarken ne söylenir?",
+    "a": [
+     "بسم الله",
+     "الحمد لله",
+     "اللهم بارك",
+     "سبحان الله"
+    ]
+   },
+   {
+    "q": "Yemekten sonra ne söylenir?",
+    "a": [
+     "الحمد لله الذي أطعمني هذا ورزقنيه",
+     "بسم الله الرحمن الرحيم",
+     "اللهم افتح لي أبواب رحمتك",
+     "سبحان الله وبحمده"
+    ]
+   },
+   {
+    "q": "Namazdan sonra üç kez söylenen zikir hangisidir?",
+    "a": [
+     "أستغفر الله",
+     "سبحان الله",
+     "الحمد لله",
+     "الله أكبر"
+    ]
+   }
+  ]
+ },
+ "en": {
+  "seerah": [
+   {
+    "q": "In which year was Prophet Muhammad (peace be upon him) born?",
+    "a": [
+     "The Year of the Elephant",
+     "The Year of the Hijrah",
+     "The Year of the Conquest",
+     "The Year of Farewell"
+    ]
+   },
+   {
+    "q": "What was the name of the Prophet's mother?",
+    "a": [
+     "Aminah bint Wahb",
+     "Khadijah bint Khuwaylid",
+     "Halimah as-Sa'diyah",
+     "Fatimah bint Asad"
+    ]
+   },
+   {
+    "q": "In which cave was the revelation first received?",
+    "a": [
+     "The cave of Hira",
+     "The cave of Thawr",
+     "The cave of the Kahf",
+     "The cave of Arafah"
+    ]
+   },
+   {
+    "q": "Who gave the first adhan in Islam?",
+    "a": [
+     "Bilal ibn Rabah",
+     "Abdullah ibn Mas'ud",
+     "Salman al-Farisi",
+     "Abu Dharr al-Ghifari"
+    ]
+   },
+   {
+    "q": "In which cave did the Prophet and Abu Bakr hide during the hijrah?",
+    "a": [
+     "The cave of Thawr",
+     "The cave of Hira",
+     "The cave of the Kahf",
+     "The cave of Arafah"
+    ]
+   },
+   {
+    "q": "Which was the first mosque the Prophet built after the hijrah?",
+    "a": [
+     "Quba Mosque",
+     "The Prophet's Mosque",
+     "Al-Aqsa Mosque",
+     "The Two Qiblahs Mosque"
+    ]
+   },
+   {
+    "q": "How old was the Prophet when he passed away?",
+    "a": [
+     "63 years old",
+     "60 years old",
+     "65 years old",
+     "70 years old"
+    ]
+   },
+   {
+    "q": "Who was the first man to embrace Islam?",
+    "a": [
+     "Abu Bakr as-Siddiq",
+     "Umar ibn al-Khattab",
+     "Ali ibn Abi Talib",
+     "Uthman ibn Affan"
+    ]
+   },
+   {
+    "q": "Who was the first woman to embrace Islam?",
+    "a": [
+     "Khadijah bint Khuwaylid",
+     "Aishah bint Abi Bakr",
+     "The Prophet's daughter Fatimah",
+     "Sumayyah bint Khayyat"
+    ]
+   },
+   {
+    "q": "In which year after the hijrah did the Battle of Badr take place?",
+    "a": [
+     "The second year",
+     "The first year",
+     "The third year",
+     "The fifth year"
+    ]
+   },
+   {
+    "q": "How many Muslims were at the Battle of Badr?",
+    "a": [
+     "313 fighters",
+     "300 fighters",
+     "1,000 fighters",
+     "700 fighters"
+    ]
+   },
+   {
+    "q": "What was Madinah called before the hijrah?",
+    "a": [
+     "Yathrib",
+     "Makkah",
+     "Khaybar",
+     "Ta'if"
+    ]
+   },
+   {
+    "q": "Which companion is known as “the Sword of Allah”?",
+    "a": [
+     "Khalid ibn al-Walid",
+     "Sa'd ibn Abi Waqqas",
+     "Amr ibn al-As",
+     "Az-Zubayr ibn al-Awwam"
+    ]
+   },
+   {
+    "q": "Which battle is also called the Battle of the Confederates?",
+    "a": [
+     "The Battle of the Trench",
+     "The Battle of Badr",
+     "The Battle of Uhud",
+     "The Battle of Hunayn"
+    ]
+   },
+   {
+    "q": "Which companion did the Prophet nickname “al-Faruq”?",
+    "a": [
+     "Umar ibn al-Khattab",
+     "Abu Bakr as-Siddiq",
+     "Uthman ibn Affan",
+     "Ali ibn Abi Talib"
+    ]
+   }
+  ],
+  "fiqh": [
+   {
+    "q": "How many pillars of Islam are there?",
+    "a": [
+     "Five",
+     "Three",
+     "Four",
+     "Six"
+    ]
+   },
+   {
+    "q": "How many obligatory prayers are there each day and night?",
+    "a": [
+     "Five prayers",
+     "Three prayers",
+     "Four prayers",
+     "Six prayers"
+    ]
+   },
+   {
+    "q": "How many rak'ahs is the Maghrib prayer?",
+    "a": [
+     "Three rak'ahs",
+     "Two rak'ahs",
+     "Four rak'ahs",
+     "Five rak'ahs"
+    ]
+   },
+   {
+    "q": "How many rak'ahs is the Fajr prayer?",
+    "a": [
+     "Two rak'ahs",
+     "Three rak'ahs",
+     "Four rak'ahs",
+     "One rak'ah"
+    ]
+   },
+   {
+    "q": "How many rak'ahs is the Isha prayer?",
+    "a": [
+     "Four rak'ahs",
+     "Three rak'ahs",
+     "Two rak'ahs",
+     "Five rak'ahs"
+    ]
+   },
+   {
+    "q": "In which Hijri month was fasting Ramadan made obligatory?",
+    "a": [
+     "Sha'ban",
+     "Rajab",
+     "Ramadan",
+     "Muharram"
+    ]
+   },
+   {
+    "q": "How much is zakat al-fitr per person?",
+    "a": [
+     "A sa' of food",
+     "A mudd of food",
+     "Half a sa'",
+     "There is no limit"
+    ]
+   },
+   {
+    "q": "How many circuits are made around the Kaaba?",
+    "a": [
+     "Seven circuits",
+     "Three circuits",
+     "Five circuits",
+     "Nine circuits"
+    ]
+   },
+   {
+    "q": "What is the greatest pillar of Hajj?",
+    "a": [
+     "Standing at Arafah",
+     "The farewell tawaf",
+     "Sa'i",
+     "Stoning the pillars"
+    ]
+   },
+   {
+    "q": "What is the first thing a servant will be questioned about on the Day of Judgement?",
+    "a": [
+     "The prayer",
+     "Zakat",
+     "Fasting",
+     "Hajj"
+    ]
+   },
+   {
+    "q": "What is the nisab for zakat on gold?",
+    "a": [
+     "Twenty mithqals, about 85 grams",
+     "Fifty grams",
+     "One hundred grams",
+     "Two hundred grams"
+    ]
+   },
+   {
+    "q": "How long may a resident wipe over leather socks?",
+    "a": [
+     "A day and a night",
+     "Three days and their nights",
+     "Two days",
+     "Wiping is not allowed"
+    ]
+   },
+   {
+    "q": "Which of these breaks the fast?",
+    "a": [
+     "Eating and drinking deliberately",
+     "Sleeping during the day",
+     "Travelling",
+     "Speaking"
+    ]
+   },
+   {
+    "q": "How many takbirs are there in the funeral prayer?",
+    "a": [
+     "Four takbirs",
+     "Three takbirs",
+     "Five takbirs",
+     "Seven takbirs"
+    ]
+   },
+   {
+    "q": "When is the Witr prayer performed?",
+    "a": [
+     "After Isha until dawn",
+     "Only after Maghrib",
+     "Before Isha",
+     "After dawn"
+    ]
+   }
+  ],
+  "aqeedah": [
+   {
+    "q": "How many pillars of faith are there?",
+    "a": [
+     "Six",
+     "Five",
+     "Four",
+     "Seven"
+    ]
+   },
+   {
+    "q": "What is the first pillar of faith?",
+    "a": [
+     "Belief in Allah",
+     "Belief in the angels",
+     "Belief in the books",
+     "Belief in the messengers"
+    ]
+   },
+   {
+    "q": "Who was the first messenger sent to his people?",
+    "a": [
+     "Nuh (peace be upon him)",
+     "Adam (peace be upon him)",
+     "Ibrahim (peace be upon him)",
+     "Musa (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Who is the last of the prophets and messengers?",
+    "a": [
+     "Muhammad (peace be upon him)",
+     "Isa (peace be upon him)",
+     "Musa (peace be upon him)",
+     "Ibrahim (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Which book was revealed to Musa (peace be upon him)?",
+    "a": [
+     "The Torah",
+     "The Gospel",
+     "The Psalms",
+     "The Scrolls"
+    ]
+   },
+   {
+    "q": "Which book was revealed to Dawud (peace be upon him)?",
+    "a": [
+     "The Psalms",
+     "The Torah",
+     "The Gospel",
+     "Al-Furqan"
+    ]
+   },
+   {
+    "q": "Which book was revealed to Isa (peace be upon him)?",
+    "a": [
+     "The Gospel",
+     "The Torah",
+     "The Psalms",
+     "Al-Furqan"
+    ]
+   },
+   {
+    "q": "Which angel is entrusted with the revelation?",
+    "a": [
+     "Jibril (peace be upon him)",
+     "Mika'il (peace be upon him)",
+     "Israfil (peace be upon him)",
+     "Malik (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Which angel is entrusted with blowing the trumpet?",
+    "a": [
+     "Israfil (peace be upon him)",
+     "Jibril (peace be upon him)",
+     "Mika'il (peace be upon him)",
+     "Ridwan (peace be upon him)"
+    ]
+   },
+   {
+    "q": "What is the greatest sin before Allah?",
+    "a": [
+     "Associating partners with Allah",
+     "Theft",
+     "Lying",
+     "Backbiting"
+    ]
+   },
+   {
+    "q": "How many of Allah's beautiful names are mentioned in the well-known hadith?",
+    "a": [
+     "Ninety-nine",
+     "Seventy",
+     "One hundred",
+     "Forty"
+    ]
+   },
+   {
+    "q": "What does tawhid mean?",
+    "a": [
+     "Devoting worship to Allah alone",
+     "Giving a great deal of charity",
+     "Fasting in Ramadan",
+     "Memorising the Quran"
+    ]
+   },
+   {
+    "q": "Which surah rejects polytheism and affirms tawhid?",
+    "a": [
+     "Surah Al-Ikhlas",
+     "Surah Al-Fatihah",
+     "Surah Al-Kawthar",
+     "Surah Al-Falaq"
+    ]
+   },
+   {
+    "q": "In which month are the gates of Paradise opened and the gates of Hell closed?",
+    "a": [
+     "Ramadan",
+     "Rajab",
+     "Sha'ban",
+     "Muharram"
+    ]
+   },
+   {
+    "q": "Who are the People of the Book?",
+    "a": [
+     "Jews and Christians",
+     "Magians",
+     "Sabians",
+     "Polytheists"
+    ]
+   }
+  ],
+  "anbiya": [
+   {
+    "q": "Who is the father of the prophets?",
+    "a": [
+     "Ibrahim (peace be upon him)",
+     "Nuh (peace be upon him)",
+     "Adam (peace be upon him)",
+     "Ya'qub (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Who was the first prophet?",
+    "a": [
+     "Adam (peace be upon him)",
+     "Nuh (peace be upon him)",
+     "Idris (peace be upon him)",
+     "Ibrahim (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Which prophet was tested with illness and remained patient?",
+    "a": [
+     "Ayyub (peace be upon him)",
+     "Yunus (peace be upon him)",
+     "Yusuf (peace be upon him)",
+     "Zakariyya (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Which prophet was swallowed by the whale?",
+    "a": [
+     "Yunus (peace be upon him)",
+     "Ayyub (peace be upon him)",
+     "Yusuf (peace be upon him)",
+     "Ilyas (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Which prophet did Allah speak to directly?",
+    "a": [
+     "Musa (peace be upon him)",
+     "Isa (peace be upon him)",
+     "Ibrahim (peace be upon him)",
+     "Dawud (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Which prophet had the wind and the jinn subjected to him?",
+    "a": [
+     "Sulayman (peace be upon him)",
+     "Dawud (peace be upon him)",
+     "Yusuf (peace be upon him)",
+     "Musa (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Which prophet was given the Psalms and had iron softened for him?",
+    "a": [
+     "Dawud (peace be upon him)",
+     "Sulayman (peace be upon him)",
+     "Musa (peace be upon him)",
+     "Isa (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Which prophet was raised to the heaven and was not crucified?",
+    "a": [
+     "Isa (peace be upon him)",
+     "Yahya (peace be upon him)",
+     "Zakariyya (peace be upon him)",
+     "Ilyas (peace be upon him)"
+    ]
+   },
+   {
+    "q": "How many years did Nuh (peace be upon him) call his people?",
+    "a": [
+     "950 years",
+     "40 years",
+     "500 years",
+     "1,000 years"
+    ]
+   },
+   {
+    "q": "Which prophet was lost and then became keeper of Egypt's treasuries?",
+    "a": [
+     "Yusuf (peace be upon him)",
+     "Ya'qub (peace be upon him)",
+     "Musa (peace be upon him)",
+     "Harun (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Who was the father of Yusuf (peace be upon him)?",
+    "a": [
+     "Ya'qub (peace be upon him)",
+     "Ishaq (peace be upon him)",
+     "Ibrahim (peace be upon him)",
+     "Judah"
+    ]
+   },
+   {
+    "q": "What great miracle did Musa (peace be upon him) show before Pharaoh?",
+    "a": [
+     "His staff",
+     "Raising the dead",
+     "Healing the blind and the leper",
+     "Creating a bird from clay"
+    ]
+   },
+   {
+    "q": "Which prophet told his people about Allah's she-camel?",
+    "a": [
+     "Salih (peace be upon him)",
+     "Hud (peace be upon him)",
+     "Lut (peace be upon him)",
+     "Shu'ayb (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Which prophet was sent to the people of Ad?",
+    "a": [
+     "Hud (peace be upon him)",
+     "Salih (peace be upon him)",
+     "Nuh (peace be upon him)",
+     "Lut (peace be upon him)"
+    ]
+   },
+   {
+    "q": "Which prophet was sent to the people of Thamud?",
+    "a": [
+     "Salih (peace be upon him)",
+     "Hud (peace be upon him)",
+     "Shu'ayb (peace be upon him)",
+     "Lut (peace be upon him)"
+    ]
+   }
+  ],
+  "adhkar": [
+   {
+    "q": "What is said when entering the toilet?",
+    "a": [
+     "اللهم إني أعوذ بك من الخبث والخبائث",
+     "بسم الله توكلت على الله",
+     "الحمد لله الذي أطعمني",
+     "اللهم افتح لي أبواب رحمتك"
+    ]
+   },
+   {
+    "q": "What is said when leaving the house?",
+    "a": [
+     "بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله",
+     "اللهم إني أسألك خير المولج",
+     "سبحان الله وبحمده",
+     "أستغفر الله"
+    ]
+   },
+   {
+    "q": "What is said before sleeping?",
+    "a": [
+     "باسمك اللهم أموت وأحيا",
+     "بسم الله توكلت على الله",
+     "اللهم افتح لي أبواب رحمتك",
+     "الحمد لله الذي أطعمني"
+    ]
+   },
+   {
+    "q": "What should you do when you hear the adhan?",
+    "a": [
+     "قول مثل ما يقول المؤذن",
+     "السكوت حتى ينتهي",
+     "الصلاة على النبي فقط",
+     "قراءة آية الكرسي"
+    ]
+   },
+   {
+    "q": "How many times is subhanAllah said after an obligatory prayer?",
+    "a": [
+     "ثلاثًا وثلاثين",
+     "عشرًا",
+     "خمسين",
+     "مئة"
+    ]
+   },
+   {
+    "q": "How many times is alhamdulillah said after an obligatory prayer?",
+    "a": [
+     "ثلاثًا وثلاثين",
+     "عشرًا",
+     "خمسين",
+     "مئة"
+    ]
+   },
+   {
+    "q": "What is said when entering the mosque?",
+    "a": [
+     "اللهم افتح لي أبواب رحمتك",
+     "اللهم إني أعوذ بك من الخبث والخبائث",
+     "باسمك اللهم أموت وأحيا",
+     "الحمد لله الذي أطعمني"
+    ]
+   },
+   {
+    "q": "What does the one who sneezes say?",
+    "a": [
+     "الحمد لله",
+     "سبحان الله",
+     "بسم الله",
+     "الله أكبر"
+    ]
+   },
+   {
+    "q": "How is the one who sneezes answered?",
+    "a": [
+     "يرحمك الله",
+     "عافاك الله",
+     "غفر الله لك",
+     "بارك الله فيك"
+    ]
+   },
+   {
+    "q": "Which dhikr, said a hundred times a day, erases sins?",
+    "a": [
+     "سبحان الله وبحمده",
+     "لا حول ولا قوة إلا بالله",
+     "أستغفر الله",
+     "الحمد لله"
+    ]
+   },
+   {
+    "q": "What is the best dhikr?",
+    "a": [
+     "لا إله إلا الله",
+     "سبحان الله",
+     "الله أكبر",
+     "الحمد لله"
+    ]
+   },
+   {
+    "q": "Which two phrases are light on the tongue and heavy on the scales?",
+    "a": [
+     "سبحان الله وبحمده، سبحان الله العظيم",
+     "لا إله إلا الله وحده",
+     "أستغفر الله وأتوب إليه",
+     "الحمد لله رب العالمين"
+    ]
+   },
+   {
+    "q": "What is said before eating?",
+    "a": [
+     "بسم الله",
+     "الحمد لله",
+     "اللهم بارك",
+     "سبحان الله"
+    ]
+   },
+   {
+    "q": "What is said after finishing food?",
+    "a": [
+     "الحمد لله الذي أطعمني هذا ورزقنيه",
+     "بسم الله الرحمن الرحيم",
+     "اللهم افتح لي أبواب رحمتك",
+     "سبحان الله وبحمده"
+    ]
+   },
+   {
+    "q": "Which dhikr is said three times after the prayer?",
+    "a": [
+     "أستغفر الله",
+     "سبحان الله",
+     "الحمد لله",
+     "الله أكبر"
+    ]
+   }
+  ]
+ }
 }
