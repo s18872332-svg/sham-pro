@@ -10,6 +10,68 @@ const SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1 };
 const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
 const written = new WeakMap();
 
+const HIJRI_MONTHS = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+const PRAYERS = ['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+
+function localDate(text, code) {
+  const m = String(text).trim().match(/^(\S+)\s+(\S+)\s+(\S+)$/);
+  if (!m) return null;
+  const mon = phrase(code, m[2]);
+  if (!mon) return null;
+  return `${m[1]} ${mon} ${m[3]}`;
+}
+
+/* قوالب مركّبة بتحتاج أكتر من متغيّر أو ترجمة داخلية */
+const HANDLERS = [
+  /* «1 رمضان 1448هـ · 8 فبراير 2027» */
+  (core, code) => {
+    const m = core.match(/^(\S+)\s+(.+?)\s+(\S+)هـ\s*·\s*(.+)$/);
+    if (!m || HIJRI_MONTHS.indexOf(m[2]) === -1) return null;
+    const hij = phrase(code, m[2]);
+    const greg = localDate(m[4], code);
+    if (!hij || !greg) return null;
+    return `${m[1]} ${hij} ${m[3]} AH · ${greg}`;
+  },
+  /* «بعد الفجر ٤٥ د · 6:19 AM» */
+  (core, code) => {
+    const m = core.match(/^بعد (\S+) (\S+) د · (.+)$/);
+    if (!m || PRAYERS.indexOf(m[1]) === -1) return null;
+    const p = phrase(code, m[1]);
+    if (!p) return null;
+    return `after ${p} ${m[2]} min · ${m[3]}`;
+  },
+  /* «رجب 1448هـ» */
+  (core, code) => {
+    const m = core.match(/^(\S+)\s+(\S+)هـ$/);
+    if (!m || HIJRI_MONTHS.indexOf(m[1]) === -1) return null;
+    const mo = phrase(code, m[1]);
+    return mo ? `${mo} ${m[2]} AH` : null;
+  },
+  /* «٩ ذو الحجة» */
+  (core, code) => {
+    const m = core.match(/^(\S+)\s+(.+)$/);
+    if (!m || HIJRI_MONTHS.indexOf(m[2]) === -1) return null;
+    const mo = phrase(code, m[2]);
+    return mo ? `${m[1]} ${mo}` : null;
+  },
+  /* «8 فبراير» */
+  (core, code) => {
+    const m = core.match(/^(\S+)\s+(\S+)$/);
+    if (!m) return null;
+    const mo = phrase(code, m[2]);
+    if (!mo) return null;
+    return `${m[1]} ${mo}`;
+  },
+  /* «قبل المغرب ١٠ دقائق» */
+  (core, code) => {
+    const m = core.match(/^قبل (\S+) (\S+) (دقيقة|دقائق)$/);
+    if (!m || PRAYERS.indexOf(m[1]) === -1) return null;
+    const p = phrase(code, m[1]);
+    if (!p) return null;
+    return `${m[2]} min before ${p}`;
+  },
+];
+
 function translateText(text, code) {
   const lead = (text.match(/^\s*/) || [''])[0];
   const trail = (text.match(/\s*$/) || [''])[0];
@@ -22,12 +84,26 @@ function translateText(text, code) {
       const m = core.match(PATTERNS[i][0]);
       if (m) {
         const tmpl = phrase(code, PATTERNS[i][1]);
-        if (tmpl != null) {
+        if (tmpl == null) continue;
+        {
           let gi = 1;
           out = tmpl.replace(/\{[a-z]+\}/g, () => { const v = m[gi] != null ? m[gi] : ''; gi += 1; return v; });
+          for (let g = 1; g < m.length; g += 1) {
+            const src = m[g];
+            if (!src || !AR.test(src)) continue;
+            const tr = phrase(code, src.trim());
+            if (tr) out = out.split(src).join(tr);
+          }
         }
-        break;
+        if (out !== core) break;
+        out = null;
       }
+    }
+  }
+  if (out == null) {
+    for (let i = 0; i < HANDLERS.length; i += 1) {
+      const h = HANDLERS[i](core, code);
+      if (h != null) { out = h; break; }
     }
   }
   if (out == null) {
@@ -42,6 +118,7 @@ function translateText(text, code) {
     if (touched) out = core;
   }
   if (out == null || out === text.trim()) return null;
+  if (code !== 'ar') out = out.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
   return lead + out + trail;
 }
 
