@@ -27,6 +27,7 @@ import * as Mosque from './mosque.js';
 import { initBridge } from './bridge.js';
 import { initI18n, t, lang, dir, LANGS, savedChoice, saveChoice, setLang, detectLang } from './i18n.js';
 import { startLocalize } from './i18n-dom.js';
+import { phrase } from './i18n-phrases.js';
 import { fetchPlace, cachedPlace, surahName } from './places.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
@@ -489,6 +490,7 @@ const adhanSrc = (id, len) => `assets/audio/adhan-${voiceOf(id).file}-${len === 
 /* التسمية اللي بتظهر تحت «صوت الأذان»: اسم المؤذن للكامل، و«أذان قصير» للقصير */
 /* القصّار مرقّمة: «أذان قصير ١» … «أذان قصير ٨» بترتيب الأصوات */
 const shortLabelFor = (id) => SHORT_LABEL + ' ' + toAr(ADHAN_VOICES.findIndex((v) => v.id === id) + 1);
+const shortLabelPlain = () => (lang() === 'ar' ? SHORT_LABEL : (phrase(lang(), SHORT_LABEL) || SHORT_LABEL));
 /* الاسم المعروض = النغمة اللي فعلاً بتشتغل بوقت الصلاة، مش الصوت العام القديم */
 const adhanLabel = () => {
   const at = ALERT_PRAYERS.map(([k]) => toneOf('at', k));
@@ -613,6 +615,8 @@ const pushAlerts = () => {
         card: t('notif.card'),    /* فيه {h} و{m} بس */
         left: t('time.left'),     /* فيه {h} {m} {s} */
         leftMin: t('notif.leftMin'),  /* أقل من ساعة: {m} بس */
+        short: shortLabelPlain(),     /* وصف «أذان قصير» بلغة الواجهة بلا رقم */
+        full: voiceName(voiceOf((alertsState().at && alertsState().at.fajr || state.adhan.voice))),
       };
       window.ShamNative.setPrayerAlerts(JSON.stringify(out));
     }
@@ -1017,6 +1021,8 @@ function renderMore() {
         setLang(code === 'device' ? detectLang() : code);
         close();
         renderMore();
+        /* الإشعارات الجاية لازم تكون باللغة الجديدة */
+        try { pushAlerts(); } catch (e) { /* bridge optional */ }
       }));
     });
   });
