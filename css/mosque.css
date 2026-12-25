@@ -94,7 +94,9 @@
 .ms-badge{padding:3px 9px;border-radius:10px;background:rgba(240,224,184,.22);border:1px solid rgba(240,224,184,.5);
   color:#F0E0B8;font-size:12px;font-weight:700}
 .ms-body{padding:16px}
-.ms-minimap{height:190px;border-radius:18px;overflow:hidden;border:1.2px solid var(--line,rgba(217,193,139,.28))}
+.ms-minimap{position:relative;height:190px;border-radius:18px;overflow:hidden;border:1.2px solid var(--line,rgba(217,193,139,.28));background:#EDE7D8}
+.ms-minimap .ms-map{height:100%;border-radius:0}
+.ms-minimap .ms-attrib{bottom:6px;left:8px;font-size:9px;padding:1px 5px}
 .ms-2btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .ms-btn{height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;
   font-size:14px;font-weight:700;text-decoration:none}

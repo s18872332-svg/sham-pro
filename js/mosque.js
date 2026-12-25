@@ -123,14 +123,15 @@ function buildMap(host, opts) {
   const o = opts || {};
   const wrap = document.createElement('div');
   wrap.className = 'ms-map' + (o.tall ? ' tall' : '');
+  const controls = !o.noControls;
   wrap.innerHTML = `<div class="ms-tiles a"></div><div class="ms-tiles b"></div>
     <div class="ms-marks"></div>
     <div class="ms-attrib">© مساهمو OpenStreetMap</div>
-    <div class="ms-zoom">
+    ${controls ? `<div class="ms-zoom">
       <button data-z="in" aria-label="تكبير">+</button>
       <button data-z="out" aria-label="تصغير">−</button>
       <button data-z="me" aria-label="موقعي" class="me">${icon('target', 20)}</button>
-    </div>`;
+    </div>` : ''}`;
   host.appendChild(wrap);
   const layers = [wrap.querySelector('.ms-tiles.a'), wrap.querySelector('.ms-tiles.b')];
   let active = 0;
@@ -561,7 +562,8 @@ export async function renderPlace(root, state, save, go, id) {
         <div class="ms-src">${m.source === 'osm' ? 'بيانات المسجد من OpenStreetMap — © مساهمو OpenStreetMap (ODbL)' : 'صورة من ويكيميديا كومنز (رخصة حرة) — الإحداثيات من ويكيبيديا'}</div>
       </div>
     </div>`;
-  const mini = buildMap($('#msMini'), { lat: m.lat, lng: m.lng, z: 16 });
+  const mini = buildMap($('#msMini'), { lat: m.lat, lng: m.lng, z: 16, noControls: true });
+  mini.paint();
   mini.addMarks([{ id: m.id, lat: m.lat, lng: m.lng, name: m.name }], null, m.id);
   $('#msFav').addEventListener('click', () => {
     toggleFav(m);
