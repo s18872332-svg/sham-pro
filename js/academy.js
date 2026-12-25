@@ -1,5 +1,6 @@
 /* SHAM PRO — أكاديمية القرآن: مستويات · حفظ · تلاوة · تصحيح · شهادة */
 import { $, $$, toAr, icon, toast, decorateFrames, todayKey, openSheet } from './util.js';
+import { t, lang } from './i18n.js';
 
 const ENDPOINT = 'https://sham-ai.sweets-subhi.workers.dev';
 const RECITER = 'https://everyayah.com/data/Alafasy_128kbps/';
@@ -61,9 +62,9 @@ function surahState(a, n) {
   const rec = a.surahs[n] || { mem: [] };
   const total = ayahsOf(n).length;
   const mem = (rec.mem || []).filter((x) => x >= 1 && x <= total);
-  if (total && mem.length >= total) return { code: 'done', label: 'محفوظ', mem, total };
-  if (mem.length) return { code: 'now', label: 'قيد الحفظ', mem, total };
-  return { code: 'new', label: 'جديد', mem, total };
+  if (total && mem.length >= total) return { code: 'done', label: t('academy.stDone'), mem, total };
+  if (mem.length) return { code: 'now', label: t('academy.stNow'), mem, total };
+  return { code: 'new', label: t('academy.stNew'), mem, total };
 }
 
 function levelProgress(a, lv) {
@@ -292,7 +293,7 @@ export function renderSurah(root, state, save, deps = {}, num, mode = 'read') {
   root.innerHTML = `
     <div class="page-head">
       <a class="icon-btn" href="#/academy/surahs" aria-label="رجوع">${icon('back', 20)}</a>
-      <div><h1>سورة ${surahName(n)}</h1><div class="sub">${toAr(ayahs.length)} آية · ${st.label}</div></div>
+      <div><h1>سورة ${surahName(n)}</h1><div class="sub">${t('academy.ayahsN', { n: toAr(ayahs.length) })} · ${st.label}</div></div>
       <div class="spacer"></div>
       <button class="icon-btn" id="acPlayAll" aria-label="تشغيل">${icon('play', 18)}</button>
     </div>
@@ -348,12 +349,12 @@ function playRange(n, from, to, root, times = 1) {
     player = new Audio(audioUrl(n, i));
     player.addEventListener('ended', () => { i += 1; next(); });
     player.addEventListener('error', () => { i += 1; next(); });
-    player.play().catch(() => toast('تعذّر تشغيل الصوت'));
+    player.play().catch(() => toast(t('academy.playFail')));
   };
   next();
   const cards = $$('.ac-ayah', root);
   const mark = () => cards.forEach((c) => c.classList.toggle('playing', +c.dataset.i === i));
-  const t = setInterval(() => { mark(); if (!player) clearInterval(t); }, 300);
+  const poll = setInterval(() => { mark(); if (!player) clearInterval(poll); }, 300);
   mark();
 }
 
@@ -363,9 +364,9 @@ function bodyMemorize(body, state, save, n, ayahs, a) {
   const paint = () => {
     body.innerHTML = `
       <div class="ac-mem-bar">
-        <button class="btn" id="acLess">أخفِ أكثر</button>
-        <button class="btn" id="acMore">أظهر</button>
-        <span class="ac-hint">اخفاء تدريجي — ${toAr(reveal * 25)}٪ مخفي</span>
+        <button class="btn" id="acLess">${t('academy.hideMore')}</button>
+        <button class="btn" id="acMore">${t('academy.showMore')}</button>
+        <span class="ac-hint">${t('academy.hideHint', { p: toAr(reveal * 25) })}</span>
       </div>
       <div class="ac-ayat">${ayahs.map((t, i) => {
         const words = t.split(/\s+/);
@@ -400,7 +401,7 @@ function bodyTest(body, state, save, n, ayahs, a) {
     body.innerHTML = `
       <div class="ac-tabs small" id="acGame">
         <button data-g="complete" class="${game === 'complete' ? 'on' : ''}">كمّل الآية</button>
-        <button data-g="order" class="${game === 'order' ? 'on' : ''}">رتّب الآيات</button>
+        <button data-g="order" class="${game === 'order' ? 'on' : ''}">${t('academy.orderVerses')}</button>
       </div>
       <div id="acGameBody"></div>`;
     const gb = $('#acGameBody', body);
@@ -462,7 +463,7 @@ function gameOrder(gb, state, save, n, ayahs) {
   const picked = [];
   gb.innerHTML = `
     <div class="frame ac-quiz">
-      <small>رتّب الآيات بالترتيب</small>
+      <small>${t('academy.orderVerses')}</small>
       <div class="ac-order" id="acOrder">${shown.map((i) => `<button class="ac-ocard" data-i="${i}"><span>${group[i]}</span></button>`).join('')}</div>
       <div class="ac-picked" id="acPicked"></div>
     </div>`;
@@ -539,7 +540,7 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
     <div class="frame ac-ay"><div class="ac-atxt">${range.map((t, i) => `${bare(t)} <span class="ac-mark">${toAr(from + i)}</span>`).join(' ')}</div></div>
 
     <div class="frame ac-stage">
-      <div class="ac-live" id="acLive" hidden><span class="ac-dot"></span><span>عم يسجّل</span></div>
+      <div class="ac-live" id="acLive" hidden><span class="ac-dot"></span><span>${t('academy.recording')}</span></div>
       <div class="ac-time" id="acTime">٠٠:٠٠</div>
       <div class="ac-bars" id="acBars">${'<i></i>'.repeat(BAR_N)}</div>
       <div class="ac-ctl">
@@ -547,19 +548,19 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
         <button class="ac-qbar" id="acQ" aria-pressed="false">
           <span class="ac-qico" id="acQico">${icon('play', 15)}</span>
           <span class="ac-qbody">
-            <b>القارئ · العفاسي</b>
+            <b>${t('academy.reciter', { name: lang() === 'ar' ? 'العفاسي' : 'Alafasy' })}</b>
             <span class="ac-qprog"><i id="acQprog"></i></span>
           </span>
           <span class="ac-qtime" id="acQtime">٠٠:٠٠ / ٠٠:٠٠</span>
         </button>
       </div>
-      <div class="ac-note" id="acNote">التسجيل بلا حد — اضغط «انتهيت» وقت ما تخلص</div>
+      <div class="ac-note" id="acNote">${t('academy.recNote')}</div>
     </div>
 
     <div class="frame ac-rec" id="acAfter" hidden>
       <div class="ac-rectop">
         <span class="badge-ico">${icon('mic', 16)}</span>
-        <div class="t"><small>تسجيلك</small><b>سورة ${surahName(n)} · الآيات ${toAr(from)}–${toAr(to)}</b></div>
+        <div class="t"><small>${t('academy.yourRec')}</small><b>${t('academy.recTitle', { surah: '<span>' + 'سورة ' + surahName(n) + '</span>', a: toAr(from), b: toAr(to) })}</b></div>
         <span class="ac-dur" id="acDur">٠٠:٠٠</span>
       </div>
       <div class="ac-player">
@@ -568,8 +569,8 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
         <span class="ac-seek" id="acSeek">٠٠:٠٠ / ٠٠:٠٠</span>
       </div>
       <div class="ac-recrow ac-recrow2">
-        <button class="btn solid" id="acCheck" disabled>${icon('spark', 15)} صحّح بالذكاء الاصطناعي</button>
-        <button class="btn" id="acListen">${icon('speaker', 15)} استمع للقارئ</button>
+        <button class="btn solid" id="acCheck" disabled>${icon('spark', 15)} ${t('academy.checkAi')}</button>
+        <button class="btn" id="acListen">${icon('speaker', 15)} ${t('academy.listenReciter')}</button>
       </div>
       <div id="acCheckOut"></div>
     </div>`;
@@ -647,24 +648,24 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
   };
   const qPlayIdx = () => {
     q.audio.src = q.urls[q.idx];
-    q.audio.play().catch(() => { qStop(); toast('تعذّر تشغيل القارئ'); });
+    q.audio.play().catch(() => { qStop(); toast(t('academy.reciterFail')); });
   };
   q.audio.addEventListener('timeupdate', qPaint);
   q.audio.addEventListener('ended', () => {
     if (q.idx + 1 < q.urls.length) { q.idx += 1; qPaint(); if (q.on) qPlayIdx(); }
     else { q.idx = 0; qStop(); q.audio.currentTime = 0; qPaint(); }
   });
-  q.audio.addEventListener('error', () => { qStop(); toast('تعذّر تشغيل القارئ'); });
+  q.audio.addEventListener('error', () => { qStop(); toast(t('academy.reciterFail')); });
   const qToggle = () => {
     if (q.on) { qStop(); return; }
-    if (rec) { toast('القارئ بيوقف وقت التسجيل — خلّص التسجيل أول'); return; }
+    if (rec) { toast(t('academy.reciterBusy')); return; }
     qLoadMeta();
     q.on = true;
     qBtn.classList.add('on');
     qBtn.setAttribute('aria-pressed', 'true');
     qIco.innerHTML = icon('stop', 15);
     if (!q.audio.src) qPlayIdx();
-    else q.audio.play().catch(() => { qStop(); toast('تعذّر تشغيل القارئ'); });
+    else q.audio.play().catch(() => { qStop(); toast(t('academy.reciterFail')); });
     qPaint();
   };
   qBtn.addEventListener('click', qToggle);
@@ -676,7 +677,7 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
   async function startRec() {
     if (rec) return;
     qReset();   /* القارئ يوقف ويرجع للانتظار فورًا لما يبلّش التسجيل */
-    noteEl.textContent = 'عم نجهّز المايك…';
+    noteEl.textContent = t('academy.micPreparing');
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
@@ -694,7 +695,7 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
     } catch (e) {
       try { stream.getTracks().forEach((t) => t.stop()); } catch (_) { /* ignore */ }
       try { await ctx.close(); } catch (_) { /* ignore */ }
-      noteEl.textContent = 'التسجيل مش مدعوم بهالجهاز';
+      noteEl.textContent = t('academy.micUnsupported');
       return;
     }
     const analyser = ctx.createAnalyser();
@@ -751,7 +752,7 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
     big.classList.remove('on');
     big.innerHTML = `${icon('mic', 26)}<span>سجّل</span>`;
     const total = r.chunks.reduce((s, c) => s + c.length, 0);
-    if (seconds < 1.2 || total < rate) { noteEl.textContent = 'التسجيل قصير كتير — جرّب مرة ثانية'; return; }
+    if (seconds < 1.2 || total < rate) { noteEl.textContent = t('academy.recShort'); return; }
     const flat = new Float32Array(total);
     let off = 0;
     for (const c of r.chunks) { flat.set(c, off); off += c.length; }
@@ -769,7 +770,7 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
     seekEl.textContent = `٠٠:٠٠ / ${fmtTime(seconds)}`;
     try { audio.src = URL.createObjectURL(wav.blob); } catch (e) { /* ignore */ }
     checkBtn.disabled = false;
-    noteEl.textContent = `تم التسجيل · ${toAr(Math.round(seconds))} ثانية — اسمع حالك أو صحّح.`;
+    noteEl.textContent = t('academy.recDone', { n: toAr(Math.round(seconds)) });
   }
 
   playBtn.addEventListener('click', () => {
@@ -796,7 +797,7 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
   checkBtn.addEventListener('click', async () => {
     if (!last) return;
     checkBtn.disabled = true;
-    out.innerHTML = '<div class="ac-verdict">عم يسمع التسجيل ويقارن…</div>';
+    out.innerHTML = `<div class="ac-verdict">${t('academy.checkListening')}</div>`;
     try {
       const text = range.map(bare).join('\n');
       const r = await fetch(`${ENDPOINT}/recite`, {
@@ -808,13 +809,13 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
       if (d && d.ok) {
         out.innerHTML = `<div class="ac-verdict"><b><span class="ac-score"><span>${toAr(d.score)}</span><span>٪</span></span></b> · ${d.note}
           ${(d.fixes || []).map((f) => `<div class="ac-fix">• ${f}</div>`).join('')}
-          <small>باقي ${toAr(d.remaining)} تصحيح اليوم</small></div>`;
+          <small>${t('academy.checkRemaining', { n: toAr(d.remaining) })}</small></div>`;
         if (!a.plan.reciteDone) { a.plan.reciteDone = true; addPoints(a, 20); touchDay(a); save(); }
       } else {
-        out.innerHTML = `<div class="ac-verdict bad">${(d && d.message) || 'ما قدرت أصحّح — جرّب مرة ثانية'}</div>`;
+        out.innerHTML = `<div class="ac-verdict bad">${(d && d.message) || t('academy.checkFail')}</div>`;
       }
     } catch (e) {
-      out.innerHTML = '<div class="ac-verdict bad">ما في اتصال — جرّب لما يرجع الشبك</div>';
+      out.innerHTML = `<div class="ac-verdict bad">${t('academy.checkOffline')}</div>`;
     }
     checkBtn.disabled = false;
   });
