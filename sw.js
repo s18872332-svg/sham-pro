@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.6.148';
+const VERSION = 'shampro-v1.6.149';
 const CORE = [
   './',
   'index.html',

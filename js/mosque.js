@@ -177,46 +177,95 @@ function buildMap(host, opts) {
   let pinch = null;
   let lastTap = { t: 0, x: 0, y: 0 };
 
-  function paintMarks() {
+  /* هندسة العرض الحالية: مركز الخريطة بالبكسل + حجم الشاشة */
+  function viewGeom() {
     const w = wrap.clientWidth || 360;
     const h = wrap.clientHeight || 320;
     const c = project(st.lat, st.lng, st.z);
-    const left = c.x - w / 2;
-    const top = c.y - h / 2;
+    return { w, h, left: c.x - w / 2, top: c.y - h / 2 };
+  }
+
+  function paintMarks() {
+    const g = viewGeom();
     marks.querySelectorAll('[data-lat]').forEach((m) => {
       const p = project(Number(m.dataset.lat), Number(m.dataset.lng), st.z);
-      const x = Math.round(p.x - left);
-      const y = Math.round(p.y - top);
-      m.style.transform = `translate(${x}px,${y}px)`;
-      m.style.display = (x < -60 || x > w + 60 || y < -60 || y > h + 60) ? 'none' : '';
+      const x = p.x - g.left;
+      const y = p.y - g.top;
+      const out = (x < -60 || x > g.w + 60 || y < -60 || y > g.h + 60);
+      /* العلامات اللي برّا الشاشة ما منكتب عليها شي — بيخفّ الشغل بالإطار */
+      if (out) { if (m.style.display !== 'none') m.style.display = 'none'; return; }
+      if (m.style.display === 'none') m.style.display = '';
+      m.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
     });
   }
 
-  /* طبقتين بلاطات: الجديدة بتظهر فوق القديمة، والقديمة بتنشال بعد ما تتحمّل */
-  function paintTiles(keepOld) {
+  /* كل طبقة بلاطات بتعرف مستواها الصحيح، وحجمها بينكبر/بينصغر بشكل متصل بين المستويات
+     (بلا ما نعيد تحميل بلاطات لما نضل ضمن نفس المستوى) */
+  /* الطبقة كلها بتتحرك وبتنكبر بـtransform واحد — البلايد ما بينعاد رسمها، فالحركة على الـGPU وسلسة */
+  function layoutLayer(L) {
+    if (!L) return;
+    const zt = Number(L.dataset.zt);
+    if (!isFinite(zt)) return;
     const w = wrap.clientWidth || 360;
     const h = wrap.clientHeight || 320;
-    const c = project(st.lat, st.lng, st.z);
-    const left = c.x - w / 2;
-    const top = c.y - h / 2;
-    const x0 = Math.floor(left / TILE);
-    const y0 = Math.floor(top / TILE);
-    const x1 = Math.floor((left + w) / TILE);
-    const y1 = Math.floor((top + h) / TILE);
-    const max = 2 ** st.z;
+    const scale = Math.pow(2, st.z - zt);
+    const c = project(st.lat, st.lng, zt);
+    const leftT = c.x - (w / 2) / scale;
+    const topT = c.y - (h / 2) / scale;
+    L.style.transform = 'translate3d(' + (-leftT * scale).toFixed(2) + 'px,' + (-topT * scale).toFixed(2) + 'px,0) scale(' + scale.toFixed(4) + ')';
+  }
+
+  /* كل الحركة بتنرسم مرة وحدة بالإطار (rAF) — بلا رجّة وبلا إعادة بناء */
+  let queued = false;
+  function frame() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      layoutLayer(layers[0]);
+      layoutLayer(layers[1]);
+      paintMarks();
+    });
+  }
+
+  function tileWindow() {
+    const w = wrap.clientWidth || 360;
+    const h = wrap.clientHeight || 320;
+    const zt = clampZ(Math.round(st.z));
+    const scale = Math.pow(2, st.z - zt);
+    const c = project(st.lat, st.lng, zt);
+    const leftT = c.x - (w / 2) / scale;
+    const topT = c.y - (h / 2) / scale;
+    const spanX = w / scale;
+    const spanY = h / scale;
+    const x0 = Math.floor(leftT / TILE);
+    const y0 = Math.floor(topT / TILE);
+    const x1 = Math.floor((leftT + spanX) / TILE);
+    const y1 = Math.floor((topT + spanY) / TILE);
+    return { zt, x0, y0, x1, y1, key: zt + '|' + x0 + '|' + x1 + '|' + y0 + '|' + y1 };
+  }
+
+  function paintTiles(keepOld) {
+    const win = tileWindow();
+    const cur = layers[active];
+    if (cur.dataset.key === win.key && cur.childElementCount) { frame(); return; }  /* نفس البلاطات: بس تحريك */
     const next = layers[1 - active];
     const prev = layers[active];
-    let html = '';
-    for (let x = x0; x <= x1; x++) {
-      for (let y = y0; y <= y1; y++) {
-        if (y < 0 || y >= max) continue;
-        const tx = ((x % max) + max) % max;
-        const sx = Math.round(x * TILE - left);
-        const sy = Math.round(y * TILE - top);
-        html += `<img src="${TILE_URL(st.z, tx, y)}" style="left:${sx}px;top:${sy}px" alt="" decoding="async">`;
+    if (next.dataset.key !== win.key || !next.childElementCount) {
+      const max = Math.pow(2, win.zt);
+      let html = '';
+      for (let x = win.x0; x <= win.x1; x++) {
+        for (let y = win.y0; y <= win.y1; y++) {
+          if (y < 0 || y >= max) continue;
+          const tx = ((x % max) + max) % max;
+          html += `<img data-tx="${x}" data-ty="${y}" src="${TILE_URL(win.zt, tx, y)}" alt="" decoding="async" style="left:${x * TILE}px;top:${y * TILE}px">`;
+        }
       }
+      next.innerHTML = html;
+      next.dataset.key = win.key;
     }
-    next.innerHTML = html;
+    next.dataset.zt = String(win.zt);
+    layoutLayer(next);
     next.classList.add('on');
     const imgs = Array.from(next.querySelectorAll('img'));
     let done = false;
@@ -224,40 +273,68 @@ function buildMap(host, opts) {
       if (done) return;
       done = true;
       active = 1 - active;
-      if (!keepOld) { prev.classList.remove('on'); prev.innerHTML = ''; }
+      if (!keepOld) { prev.classList.remove('on'); prev.innerHTML = ''; prev.dataset.key = ''; }
+      frame();
     };
     if (!imgs.length) { swap(); return; }
-    let pending = imgs.length;
+    let pending = 0;
     imgs.forEach((im) => {
-      if (im.complete) { pending -= 1; return; }
+      if (im.complete) return;
+      pending += 1;
       const fin = () => { pending -= 1; if (pending <= 0) swap(); };
       im.addEventListener('load', fin, { once: true });
       im.addEventListener('error', fin, { once: true });
     });
-    if (pending <= 0) swap();
+    if (pending === 0) swap();
     setTimeout(swap, 900);
-    paintMarks();
+    frame();
   }
 
   function paint() { paintTiles(false); }
 
-  /* تكبير حول نقطة على الشاشة — العلامات بتضل مضبوطة */
+  /* تكبير حول نقطة على الشاشة — بلا تقريب لمستوى صحيح، فالزوم متصل وسلس */
   function zoomTo(nz, sx, sy) {
-    const z2 = clampZ(Math.round(nz));
-    const w = wrap.clientWidth || 360;
-    const h = wrap.clientHeight || 320;
-    const ax = sx == null ? w / 2 : sx;
-    const ay = sy == null ? h / 2 : sy;
-    if (z2 === st.z) return;
-    const c = project(st.lat, st.lng, st.z);
-    const geo = unproject(c.x - w / 2 + ax, c.y - h / 2 + ay, st.z);
+    const z2 = clampZ(nz);
+    if (Math.abs(z2 - st.z) < 0.0005) return;
+    const g = viewGeom();
+    const ax = sx == null ? g.w / 2 : sx;
+    const ay = sy == null ? g.h / 2 : sy;
+    const geo = unproject(g.left + ax, g.top + ay, st.z);
     st.z = z2;
     const p2 = project(geo.lat, geo.lng, st.z);
-    const nc = unproject(p2.x - ax + w / 2, p2.y - ay + h / 2, st.z);
+    const nc = unproject(p2.x - ax + g.w / 2, p2.y - ay + g.h / 2, st.z);
     st.lat = nc.lat;
     st.lng = nc.lng;
     if (o.onZoom) o.onZoom(st.z);
     paintTiles(true);
+  }
+
+  /* تكبير متحرك (نقر مزدوج / عجلة) — النقطة تحت الإصبع بتضل ثابتة */
+  let anim = 0;
+  function animateTo(target, ax, ay, ms) {
+    cancelAnimationFrame(anim);
+    const g0 = viewGeom();
+    const px = ax == null ? g0.w / 2 : ax;
+    const py = ay == null ? g0.h / 2 : ay;
+    const anchor = unproject(g0.left + px, g0.top + py, st.z);
+    const z0 = st.z;
+    const z1 = clampZ(target);
+    const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const dur = ms || 300;
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      st.z = z0 + (z1 - z0) * e;
+      const g = viewGeom();
+      const pp = project(anchor.lat, anchor.lng, st.z);
+      const nc = unproject(pp.x - px + g.w / 2, pp.y - py + g.h / 2, st.z);
+      st.lat = nc.lat;
+      st.lng = nc.lng;
+      paintTiles(true);
+      if (k < 1) anim = requestAnimationFrame(tick);
+      else if (o.onZoom) o.onZoom(st.z);
+    };
+    anim = requestAnimationFrame(tick);
   }
 
   function addMarks(list, onPick, selectedId) {
@@ -275,6 +352,7 @@ function buildMap(host, opts) {
   wrap.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.z !== 'me') return;
     if (o.onLocate) { o.onLocate(); return; }
+    cancelAnimationFrame(anim);
     st.z = home.z;
     st.lat = home.lat;
     st.lng = home.lng;
@@ -288,6 +366,7 @@ function buildMap(host, opts) {
 
   wrap.addEventListener('pointerdown', (e) => {
     if (e.target.closest('[data-z]')) return;
+    cancelAnimationFrame(anim);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     if (ptrs.size === 1) {
@@ -309,14 +388,8 @@ function buildMap(host, opts) {
       const arr = Array.from(ptrs.values());
       const dist = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
       if (pinch.dist < 8) return;
-      const want = pinch.z + Math.log2(dist / pinch.dist);
-      const step = Math.round(want);
-      if (step !== st.z) {
-        const p = rel({ clientX: (arr[0].x + arr[1].x) / 2, clientY: (arr[0].y + arr[1].y) / 2 });
-        zoomTo(step, p.x, p.y);
-        pinch.dist = dist;
-        pinch.z = st.z;
-      }
+      const p = rel({ clientX: (arr[0].x + arr[1].x) / 2, clientY: (arr[0].y + arr[1].y) / 2 });
+      zoomTo(pinch.z + Math.log2(dist / pinch.dist), p.x, p.y);
       return;
     }
     if (!dragging) return;
@@ -341,7 +414,7 @@ function buildMap(host, opts) {
       const now = Date.now();
       const p = rel(e);
       if (now - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 34) {
-        zoomTo(st.z + 1, p.x, p.y);
+        animateTo(st.z + 1, p.x, p.y, 320);
         lastTap = { t: 0, x: 0, y: 0 };
       } else {
         lastTap = { t: now, x: p.x, y: p.y };
@@ -356,13 +429,15 @@ function buildMap(host, opts) {
     if (!e.ctrlKey && Math.abs(e.deltaY) < 12) return;
     e.preventDefault();
     const p = rel(e);
-    zoomTo(st.z + (e.deltaY < 0 ? 1 : -1), p.x, p.y);
+    const d = e.ctrlKey ? (-e.deltaY / 120) : (e.deltaY < 0 ? 0.5 : -0.5);
+    animateTo(st.z + d, p.x, p.y, 220);
   }, { passive: false });
 
   return {
     wrap, addMarks, paint, state: st,
     center: () => ({ lat: st.lat, lng: st.lng }),
     centerOn: (lat, lng, z) => {
+      cancelAnimationFrame(anim);
       st.lat = Number(lat);
       st.lng = Number(lng);
       if (z) st.z = clampZ(z);

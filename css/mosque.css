@@ -37,7 +37,7 @@
 /* الخريطة */
 .ms-map{position:relative;overflow:hidden;height:300px;background:#EDE7D8;touch-action:none;border-radius:20px}
 .ms-map.tall{height:100%;border-radius:0}
-.ms-tiles{position:absolute;inset:0;opacity:0;transition:opacity .16s linear}
+.ms-tiles{position:absolute;inset:0;opacity:0;transition:opacity .16s linear;transform-origin:0 0;will-change:transform;backface-visibility:hidden}
 .ms-tiles.on{opacity:1}
 .ms-tiles img{position:absolute;width:256px;height:256px;user-select:none;pointer-events:none;
   filter:saturate(.7) sepia(.18) brightness(.94) contrast(.96)}
