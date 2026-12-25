@@ -917,44 +917,46 @@ function aiRowText() {
 
 function renderMore() {
   const loc = state.location;
+  const acct = (() => { try { return Account.rowInfo ? Account.rowInfo(state) : null; } catch (e) { return null; } })();
+  const card = (o) => `<${o.tag || 'a'} class="more-card"${o.href ? ` href="${o.href}"` : ''}${o.id ? ` id="${o.id}"` : ''} data-g="${o.big ? 'big' : 'sm'}">
+      <span class="g">${icon(o.ic, o.big ? 34 : 24)}</span><b>${o.label}</b></${o.tag || 'a'}>`;
   view().innerHTML = `
     <div class="page-head">
       <div><h1>المزيد</h1><div class="sub">الإعدادات والمصادر</div></div>
     </div>
-    <div class="page more-cards">
-      <a class="ms-feature" href="#/mosques">
-        <span class="ic">${icon('kaaba', 30)}</span>
-        <span class="tx"><b>دليل المساجد</b><small>كل مسجد أقرب إليك</small></span>
-        <span class="go">${icon('chevron', 20)}</span>
-      </a>
-      ${Account.moreRow(state)}
-      <div class="section-title">العبادة</div>
-      <a class="row row-round" href="#/games"><span class="ico badge">${icon('gamepad', 17)}</span><span class="txt"><b>SHAM PLAY · الألعاب</b><small>برج الفوانيس · المسابقات</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/khatma"><span class="ico badge">${icon('users', 17)}</span><span class="txt"><b>الختمة الجماعية</b><small>${Khatma.rowSub(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/halal"><span class="ico badge">${icon('utensils', 17)}</span><span class="txt"><b>دليل الطعام الحلال</b><small>${Halal.rowSub(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/gratitude"><span class="ico badge">${icon('star', 17)}</span><span class="txt"><b>جرة الحمد</b><small>${Gratitude.rowSub(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/fasting"><span class="ico badge">${icon('crescent', 17)}</span><span class="txt"><b>تقويم الصيام</b><small>الاثنين والخميس · الأيام البيض · القضاء</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/occasions" id="occRow"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>المناسبات الإسلامية</b><small>${Occasions.nextLine(state)}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/studio"><span class="ico badge">${icon('card', 17)}</span><span class="txt"><b>استوديو البطاقات</b><small>قوالب جاهزة — بخطّك ولونك</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/ramadan"><span class="ico badge">${icon('isha', 17)}</span><span class="txt"><b>وضع رمضان</b><small>${Ramadan.isRamadan() ? 'مفعّل — اليوم ' + toAr(Fasting.hijri().d) + ' من رمضان' : 'العدّاد والخطة والاستعداد'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <button class="row" id="goalsRow"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>إنجازات اليوم</b><small>${toAr(goalsScore().done)} من ${toAr(10)}</small></span><span class="val">${icon('chevron', 18)}</span></button>
-      <a class="row" href="#/academy"><span class="ico badge">${icon('medal', 17)}</span><span class="txt"><b>أكاديمية القرآن</b><small>${(() => { try { const ac = state.academy || {}; const pts = ac.points || 0; const st = ac.streak || 0; return pts ? 'حفظ وتلاوة · ' + toAr(pts) + ' نقطة · سلسلة ' + toAr(st) : 'حفظ متدرّج · تلاوة · شهادة'; } catch (e) { return 'حفظ متدرّج · تلاوة · شهادة'; } })()}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/ai"><span class="ico badge">${icon('spark', 17)}</span><span class="txt"><b>الذكاء الاصطناعي</b><small>${aiRowText()}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/insights"><span class="ico badge">${icon('chart', 17)}</span><span class="txt"><b>الإحصائيات</b><small>آخر ٧ أيام · صلواتك وأذكارك ووردك</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/reminders"><span class="ico badge">${icon('bell', 17)}</span><span class="txt"><b>التذكيرات</b><small>${Reminders.items(state).length ? toAr(Reminders.items(state).filter((x) => x.on).length) + ' مفعّلة من ' + toAr(Reminders.items(state).length) : 'ذكرني بوقت أو بمكان'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-
-      <div class="section-title">الإعدادات</div>
-      <button class="row" id="locRow"><span class="ico badge">${icon('pin', 17)}</span><span class="txt"><b>تحديد موقعك</b><small>${loc.city}${loc.country ? ' — ' + loc.country : ''}</small></span><span class="val">${icon('chevron', 18)}</span></button>
-      <button class="row" id="methodRow"><span class="ico badge">${icon('sun', 17)}</span><span class="txt"><b>طريقة حساب المواقيت</b><small>${methodLabel()}${state.methodMode === 'manual' ? '' : ' · تلقائي حسب البلد'}</small></span><span class="val">${icon('chevron', 18)}</span></button>
-      <a class="row" href="#/alerts" id="alertsRow"><span class="ico badge">${icon('bellSound', 17)}</span><span class="txt"><b>تنبيهات الصلاة</b><small>قبل كل وقت، وعند كل وقت — لكل صلاة نغمتها</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/notifications" id="notifRow"><span class="ico badge">${icon('bell2', 17)}</span><span class="txt"><b>التنبيهات</b><small>${inApp() ? 'تنبيهات الجهاز · ' + adhanLabel() : state.device.token ? 'مفعّلة عبر التطبيق' : state.notifications.enabled ? 'مفعّلة في المتصفح' : 'متوقفة'}</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <a class="row" href="#/keep-adhan" id="keepRow"><span class="ico badge">${icon('battery', 17)}</span><span class="txt"><b>خلي الأذان يشتغل دايماً</b><small>الإشعارات · التنبيه الدقيق · البطارية</small></span><span class="val">${icon('chevron', 18)}</span></a>
-      <button class="row" id="themeRow"><span class="ico badge">${icon('palette', 17)}</span><span class="txt"><b>المظهر</b><small>${themeName()}</small></span><span class="val">${icon('chevron', 18)}</span></button>
-      <button class="row" id="seniorRow"><span class="ico badge">${icon('users', 17)}</span><span class="txt"><b>وضع كبار السن</b><small>خطوط وأزرار كبيرة</small></span><span class="val">${icon('chevron', 18)}</span></button>
-
-      <div class="section-title">عن التطبيق</div>
-      <button class="row" id="sourcesRow"><span class="ico badge">${icon('info', 17)}</span><span class="txt"><b>المصادر</b><small>القرآن · الأذكار · المواقيت</small></span><span class="val">${icon('chevron', 18)}</span></button>
-      <div class="center small muted" style="margin-top:22px">شام برو · <span dir="ltr" style="unicode-bidi:isolate">${BUILD}</span><br><span id="buildNote">النسخة التي يعملها جهازك</span></div>
+    <div class="page more-page">
+      <div class="more-row2">
+        ${card({ href: '#/mosques', ic: 'kaaba', label: 'دليل المساجد', big: true })}
+        ${card({ tag: 'button', id: 'acctRow', ic: 'user', label: 'حسابي', big: true })}
+      </div>
+      <div class="more-sec">العبادة</div>
+      <div class="more-row3">
+        ${card({ href: '#/games', ic: 'gamepad', label: 'SHAM PLAY · الألعاب' })}
+        ${card({ href: '#/khatma', ic: 'users', label: 'الختمة الجماعية' })}
+        ${card({ href: '#/halal', ic: 'utensils', label: 'دليل الطعام الحلال' })}
+        ${card({ href: '#/occasions', ic: 'isha', label: 'المناسبات الإسلامية', id: 'occRow' })}
+        ${card({ href: '#/fasting', ic: 'crescent', label: 'تقويم الصيام' })}
+        ${card({ href: '#/gratitude', ic: 'star', label: 'جرة الحمد' })}
+        ${card({ tag: 'button', id: 'goalsRow', ic: 'medal', label: 'إنجازات اليوم' })}
+        ${card({ href: '#/ramadan', ic: 'isha', label: 'وضع رمضان' })}
+        ${card({ href: '#/studio', ic: 'card', label: 'استوديو البطاقات' })}
+        ${card({ href: '#/academy', ic: 'medal', label: 'أكاديمية القرآن' })}
+        ${card({ href: '#/ai', ic: 'spark', label: 'الذكاء الاصطناعي' })}
+        ${card({ href: '#/insights', ic: 'chart', label: 'الإحصائيات' })}
+      </div>
+      <div class="more-sec">الإعدادات والمصادر</div>
+      <div class="more-row3">
+        ${card({ tag: 'button', id: 'locRow', ic: 'pin', label: 'تحديد موقعك' })}
+        ${card({ tag: 'button', id: 'methodRow', ic: 'sun', label: 'طريقة حساب المواقيت' })}
+        ${card({ href: '#/alerts', id: 'alertsRow', ic: 'bellSound', label: 'تنبيهات الصلاة' })}
+        ${card({ href: '#/notifications', id: 'notifRow', ic: 'bell2', label: 'التنبيهات' })}
+        ${card({ href: '#/keep-adhan', id: 'keepRow', ic: 'battery', label: 'خلي الأذان يشتغل دايماً' })}
+        ${card({ tag: 'button', id: 'themeRow', ic: 'palette', label: 'المظهر' })}
+        ${card({ tag: 'button', id: 'seniorRow', ic: 'users', label: 'وضع كبار السن' })}
+        ${card({ href: '#/reminders', ic: 'bell', label: 'التذكيرات' })}
+        ${card({ tag: 'button', id: 'sourcesRow', ic: 'info', label: 'المصادر' })}
+      </div>
+      <div class="center small muted" style="margin-top:18px">شام برو · <span dir="ltr" style="unicode-bidi:isolate">${BUILD}</span><br><span id="buildNote">النسخة التي يعملها جهازك</span></div>
     </div>`;
 
   decorateFrames(view());

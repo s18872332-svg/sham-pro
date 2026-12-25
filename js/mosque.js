@@ -141,6 +141,98 @@ async function overpass(lat, lng, radius) {
 }
 
 /* ------------------------------------------------------------------ */
+/* خدمات المسجد من البحث (Gemini عبر الـWorker) — مقفولة لحد ما يوصل المفتاح */
+/* ------------------------------------------------------------------ */
+const AI_SERVICES = false;                      /* ← true لما يتأكد المفتاح على الـWorker */
+const AI_BASE = 'https://sham-ai.sweets-subhi.workers.dev';
+const AI_CACHE = 'shampro.mosque.ai.v1';
+const AI_DAY = 'shampro.mosque.ai.day';
+const AI_DAILY = 5;                             /* سقف يومي لكل جهاز */
+const AI_MIN_CONF = 70;                         /* أقل ثقة مقبولة */
+const AI_KEYS = ['water', 'wc', 'women', 'parking', 'accessible', 'library'];
+const aiInflight = new Map();
+const aiTried = new Set();
+
+const aiDevice = () => {
+  let d = null;
+  try { d = localStorage.getItem('shampro.mosque.dev'); } catch (e) { /* ignore */ }
+  if (!d) {
+    d = 'm-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    try { localStorage.setItem('shampro.mosque.dev', d); } catch (e) { /* ignore */ }
+  }
+  return d;
+};
+const aiCacheAll = () => { try { return JSON.parse(localStorage.getItem(AI_CACHE) || '{}') || {}; } catch (e) { return {}; } };
+const aiCacheGet = (id) => { const c = aiCacheAll()[id]; return (c && c.s && typeof c.s === 'object') ? c : null; };
+const aiCacheSet = (id, rec) => {
+  try {
+    const all = aiCacheAll();
+    all[id] = rec;
+    const ids = Object.keys(all);
+    if (ids.length > 400) ids.slice(0, ids.length - 400).forEach((k) => { delete all[k]; });
+    localStorage.setItem(AI_CACHE, JSON.stringify(all));
+  } catch (e) { /* ignore */ }
+};
+const aiQuota = () => {
+  let q = null;
+  try { q = JSON.parse(localStorage.getItem(AI_DAY) || 'null'); } catch (e) { q = null; }
+  const today = new Date().toISOString().slice(0, 10);
+  if (!q || q.d !== today) q = { d: today, n: 0 };
+  return q;
+};
+const aiQuotaLeft = () => Math.max(0, AI_DAILY - aiQuota().n);
+const aiQuotaBump = () => {
+  const q = aiQuota();
+  q.n += 1;
+  try { localStorage.setItem(AI_DAY, JSON.stringify(q)); } catch (e) { /* ignore */ }
+};
+
+/* تنظيف رد الـWorker: قيم مسموحة بس، وبلا مصدر = بلا ادّعاء */
+function aiSanitize(j) {
+  if (!j || j.ok !== true || !j.services || typeof j.services !== 'object') return null;
+  const conf = Number(j.confidence);
+  const why = String(j.why || '').trim();
+  const out = {};
+  let any = false;
+  AI_KEYS.forEach((k) => {
+    const v = j.services[k];
+    if (v !== 'yes' && v !== 'no') return;
+    out[k] = v === 'yes';
+    any = true;
+  });
+  if (!any) return null;
+  if (!why || !(conf >= AI_MIN_CONF)) return null;   /* ما في مصدر أو ثقة ضعيفة → ما منعرض */
+  return { s: out, why, conf };
+}
+
+/* طلب واحد لكل مسجد، مرة وحدة، بلا حلقات */
+function aiFetch(m, onDone) {
+  if (!AI_SERVICES || !m || !m.id) return;
+  const cached = aiCacheGet(m.id);
+  if (cached) { if (onDone) onDone(cached); return; }
+  if (aiInflight.has(m.id) || aiTried.has(m.id)) return;   /* محاولة وحدة بس بالجلسة */
+  if (aiQuotaLeft() <= 0) return;
+  aiTried.add(m.id);
+  const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ac ? setTimeout(() => { try { ac.abort(); } catch (e) { /* ignore */ } }, 6000) : null;
+  aiInflight.set(m.id, true);
+  fetch(AI_BASE + '/mosque-services', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ deviceId: aiDevice(), mosque: { name: m.name || '', city: m.city || '', lat: m.lat, lng: m.lng } }),
+    signal: ac ? ac.signal : undefined,
+  })
+    .then((r) => (r && r.ok ? r.json() : null))
+    .then((j) => {
+      aiQuotaBump();
+      const clean = aiSanitize(j);
+      if (clean) { aiCacheSet(m.id, clean); if (onDone) onDone(clean); }
+    })
+    .catch(() => { /* فشل صامت — بيضل المعروف من OSM */ })
+    .then(() => { if (timer) clearTimeout(timer); aiInflight.delete(m.id); });
+}
+
+/* ------------------------------------------------------------------ */
 /* الخريطة: بلاطات بلا مكتبة                                          */
 /* ------------------------------------------------------------------ */
 const TILE = 256;
@@ -984,9 +1076,18 @@ export async function renderPlace(root, state, save, go, id) {
      الخدمة بلا وسم ما بتنعرض أبدًا، وإذا ما في ولا خدمة معروفة بينشال القسم كامل. */
   const SVC = [['water', 'ماء'], ['wc', 'دورات مياه'], ['women', 'مصلى نساء'], ['parking', 'موقف سيارات'], ['accessible', 'مدخل لذوي الاحتياجات'], ['library', 'مكتبة']];
   const svcKnown = SVC.filter(([k]) => svc[k] === true || svc[k] === false);
-  const svcRow = (k, lb) => {
-    const v = svc[k];
-    return `<div class="ms-svc${v === true ? ' yes' : ' no'}"><span class="d">${v === true ? '✓' : '✕'}</span><span class="t">${lb}</span><span class="s">${v === true ? 'متوفر' : 'غير متوفر'}</span></div>`;
+  const svcRow = (k, lb, v, ai) => `<div class="ms-svc${v === true ? ' yes' : ' no'}">
+    <span class="d">${v === true ? '✓' : '✕'}</span><span class="t">${lb}</span>
+    <span class="s">${v === true ? 'متوفر' : 'غير متوفر'}${ai ? '<i class="ms-ai">من البحث</i>' : ''}</span></div>`;
+  const svcHtml = (aiRec) => {
+    const ai = (aiRec && aiRec.s) || {};
+    const rows = [];
+    SVC.forEach(([k, lb]) => {
+      if (svc[k] === true || svc[k] === false) rows.push(svcRow(k, lb, svc[k], false));
+      else if (ai[k] === true || ai[k] === false) rows.push(svcRow(k, lb, ai[k], true));
+    });
+    if (!rows.length) return '';
+    return `<div class="ms-h2">الخدمات</div><div class="ms-svcs" id="msSvcBox">${rows.join('')}</div>`;
   };
   const photo = m.photo ? `assets/mosque/${m.photo}` : '';
   root.innerHTML = `
@@ -1010,12 +1111,18 @@ export async function renderPlace(root, state, save, go, id) {
           <div class="ms-t${k === nextKey ? ' now' : ''}"><span class="n">${names[k] || k}</span>
           <span class="v num">${times && times[k] != null ? ctx.api.fmtClock(times[k]) : '—'}</span></div>`).join('')}</div>
         <div class="ms-iqama">أوقات الإقامة: لم يتم توفير وقت الإقامة</div>
-        ${svcKnown.length ? `<div class="ms-h2">الخدمات</div>
-        <div class="ms-svcs">${svcKnown.map(([k, lb]) => svcRow(k, lb)).join('')}</div>` : ''}
+        <div id="msSvcHost">${svcHtml(aiCacheGet(m.id))}</div>
         ${m.about ? `<div class="ms-h2">نبذة</div><div class="ms-about">${m.about}</div>` : ''}
         <div class="ms-src">${m.source === 'osm' ? 'بيانات المسجد من OpenStreetMap — © مساهمو OpenStreetMap (ODbL)' : 'صورة من ويكيميديا كومنز (رخصة حرة) — الإحداثيات من ويكيبيديا'}${l.fromCity && l.city ? ' · المسافات محسوبة من مركز المدينة (' + l.city + ')' : ''}</div>
       </div>
     </div>`;
+  /* خدمات ناقصة؟ طلب واحد للبحث (إذا الطبقة مفعّلة) وبعدها إعادة رسم الموضع بس */
+  if (svcKnown.length < 2) {
+    aiFetch(m, (rec) => {
+      const host = $('#msSvcHost');
+      if (host) host.innerHTML = svcHtml(rec);
+    });
+  }
   const mini = buildMap($('#msMini'), { lat: m.lat, lng: m.lng, z: 16, noControls: true });
   mini.paint();
   mini.addMarks([{ id: m.id, lat: m.lat, lng: m.lng, name: m.name }], null, m.id);

@@ -1486,3 +1486,18 @@ body.sheet-open .sheet { overscroll-behavior: contain; touch-action: pan-y; }
 .page.more-cards > .ms-feature .tx small { display: none; }
 .page.more-cards > .ms-feature .go { display: none; }
 .page.more-cards > div.center { grid-column: 1 / -1; }
+
+/* صفحة «المزيد» — شبكة كروت (٢ فوق · ٣ تحت) */
+.more-page{padding:0 16px 18px}
+.more-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.more-row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.more-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  border:1.2px solid rgba(217,193,139,.26);border-radius:22px;background:rgba(255,255,255,.018);
+  color:var(--ivory,#F5F2E9);text-decoration:none;font:inherit;padding:0;cursor:pointer;text-align:center}
+.more-card .g{color:#D9C18B;display:grid;place-items:center}
+.more-card b{font-size:13px;font-weight:700;line-height:1.35;padding:0 6px}
+.more-row2 .more-card{height:152px}
+.more-row2 .more-card b{font-size:15px}
+.more-row3 .more-card{aspect-ratio:1}
+.more-card:active{transform:scale(.97);transition:transform .12s}
+.more-sec{margin:14px 2px 8px;font-size:14px;font-weight:700;color:rgba(217,193,139,.85);text-align:right}
