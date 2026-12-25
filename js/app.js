@@ -986,7 +986,7 @@ function renderMore() {
         ${card({ tag: 'button', id: 'themeRow', ic: 'palette', label: t('more.theme') })}
         ${card({ tag: 'button', id: 'seniorRow', ic: 'users', label: t('more.senior') })}
         ${card({ href: '#/reminders', ic: 'bell', label: t('more.reminders') })}
-        ${card({ tag: 'button', id: 'langRow', ic: 'device', label: t('more.language') })}
+        ${card({ tag: 'button', id: 'langRow', ic: 'globe', label: t('more.language') })}
         ${card({ tag: 'button', id: 'sourcesRow', ic: 'info', label: t('more.sources') })}
       </div>
       <div class="center small muted" style="margin-top:18px">${t('app.name')} · <span dir="ltr" style="unicode-bidi:isolate">${BUILD}</span><br><span id="buildNote">${t('more.buildNote')}</span></div>

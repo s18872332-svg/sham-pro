@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.174';
+export const BUILD = 'shampro-v1.6.175';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -252,6 +252,7 @@ export const ICONS = {
   phone: S('<path d="M6.5 4h3l1.5 4-2 1.5a10 10 0 0 0 5.5 5.5L16 13l4 1.5v3A2.5 2.5 0 0 1 17.5 20C10.6 19.4 4.6 13.4 4 6.5A2.5 2.5 0 0 1 6.5 4z"/>'),
   nav: S('<path d="M12 3 21 21l-9-4-9 4z"/>'),
   wave: S('<path d="M3 12h2l2-5 3 10 3-13 3 16 2.5-8H21"/>'),
+  globe: S('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.7 2.6 15.3 0 18"/><path d="M12 3c-2.6 2.7-2.6 15.3 0 18"/><path d="M4.6 6.6h14.8M4.6 17.4h14.8"/>'),
 };
 
 /* ---------- إشعار داخل التطبيق (بيطلع من نفس محرّك التذكير لما يكون التطبيق مفتوح) ---------- */
