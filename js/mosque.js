@@ -143,7 +143,7 @@ async function overpass(lat, lng, radius) {
 /* ------------------------------------------------------------------ */
 /* خدمات المسجد من البحث (Gemini عبر الـWorker) — مقفولة لحد ما يوصل المفتاح */
 /* ------------------------------------------------------------------ */
-const AI_SERVICES = false;                      /* ← true لما يتأكد المفتاح على الـWorker */
+const AI_SERVICES = true;                       /* مسار /mosque-services صار حي على sham-ai */
 const AI_BASE = 'https://sham-ai.sweets-subhi.workers.dev';
 const AI_CACHE = 'shampro.mosque.ai.v1';
 const AI_DAY = 'shampro.mosque.ai.day';
@@ -1076,18 +1076,25 @@ export async function renderPlace(root, state, save, go, id) {
      الخدمة بلا وسم ما بتنعرض أبدًا، وإذا ما في ولا خدمة معروفة بينشال القسم كامل. */
   const SVC = [['water', 'ماء'], ['wc', 'دورات مياه'], ['women', 'مصلى نساء'], ['parking', 'موقف سيارات'], ['accessible', 'مدخل لذوي الاحتياجات'], ['library', 'مكتبة']];
   const svcKnown = SVC.filter(([k]) => svc[k] === true || svc[k] === false);
-  const svcRow = (k, lb, v, ai) => `<div class="ms-svc${v === true ? ' yes' : ' no'}">
+  /* سطر خدمة: المعروف من OSM حقيقة (متوفر/غير متوفر)، وتقدير الذكاء الاصطناعي بيتكتب
+     «متوقع/غير متوقع» بحدود منقّطة حتى يبان إنو تقدير مو حقيقة. */
+  const svcRow = (k, lb, v, est) => `<div class="ms-svc${v === true ? ' yes' : ' no'}${est ? ' est' : ''}">
     <span class="d">${v === true ? '✓' : '✕'}</span><span class="t">${lb}</span>
-    <span class="s">${v === true ? 'متوفر' : 'غير متوفر'}${ai ? '<i class="ms-ai">من البحث</i>' : ''}</span></div>`;
+    <span class="s">${est ? (v === true ? 'متوقع' : 'غير متوقع') : (v === true ? 'متوفر' : 'غير متوفر')}</span></div>`;
   const svcHtml = (aiRec) => {
     const ai = (aiRec && aiRec.s) || {};
     const rows = [];
+    let anyEst = false;
     SVC.forEach(([k, lb]) => {
       if (svc[k] === true || svc[k] === false) rows.push(svcRow(k, lb, svc[k], false));
-      else if (ai[k] === true || ai[k] === false) rows.push(svcRow(k, lb, ai[k], true));
+      else if (ai[k] === true || ai[k] === false) { rows.push(svcRow(k, lb, ai[k], true)); anyEst = true; }
     });
-    if (!rows.length) return '';
-    return `<div class="ms-h2">الخدمات</div><div class="ms-svcs" id="msSvcBox">${rows.join('')}</div>`;
+    if (!rows.length) return '';                 /* ما في معلومة ولا تقدير → القسم مخفي كامل */
+    const head = anyEst
+      ? '<div class="ms-est-head"><span class="h">الخدمات</span><span class="ms-est-chip">تقدير</span></div>'
+        + '<div class="ms-est-note">تقدير من الذكاء الاصطناعي — غير موثّق</div>'
+      : '<div class="ms-h2">الخدمات</div>';
+    return `${head}<div class="ms-svcs" id="msSvcBox">${rows.join('')}</div>`;
   };
   const photo = m.photo ? `assets/mosque/${m.photo}` : '';
   root.innerHTML = `
