@@ -128,8 +128,6 @@ function buildMap(host, opts) {
     <div class="ms-marks"></div>
     <div class="ms-attrib">© مساهمو OpenStreetMap</div>
     ${controls ? `<div class="ms-zoom">
-      <button data-z="in" aria-label="تكبير">+</button>
-      <button data-z="out" aria-label="تصغير">−</button>
       <button data-z="me" aria-label="موقعي" class="me">${icon('target', 20)}</button>
     </div>` : ''}`;
   host.appendChild(wrap);
@@ -244,15 +242,11 @@ function buildMap(host, opts) {
   }
 
   wrap.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => {
-    const k = b.dataset.z;
-    if (k === 'me') {
-      st.z = home.z;
-      st.lat = home.lat;
-      st.lng = home.lng;
-      paintTiles(true);
-      return;
-    }
-    zoomTo(st.z + (k === 'in' ? 1 : -1), null, null);
+    if (b.dataset.z !== 'me') return;
+    st.z = home.z;
+    st.lat = home.lat;
+    st.lng = home.lng;
+    paintTiles(true);
   }));
 
   const rel = (e) => {
