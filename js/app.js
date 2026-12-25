@@ -618,6 +618,9 @@ const pushAlerts = () => {
         short: shortLabelPlain(),     /* وصف «أذان قصير» بلغة الواجهة بلا رقم */
         full: voiceName(voiceOf((alertsState().at && alertsState().at.fajr || state.adhan.voice))),
       };
+      /* أسماء المؤذنين لكل صوت: لاتيني لغير العربي، عربي للعربي */
+      out.voices = {};
+      ADHAN_VOICES.forEach((v) => { out.voices['voice.' + v.id] = voiceName(v); });
       /* مواقيت اليوم كاملة جاهزة للعرض (نفس تنسيق التطبيق) — بتشمل الشروق حتى يعبّي الغلاف خانتو */
       try {
         const tt = (nextPrayer() || {}).times || {};
