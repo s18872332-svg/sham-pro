@@ -1,5 +1,6 @@
 /* SHAM PRO — المساعد الذكي: محادثة عربية مع أفعال حقيقية داخل التطبيق */
 import { $, $$, toAr, icon, toast, decorateFrames, todayKey } from './util.js';
+import { lang } from './i18n.js';
 import * as Reminders from './reminders.js';
 
 const ENDPOINT = 'https://sham-ai.sweets-subhi.workers.dev';
@@ -103,6 +104,9 @@ function bubble(m, state, save, root, deps) {
 }
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+/* نفس منطق السيرفر: يوم بتوقيت تركيا (UTC+3) */
+const srvDay = () => todayKey(new Date(Date.now() + 3 * 3600 * 1000));
+
 const BEFORE_OK = [0, 5, 10, 15, 30, 60];
 
 /* فحص ثاني بالواجهة: ما بينرسم زر إلا لفعل معروف وسليم */
@@ -166,12 +170,13 @@ async function ask(root, state, save, deps, text) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         deviceId: ai.device,
+        lang: lang(),
         messages: ai.messages.filter((m) => m.text).map((m) => ({ role: m.role === 'model' ? 'model' : 'user', text: m.text })),
       }),
     });
     const data = await r.json().catch(() => null);
     if (data && data.ok && data.reply) {
-      if (typeof data.remaining === 'number') { ai.remaining = data.remaining; ai.limit = data.limit || ai.limit; ai.remainingDay = todayKey(); }
+      if (typeof data.remaining === 'number') { ai.remaining = data.remaining; ai.limit = data.limit || ai.limit; ai.remainingDay = srvDay(); }
       reply = { role: 'model', text: data.reply, actions: Array.isArray(data.actions) ? data.actions : [] };
     } else {
       const msg = (data && data.message) || 'ما قدرت أوصل للمساعد — جرّب مرة ثانية';

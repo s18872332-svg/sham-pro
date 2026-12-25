@@ -85,6 +85,7 @@ function translateText(text, code) {
   if (!core) return null;
 
   let out = phrase(code, core);
+  if (out == null && /\s{2,}|\n/.test(core)) out = phrase(code, core.replace(/\s+/g, ' '));
   if (out == null) {
     for (let i = 0; i < PATTERNS.length; i += 1) {
       const m = core.match(PATTERNS[i][0]);

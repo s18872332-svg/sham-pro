@@ -3,6 +3,8 @@
    إذا اللغة ما عندها ترجمة منرجع للإنجليزي — أبداً للعربي. */
 
 import { SRC2 } from './i18n-phrases2.js';
+import { SRC3 } from './i18n-phrases3.js';
+import { FILL3 } from './i18n-fill3.js';
 import { FILL, FILL_ORDER } from './i18n-fill.js';
 
 export const ORDER = ['ar', 'en', 'tr', 'fr', 'de', 'es', 'ru', 'ur', 'id', 'ms', 'bn', 'fa', 'uz', 'kk', 'ckb', 'so', 'zh'];
@@ -80,6 +82,10 @@ export const SRC = {
 
 Object.assign(SRC, SRC2);
 
+/* دفعة ٢: أسطح كانت عربية */
+Object.assign(SRC, SRC3);
+Object.assign(FILL, FILL3);
+
 const MAP = {};
 ORDER.forEach((c) => { MAP[c] = {}; });
 Object.keys(SRC).forEach((k) => {
@@ -105,6 +111,8 @@ export function phrase(code, text) {
 
 /* قوالب فيها متغيّر — النص العربي فيه {x} */
 export const PATTERNS = [
+  [/^وصلت حد اليوم \((\S+) رسائل\) — بكرة بيرجع يشتغل$/, 'وصلت حد اليوم ({n} رسائل) — بكرة بيرجع يشتغل'],
+  [/^المساعد وصل حده اليومي \((\S+) رسالة\) — بيرجع يشتغل بكرة بإذن الله$/, 'المساعد وصل حده اليومي ({n} رسالة) — بيرجع يشتغل بكرة بإذن الله'],
   [/^سورة (.+?) · (\S+)$/, 'سورة {name} · {v}'],
   [/^(\S+) كم$/, '{n} كم'],
   [/^باقي (\S+) يوم لرمضان$/, 'باقي {n} يوم لرمضان'],
