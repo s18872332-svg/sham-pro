@@ -3,8 +3,8 @@
    البيانات حقيقية: مساجد قريبة من OpenStreetMap عبر Overpass، والمشهورة من قائمة موثّقة بإحداثياتها.
    الخريطة: بلاطات OpenStreetMap/CARTO بستايل عاجي، بلا أي مكتبة خارجية. */
 import { $, $$, toAr, icon, toast, asList, sectionUnavailable, pad2 } from './util.js';
-import { lang } from './i18n.js';
-import { fetchPlace, cachedPlace, translitAr } from './places.js';
+import { lang, t } from './i18n.js';
+import { fetchPlace, cachedPlace, localMosqueName } from './places.js';
 import * as Geo from './geo.js';
 
 let ctx = null;             /* { state, save, go, api } */
@@ -35,8 +35,8 @@ function distanceM(lat1, lon1, lat2, lon2) {
 }
 function fmtDist(m) {
   if (!Number.isFinite(m)) return '';
-  if (m < 950) return `${toAr(Math.round(m / 10) * 10)} م`;
-  return `${toAr((m / 1000).toFixed(1))} كم`;
+  if (m < 950) return t('unit.m', { v: toAr(Math.round(m / 10) * 10) });
+  return t('unit.km', { v: toAr((m / 1000).toFixed(1)) });
 }
 const TYPE_LABEL = { mosque: 'مسجد', musalla: 'مصلى', centre: 'مركز إسلامي' };
 
@@ -1146,11 +1146,11 @@ export async function renderPlace(root, state, save, go, id) {
     toast(isFav(m.id) ? 'انضاف للمفضلة' : 'انشال من المفضلة');
   });
 
-  /* اسم المسجد بحروف لغة الواجهة (نقل)، والمدينة/البلد من مزوّد الخرائط بكاش */
+  /* اسم المسجد: الاسم المعتمد للغات (للمشاهير بس)، وإلا الاسم الأصلي كما هو — بلا نقل حرفي */
   if (lang() !== 'ar') {
     const nmEl = $('#msName');
     const plEl = $('#msPlace');
-    if (nmEl && m.name && nmEl.isConnected) nmEl.textContent = translitAr(m.name);
+    if (nmEl && m.name && nmEl.isConnected) nmEl.textContent = localMosqueName(m.name);
     const paint = (v) => {
       if (!v || !plEl || !plEl.isConnected) return;
       if (!v.city && !v.country) return;

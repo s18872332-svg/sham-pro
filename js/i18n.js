@@ -523,6 +523,19 @@ Object.keys(NOTIF).forEach((k) => {
   DICT[k]['notif.leftMin'] = NOTIF[k][2];
 });
 
+/* وحدات المسافة */
+const UNITS = {
+  ar: ['{v} م', '{v} كم'], en: ['{v} m', '{v} km'], tr: ['{v} m', '{v} km'], fr: ['{v} m', '{v} km'],
+  de: ['{v} m', '{v} km'], es: ['{v} m', '{v} km'], ru: ['{v} м', '{v} км'], ur: ['{v} میٹر', '{v} کلومیٹر'],
+  id: ['{v} m', '{v} km'], ms: ['{v} m', '{v} km'], bn: ['{v} মি', '{v} কিমি'], fa: ['{v} متر', '{v} کیلومتر'],
+  uz: ['{v} m', '{v} km'], kk: ['{v} м', '{v} км'], ckb: ['{v} م', '{v} کم'], so: ['{v} m', '{v} km'], zh: ['{v} 米', '{v} 公里'],
+};
+Object.keys(UNITS).forEach((k) => {
+  if (!DICT[k]) return;
+  DICT[k]['unit.m'] = UNITS[k][0];
+  DICT[k]['unit.km'] = UNITS[k][1];
+});
+
 let cur = DEFAULT_LANG;
 const STORE = 'shampro.lang';        /* 'device' أو رمز لغة محفوظ */
 
