@@ -124,6 +124,8 @@
 .ms-svc .d{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;
   background:rgba(245,242,233,.1);color:var(--muted,rgba(245,242,233,.6))}
 .ms-svc.yes .d{background:var(--grad-gold,linear-gradient(135deg,#B99A5C,#D9C18B 48%,#F0E0B8));color:#3A2C12}
+.ms-svc.no .d{background:rgba(245,242,233,.07);color:rgba(245,242,233,.55)}
+
 .ms-svc .t{font-size:12.5px;font-weight:700;color:var(--ivory,#F5F2E9)}
 .ms-svc .s{margin-inline-start:auto;font-size:11px;font-weight:600;color:var(--muted,rgba(245,242,233,.6))}
 .ms-about{font-size:13.5px;font-weight:600;color:rgba(245,242,233,.82);line-height:1.9}

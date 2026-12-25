@@ -77,6 +77,16 @@ const OVERPASS = [
 ];
 const OVERPASS_MS = 12000;
 
+/* وسم OSM → ثلاث حالات: true (متوفر) / false (غير متوفر) / null (ما عندنا معلومة)
+   — ما مننفي وجود خدمة إذا الوسم مش موجود */
+function tri(v) {
+  if (v == null || v === '') return null;
+  const x = String(v).toLowerCase();
+  if (x === 'no' || x === 'none' || x === 'false' || x === '0') return false;
+  if (x === 'yes' || x === 'designated' || x === 'separate' || x === 'limited' || x === 'customers' || x === 'public' || x === 'true' || x === '1') return true;
+  return null;                              /* قيمة ما منعرف معناها */
+}
+
 function parseOverpass(j) {
   return asList(j && j.elements).map((e) => {
     const la = e.lat != null ? e.lat : (e.center && e.center.lat);
@@ -92,12 +102,12 @@ function parseOverpass(j) {
       city: t['addr:city'] || '',
       address: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '),
       services: {
-        water: t.drinking_water === 'yes' ? true : null,
-        wc: t.toilets === 'yes' ? true : null,
-        women: t['prayer_hall:women'] === 'yes' ? true : null,
-        parking: t.parking === 'yes' ? true : null,
-        accessible: t.wheelchair === 'yes' ? true : null,
-        library: t.library === 'yes' ? true : null,
+        water: tri(t.drinking_water),
+        wc: tri(t.toilets),
+        women: tri(t['prayer_hall:women'] || t['toilets:women'] || t.female),
+        parking: tri(t.parking),
+        accessible: tri(t.wheelchair),
+        library: tri(t.library),
       },
       source: 'osm',
     };
@@ -970,9 +980,14 @@ export async function renderPlace(root, state, save, go, id) {
   const nextKey = times && ctx.api.nextKeyForPlace ? ctx.api.nextKeyForPlace(m.lat, m.lng) : null;
   const names = (ctx.api && ctx.api.PRAYER_NAMES) || {};
   const svc = m.services || {};
-  const svcRow = (k, lb) => `<div class="ms-svc${svc[k] === true ? ' yes' : ''}">
-    <span class="d">${svc[k] === true ? '✓' : '—'}</span><span class="t">${lb}</span>
-    <span class="s">${svc[k] === true ? 'متوفر' : svc[k] === false ? 'غير متوفر' : 'غير متوفر'}</span></div>`;
+  /* الخدمات: منعرض بس اللي عندنا عليها معلومة فعليّة من وسوم OSM (yes/no).
+     الخدمة بلا وسم ما بتنعرض أبدًا، وإذا ما في ولا خدمة معروفة بينشال القسم كامل. */
+  const SVC = [['water', 'ماء'], ['wc', 'دورات مياه'], ['women', 'مصلى نساء'], ['parking', 'موقف سيارات'], ['accessible', 'مدخل لذوي الاحتياجات'], ['library', 'مكتبة']];
+  const svcKnown = SVC.filter(([k]) => svc[k] === true || svc[k] === false);
+  const svcRow = (k, lb) => {
+    const v = svc[k];
+    return `<div class="ms-svc${v === true ? ' yes' : ' no'}"><span class="d">${v === true ? '✓' : '✕'}</span><span class="t">${lb}</span><span class="s">${v === true ? 'متوفر' : 'غير متوفر'}</span></div>`;
+  };
   const photo = m.photo ? `assets/mosque/${m.photo}` : '';
   root.innerHTML = `
     <div class="ms-place">
@@ -995,8 +1010,8 @@ export async function renderPlace(root, state, save, go, id) {
           <div class="ms-t${k === nextKey ? ' now' : ''}"><span class="n">${names[k] || k}</span>
           <span class="v num">${times && times[k] != null ? ctx.api.fmtClock(times[k]) : '—'}</span></div>`).join('')}</div>
         <div class="ms-iqama">أوقات الإقامة: لم يتم توفير وقت الإقامة</div>
-        <div class="ms-h2">الخدمات</div>
-        <div class="ms-svcs">${svcRow('water', 'ماء')}${svcRow('wc', 'دورات مياه')}${svcRow('women', 'مصلى نساء')}${svcRow('parking', 'موقف سيارات')}${svcRow('accessible', 'مدخل لذوي الاحتياجات')}${svcRow('library', 'مكتبة')}</div>
+        ${svcKnown.length ? `<div class="ms-h2">الخدمات</div>
+        <div class="ms-svcs">${svcKnown.map(([k, lb]) => svcRow(k, lb)).join('')}</div>` : ''}
         ${m.about ? `<div class="ms-h2">نبذة</div><div class="ms-about">${m.about}</div>` : ''}
         <div class="ms-src">${m.source === 'osm' ? 'بيانات المسجد من OpenStreetMap — © مساهمو OpenStreetMap (ODbL)' : 'صورة من ويكيميديا كومنز (رخصة حرة) — الإحداثيات من ويكيبيديا'}${l.fromCity && l.city ? ' · المسافات محسوبة من مركز المدينة (' + l.city + ')' : ''}</div>
       </div>
