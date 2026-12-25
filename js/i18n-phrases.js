@@ -3,6 +3,7 @@
    إذا اللغة ما عندها ترجمة منرجع للإنجليزي — أبداً للعربي. */
 
 import { SRC2 } from './i18n-phrases2.js';
+import { FILL, FILL_ORDER } from './i18n-fill.js';
 
 export const ORDER = ['ar', 'en', 'tr', 'fr', 'de', 'es', 'ru', 'ur', 'id', 'ms', 'bn', 'fa', 'uz', 'kk', 'ckb', 'so', 'zh'];
 
@@ -84,6 +85,13 @@ ORDER.forEach((c) => { MAP[c] = {}; });
 Object.keys(SRC).forEach((k) => {
   const v = SRC[k];
   ORDER.forEach((c, i) => { if (v[i] != null) MAP[c][k] = v[i]; });
+});
+
+/* تكملة الـ14 لغة */
+Object.keys(FILL).forEach((k) => {
+  if (k.slice(-3) === '|TR') { MAP.tr[k.slice(0, -3)] = String(FILL[k]).trim(); return; }
+  const parts = String(FILL[k]).split('|');
+  FILL_ORDER.forEach((c, i) => { if (parts[i] && MAP[c]) MAP[c][k] = parts[i].trim(); });
 });
 
 /* الترجمة لنص عربي: اللغة الحالية ← الإنجليزي ← لا شي */

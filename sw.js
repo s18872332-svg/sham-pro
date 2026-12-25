@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.6.173';
+const VERSION = 'shampro-v1.6.174';
 const CORE = [
   './',
   'index.html',
@@ -17,6 +17,7 @@ const CORE = [
   'js/i18n.js',
   'js/i18n-phrases.js',
   'js/i18n-phrases2.js',
+  'js/i18n-fill.js',
   'js/i18n-dom.js',
   'js/places.js',
   'js/suncam.js',

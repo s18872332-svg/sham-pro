@@ -29,8 +29,9 @@ const HANDLERS = [
     if (!m || HIJRI_MONTHS.indexOf(m[2]) === -1) return null;
     const hij = phrase(code, m[2]);
     const greg = localDate(m[4], code);
+    const sfx = (phrase(code, 'هـ') || 'AH').trim();
     if (!hij || !greg) return null;
-    return `${m[1]} ${hij} ${m[3]} AH · ${greg}`;
+    return `${m[1]} ${hij} ${m[3]} ${sfx} · ${greg}`;
   },
   /* «بعد الفجر ٤٥ د · 6:19 AM» */
   (core, code) => {
@@ -38,14 +39,17 @@ const HANDLERS = [
     if (!m || PRAYERS.indexOf(m[1]) === -1) return null;
     const p = phrase(code, m[1]);
     if (!p) return null;
-    return `after ${p} ${m[2]} min · ${m[3]}`;
+    const tpl = phrase(code, 'بعد {p} {n} د · {t}');
+    if (!tpl) return `${p} ${m[2]} · ${m[3]}`;
+    return tpl.split('{p}').join(p).split('{n}').join(m[2]).split('{t}').join(m[3]);
   },
   /* «رجب 1448هـ» */
   (core, code) => {
     const m = core.match(/^(\S+)\s+(\S+)هـ$/);
     if (!m || HIJRI_MONTHS.indexOf(m[1]) === -1) return null;
     const mo = phrase(code, m[1]);
-    return mo ? `${mo} ${m[2]} AH` : null;
+    const sfx = (phrase(code, 'هـ') || 'AH').trim();
+    return mo ? `${mo} ${m[2]} ${sfx}` : null;
   },
   /* «٩ ذو الحجة» */
   (core, code) => {
@@ -68,7 +72,9 @@ const HANDLERS = [
     if (!m || PRAYERS.indexOf(m[1]) === -1) return null;
     const p = phrase(code, m[1]);
     if (!p) return null;
-    return `${m[2]} min before ${p}`;
+    const tpl = phrase(code, 'قبل {p} {n} دقيقة');
+    if (!tpl) return `${m[2]} · ${p}`;
+    return tpl.split('{p}').join(p).split('{n}').join(m[2]);
   },
 ];
 
@@ -117,8 +123,14 @@ function translateText(text, code) {
     }
     if (touched) out = core;
   }
+  if (out == null) {
+    /* ما في ترجمة للنص، بس فيه أرقام عربية أو ٪ — منحوّلها للاتيني بغير العربي */
+    if (code !== 'ar' && /[\u0660-\u0669\u066A]/.test(core)) {
+      out = core.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\u066A/g, '%');
+    }
+  }
   if (out == null || out === text.trim()) return null;
-  if (code !== 'ar') out = out.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+  if (code !== 'ar') out = out.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\u066A/g, '%');
   return lead + out + trail;
 }
 
