@@ -921,13 +921,12 @@ function renderMore() {
     <div class="page-head">
       <div><h1>المزيد</h1><div class="sub">الإعدادات والمصادر</div></div>
     </div>
-    <div class="page">
+    <div class="page more-cards">
       <a class="ms-feature" href="#/mosques">
         <span class="ic">${icon('kaaba', 30)}</span>
         <span class="tx"><b>دليل المساجد</b><small>كل مسجد أقرب إليك</small></span>
         <span class="go">${icon('chevron', 20)}</span>
       </a>
-      <div class="section-title">الحساب</div>
       ${Account.moreRow(state)}
       <div class="section-title">العبادة</div>
       <a class="row row-round" href="#/games"><span class="ico badge">${icon('gamepad', 17)}</span><span class="txt"><b>SHAM PLAY · الألعاب</b><small>برج الفوانيس · المسابقات</small></span><span class="val">${icon('chevron', 18)}</span></a>

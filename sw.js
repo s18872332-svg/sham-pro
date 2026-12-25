@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.6.143';
+const VERSION = 'shampro-v1.6.144';
 const CORE = [
   './',
   'index.html',
@@ -13,6 +13,7 @@ const CORE = [
   'js/quran.js',
   'js/adhkar.js',
   'js/qibla.js',
+  'js/geo.js',
   'js/suncam.js',
   'js/wird.js',
   'js/organizer.js',

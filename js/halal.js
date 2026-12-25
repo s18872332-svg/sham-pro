@@ -5,6 +5,7 @@
    حالة الحلال: «حلال» بس إذا المصدر موسوم diet:halal=yes، و«غير حلال» إذا =no،
    وغير هيك «غير معروف». */
 import { $, toAr, icon } from './util.js';
+import * as Geo from './geo.js';
 
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const CACHE_MS = 60 * 60 * 1000;
@@ -74,15 +75,14 @@ function openLocationSettings() {
   return false;
 }
 
+/* القراءة عبر جسر الموقع الموحّد: نيتف أولًا، وبعدها المتصفح */
 function devicePosition(ms) {
-  return new Promise((res, rej) => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) { rej({ code: 1, message: 'no-geo' }); return; }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => res({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-      (err) => rej(err && err.code ? err : { code: 2, message: 'fix-failed' }),
-      { enableHighAccuracy: true, timeout: ms, maximumAge: 120000 },
-    );
-  });
+  return Geo.fix(ms)
+    .then((p) => ({ lat: p.lat, lon: p.lng }))
+    .catch((e) => {
+      const code = (e && e.error === 'denied') ? 1 : 2;
+      throw { code, message: (e && e.error) || 'fix-failed' };
+    });
 }
 
 /* تقدير الحلال بالذكاء الاصطناعي — بينكاش على الجهاز وعلى الـworker (KV) */
@@ -246,7 +246,8 @@ function permHtml(kind) {
         : 'الجهاز ما عطانا موقع. جرّب مرة ثانية، وإذا ضل ما بيجي شغّل الموقع من إعدادات الهاتف.'}</small>
       <button class="btn solid" id="halSettings">فتح الموقع</button>
       <button class="btn" id="halRetry">جرّب مرة ثانية</button>
-      <div class="hint">الطريق اليدوي: الإعدادات ← الموقع ← تشغيل.</div>
+      <button class="btn" id="halCity">اختار مدينتك</button>
+      <div class="hint">الطريق اليدوي: الإعدادات ← الموقع ← تشغيل. أو اختار مدينة ومنعرض المطاعم حواليها.</div>
     </div>`;
 }
 
@@ -292,6 +293,12 @@ export function render(view, state, save) {
     });
     const wh = $('#halWhere');
     if (wh) wh.addEventListener('click', () => start(true));
+    const hcity = $('#halCity');
+    if (hcity) hcity.addEventListener('click', () => {
+      Geo.citySheet({
+        onPick: (c) => { st.status = 'loading'; paint(); loadAround(Number(c.lat), Number(c.lng), c.city, true); },
+      });
+    });
   };
 
   /* ١) موقع الجهاز  ٢) إذن مرفوض؟ شاشة صريحة  ٣) المطاعم من OSM */
@@ -313,8 +320,13 @@ export function render(view, state, save) {
     }
     const lat = Number(pos.lat), lon = Number(pos.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) { st.status = 'nofix'; paint(); return; }
-    st.centre = { lat, lon, label: 'موقعك' };
-    st.label = 'موقعك';
+    await loadAround(lat, lon, 'موقعك', fresh);
+  };
+
+  /* جلب المطاعم حول نقطة — موقعك أو مركز المدينة اللي اخترتها */
+  const loadAround = async (lat, lon, label, fresh) => {
+    st.centre = { lat, lon, label };
+    st.label = label;
     const key = `halal.v2.${lat.toFixed(3)},${lon.toFixed(3)}`;
     st.status = 'loading'; paint();
     if (!fresh) {

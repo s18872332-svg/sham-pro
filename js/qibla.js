@@ -1,5 +1,6 @@
 /* SHAM PRO — qibla compass */
 import { $, toAr, icon, toast } from './util.js';
+import * as Geo from './geo.js';
 import { qiblaBearing, distanceToKaaba } from './prayer.js';
 import { declinationFor, fieldStrength } from './declination.js';
 import { openSunCamera } from './suncam.js';
@@ -277,17 +278,25 @@ export function render(root, state) {
     paint();
   };
 
+  /* القراءة عبر جسر الموقع الموحّد (نيتف أولًا) — وإذا رفض، شيت عربي فيه فعّل الموقع/الإعدادات/اختار مدينتك */
   const readLoc = (manual) => {
-    if (!navigator.geolocation) { if (manual) toast('الجهاز ما بيدعم تحديد الموقع'); return; }
     if (manual && locBtn) locBtn.classList.add('busy');
-    navigator.geolocation.getCurrentPosition((p) => {
+    Geo.fix().then((p) => {
       if (locBtn) locBtn.classList.remove('busy');
-      applyLocation(p.coords.latitude, p.coords.longitude, p.coords.accuracy);
+      applyLocation(p.lat, p.lng, p.acc);
       if (manual) toast('تم تحديث الموقع');
-    }, () => {
+    }).catch((e) => {
       if (locBtn) locBtn.classList.remove('busy');
-      if (manual) toast('ما قدرنا نقرأ الموقع — تأكد من إذن الموقع');
-    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+      Geo.blockedSheet({
+        reason: (e && e.error) || 'failed',
+        headline: 'ما قدرنا نحدد موقعك عشان نحسب القبلة.',
+        onRetry: () => readLoc(true),
+        onCity: (c) => {
+          applyLocation(Number(c.lat), Number(c.lng), null);
+          toast('القبلة محسوبة من مركز ' + c.city);
+        },
+      });
+    });
   };
 
   let watchId = null;

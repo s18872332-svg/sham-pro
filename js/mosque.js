@@ -3,6 +3,7 @@
    البيانات حقيقية: مساجد قريبة من OpenStreetMap عبر Overpass، والمشهورة من قائمة موثّقة بإحداثياتها.
    الخريطة: بلاطات OpenStreetMap/CARTO بستايل عاجي، بلا أي مكتبة خارجية. */
 import { $, $$, toAr, icon, toast, asList, sectionUnavailable, pad2 } from './util.js';
+import * as Geo from './geo.js';
 
 let ctx = null;             /* { state, save, go, api } */
 let FAMOUS = null;
@@ -52,11 +53,15 @@ export function ensure() {
 }
 export const famous = () => asList(FAMOUS);
 
-function cacheGet() {
+function cacheGet(lat, lng) {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     if (!c || !Array.isArray(c.items)) return null;
     if (Date.now() - (c.at || 0) > 1000 * 60 * 60 * 12) return null;
+    if (lat != null && lng != null) {
+      const d = distanceM(Number(c.lat) || 0, Number(c.lng) || 0, Number(lat), Number(lng));
+      if (!(d <= 25000)) return null;
+    }
     return c;
   } catch (e) { return null; }
 }
@@ -243,6 +248,7 @@ function buildMap(host, opts) {
 
   wrap.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.z !== 'me') return;
+    if (o.onLocate) { o.onLocate(); return; }
     st.z = home.z;
     st.lat = home.lat;
     st.lng = home.lng;
@@ -327,15 +333,90 @@ function buildMap(host, opts) {
     zoomTo(st.z + (e.deltaY < 0 ? 1 : -1), p.x, p.y);
   }, { passive: false });
 
-  return { wrap, addMarks, paint, state: st, center: () => ({ lat: st.lat, lng: st.lng }) };
+  return {
+    wrap, addMarks, paint, state: st,
+    center: () => ({ lat: st.lat, lng: st.lng }),
+    centerOn: (lat, lng, z) => {
+      st.lat = Number(lat);
+      st.lng = Number(lng);
+      if (z) st.z = clampZ(z);
+      paintTiles(true);
+    },
+  };
 }
 
 /* ------------------------------------------------------------------ */
 /* الشاشات                                                            */
 /* ------------------------------------------------------------------ */
+/* مرتكز المساجد: مدينة مختارة يدوياً ← موقع GPS ← موقع التطبيق */
+function msState() {
+  if (!ctx.state.mosques) ctx.state.mosques = { favs: [] };
+  const m = ctx.state.mosques;
+  if (!Array.isArray(m.favs)) m.favs = [];
+  return m;
+}
+const GPS_FRESH = 1000 * 60 * 60 * 6;
 function loc() {
+  const ms = ctx.state.mosques || {};
+  if (ms.city && Number.isFinite(Number(ms.city.lat)) && Number.isFinite(Number(ms.city.lng))) {
+    return { lat: Number(ms.city.lat), lng: Number(ms.city.lng), city: ms.city.city || '', country: ms.city.country || '', fromCity: true };
+  }
+  if (ms.gps && Number.isFinite(Number(ms.gps.lat)) && Date.now() - Number(ms.gps.at || 0) < GPS_FRESH) {
+    return { lat: Number(ms.gps.lat), lng: Number(ms.gps.lng), city: '', country: '', fromCity: false };
+  }
   const l = ctx.state.location || {};
-  return { lat: Number(l.lat) || 33.5116, lng: Number(l.lng) || 36.3067, city: l.city || '', country: l.country || '' };
+  return {
+    lat: Number(l.lat) || 33.5116,
+    lng: Number(l.lng) || 36.3067,
+    city: l.city || '',
+    country: l.country || '',
+    fromCity: l.source !== 'gps',
+  };
+}
+
+/* طلب الموقع — بيصير بس لما يضغط المستخدم «موقعي» أو «القريبة منّي» */
+function geolocate() {
+  return Geo.fix().then((p) => ({ lat: p.lat, lng: p.lng })).catch(() => null);
+}
+function setGps(pos) {
+  const ms = msState();
+  ms.gps = { lat: Number(pos.lat), lng: Number(pos.lng), at: Date.now() };
+  delete ms.city;
+  ctx.save();
+}
+function setCity(c) {
+  const ms = msState();
+  ms.city = {
+    city: c.city || '', cc: c.cc || '',
+    lat: Number(c.lat), lng: Number(c.lng),
+    country: c.country || c.cc || '',
+  };
+  delete ms.gps;
+  ctx.save();
+}
+
+/* شيتات الموقع — نفس الشكل بدليل المساجد والقبلة والحلال */
+function pickCity(after) {
+  Geo.citySheet({ onPick: (c) => { setCity(c); if (after) after(); } });
+}
+function locPanel(opt) {
+  const o = opt || {};
+  const retry = () => {
+    toast('عم نحدد موقعك…');
+    geolocate().then((pos) => {
+      if (!pos) { locPanel(o); return; }
+      setGps(pos);
+      if (o.onDone) o.onDone();
+      toast('تم تحديد موقعك');
+    });
+  };
+  Geo.blockedSheet({
+    reason: Geo.perm() === 'denied' ? 'denied' : 'failed',
+    headline: o.text,
+    onRetry: retry,
+    /* blockedSheet بيفتح قائمة المدن بنفسه — فهاي بتستقبل المدينة المختارة */
+    onCity: (c) => { setCity(c); if (o.onDone) o.onDone(); },
+  });
 }
 function favs() {
   if (!ctx.state.mosques || !Array.isArray(ctx.state.mosques.favs)) ctx.state.mosques = { favs: [] };
@@ -360,10 +441,12 @@ function head(title, sub, back) {
 /* ١ — الرئيسية: خريطة + ورقة سفلية */
 export async function renderHome(root, state, save, go) {
   ctx = { state, save, go, api: ctx && ctx.api };
+  const a0 = loc();
   root.innerHTML = `
     <div class="ms-home">
       <div class="ms-mapwrap" id="msMap"></div>
       <div class="ms-search">${icon('search', 18)}<input id="msQ" type="search" placeholder="دوّر على مسجد…" /></div>
+      <div class="ms-place-chip" id="msChip" hidden></div>
       <div class="ms-sheet">
         <div class="ms-grab"></div>
         <div class="ms-actions">
@@ -377,31 +460,66 @@ export async function renderHome(root, state, save, go) {
         <div id="msResults" hidden></div>
       </div>
     </div>`;
-  const l = loc();
-  const map = buildMap($('#msMap'), { lat: l.lat, lng: l.lng, z: 14, tall: true });
+  let nearby = [];
+  const chip = $('#msChip');
+  const map = buildMap($('#msMap'), {
+    lat: a0.lat, lng: a0.lng, z: a0.fromCity ? 12 : 14, tall: true,
+    onLocate: () => locate(),
+  });
   map.paint();
 
-  let nearby = [];
-  const meMark = () => {
+  const paintChip = () => {
+    const a = loc();
+    if (!a.fromCity) { chip.hidden = true; chip.innerHTML = ''; return; }
+    chip.hidden = false;
+    chip.innerHTML = `${icon('pin', 14)}<span>${a.city ? a.city + ' · ' : ''}المسافات من مركز المدينة</span><button id="msChipChange">تغيير</button>`;
+    const b = chip.querySelector('#msChipChange');
+    if (b) b.addEventListener('click', () => pickCity(refresh));
+  };
+
+  const meMark = (a) => {
+    const old = $('.ms-me', map.wrap);
+    if (old) old.remove();
     const me = document.createElement('div');
     me.className = 'ms-me';
-    me.dataset.lat = l.lat;
-    me.dataset.lng = l.lng;
+    me.dataset.lat = a.lat;
+    me.dataset.lng = a.lng;
     me.innerHTML = '<i></i>';
     $('.ms-marks', map.wrap).appendChild(me);
     map.paint();
   };
-  const pins = (items) => {
-    if (!items.length) { meMark(); return; }
+  const pins = (items, a) => {
+    if (!items.length) { meMark(a); return; }
     map.addMarks(items.slice(0, 80).map((m) => ({ id: m.id, lat: m.lat, lng: m.lng, name: m.name })),
       (id) => { location.hash = '#/mosques/place/' + encodeURIComponent(id); });
-    meMark();
+    meMark(a);
+  };
+  const load = (a) => {
+    const c = cacheGet(a.lat, a.lng);
+    if (c) { nearby = c.items; pins(nearby, a); }
+    else { nearby = []; pins(nearby, a); }
+    overpass(a.lat, a.lng, 5000)
+      .then((items) => { nearby = items; cacheSet(a.lat, a.lng, items); pins(items, a); })
+      .catch(() => { /* بلا نت: بضل موقع المستخدم */ });
+  };
+  const refresh = () => {
+    const a = loc();
+    paintChip();
+    map.centerOn(a.lat, a.lng, a.fromCity ? 12 : 14);
+    load(a);
+  };
+  /* «موقعي»: بيطلب الموقع، وإذا ما زبط بيفتح لوحة فيها فعّل الموقع / اختار مدينتك */
+  const locate = async () => {
+    toast('عم نحدد موقعك…');
+    const pos = await geolocate();
+    if (!pos) { locPanel({ onDone: refresh }); return; }
+    setGps(pos);
+    refresh();
+    toast('تم تحديد موقعك');
   };
 
-  const cached = cacheGet();
-  if (cached) { nearby = cached.items; pins(nearby); }
-  else meMark();
-  overpass(l.lat, l.lng, 5000).then((items) => { nearby = items; cacheSet(l.lat, l.lng, items); pins(items); }).catch(() => { /* بلا نت: بضل موقع المستخدم */ });
+  load(a0);
+  paintChip();
 
   const data = await ensure();
   $('#msStrip').innerHTML = data.map((m) => `
@@ -420,17 +538,18 @@ export async function renderHome(root, state, save, go) {
   q.addEventListener('input', () => {
     clearTimeout(tmr);
     tmr = setTimeout(() => {
+      const a = loc();
       const term = norm(q.value).trim();
       if (term.length < 2) { results.hidden = true; results.innerHTML = ''; sections.hidden = false; return; }
-      const all = [...data.map((m) => ({ ...m, distance_m: distanceM(l.lat, l.lng, m.lat, m.lng) })),
-        ...nearby.map((m) => ({ ...m, distance_m: distanceM(l.lat, l.lng, m.lat, m.lng) }))];
+      const all = [...data.map((m) => ({ ...m, distance_m: distanceM(a.lat, a.lng, m.lat, m.lng) })),
+        ...nearby.map((m) => ({ ...m, distance_m: distanceM(a.lat, a.lng, m.lat, m.lng) }))];
       const seen = new Set();
       const hits = all.filter((m) => {
         if (seen.has(m.id)) return false;
         if (!norm(m.name).includes(term) && !norm(m.city).includes(term)) return false;
         seen.add(m.id);
         return true;
-      }).sort((a, b) => a.distance_m - b.distance_m).slice(0, 20);
+      }).sort((x, y) => x.distance_m - y.distance_m).slice(0, 20);
       sections.hidden = true;
       results.hidden = false;
       results.innerHTML = hits.length ? hits.map((m) => `<a class="ms-row" href="#/mosques/place/${encodeURIComponent(m.id)}">
@@ -449,34 +568,44 @@ export async function renderHome(root, state, save, go) {
 const RANGES = [1, 5, 10, 25, 50];
 export async function renderNearby(root, state, save, go) {
   ctx = { state, save, go, api: ctx && ctx.api };
-  if (!ctx.state.mosques || !ctx.state.mosques.range) {
-    ctx.state.mosques = ctx.state.mosques || { favs: [] };
-    ctx.state.mosques.range = 5;
-  }
-  const l = loc();
-  const range = Number(ctx.state.mosques.range) || 5;
-  root.innerHTML = `${head('المساجد القريبة منّي', `${l.city}${l.country ? ' — ' + l.country : ''}`, '#/mosques')}
+  const ms = msState();
+  if (!ms.range) ms.range = 5;
+  const range = Number(ms.range) || 5;
+  const a0 = loc();
+  root.innerHTML = `${head('المساجد القريبة منّي', a0.fromCity && a0.city ? `${a0.city} — المسافات من مركز المدينة` : '', '#/mosques')}
     <div class="page tight">
       <div class="ms-ranges">${RANGES.map((r) => `<button class="ms-range${r === range ? ' on' : ''}" data-r="${r}">${toAr(r)} كم</button>`).join('')}</div>
-      <div id="msList"><div class="empty">عم ندوّر على المساجد القريبة…</div></div>
+      <div id="msNote"></div>
+      <div id="msList"><div class="empty">عم نحدد موقعك…</div></div>
       <div class="ms-src">البيانات من OpenStreetMap — © مساهمو OpenStreetMap (ODbL)</div>
     </div>`;
   const listEl = $('#msList');
-  $$('.ms-range', root).forEach((b) => b.addEventListener('click', () => {
-    ctx.state.mosques.range = Number(b.dataset.r);
-    save();
-    renderNearby(root, state, save, go);
-  }));
+  const noteEl = $('#msNote');
+  const subEl = root.querySelector('.page-head .sub');
+  const setSub = (t) => { if (subEl) subEl.textContent = t; };
 
-  const paint = (items, offline) => {
+  const notice = (text, withButtons) => {
+    noteEl.innerHTML = `<div class="ms-locnote">
+      <div class="t">${icon('info', 18)}<span>${text}</span></div>
+      ${withButtons ? `<div class="b">
+        <button class="ms-btn solid" id="msLocBtn">${icon('target', 18)} فعّل الموقع</button>
+        <button class="ms-btn out" id="msCityBtn">${icon('pin', 18)} اختار مدينتك</button>
+      </div>` : ''}</div>`;
+    const lb = $('#msLocBtn', noteEl);
+    const cb = $('#msCityBtn', noteEl);
+    if (lb) lb.addEventListener('click', () => { notice('عم نحدد موقعك…', false); askGps(); });
+    if (cb) cb.addEventListener('click', () => pickCity(() => renderNearby(root, state, save, go)));
+  };
+
+  const paint = (a, items, offline) => {
     if (!items.length) {
       listEl.innerHTML = `<div class="empty">ما في مساجد مسجّلة بـOpenStreetMap بهالنطاق. جرّب نطاق أوسع.</div>`;
       return;
     }
     const withDist = items
-      .map((m) => ({ ...m, distance_m: distanceM(l.lat, l.lng, m.lat, m.lng) }))
+      .map((m) => ({ ...m, distance_m: distanceM(a.lat, a.lng, m.lat, m.lng) }))
       .filter((m) => m.distance_m <= range * 1000)
-      .sort((a, b) => a.distance_m - b.distance_m);
+      .sort((x, y) => x.distance_m - y.distance_m);
     if (!withDist.length) {
       listEl.innerHTML = `<div class="empty">ما في مساجد مسجّلة بهالنطاق. جرّب نطاق أوسع.</div>`;
       return;
@@ -489,19 +618,51 @@ export async function renderNearby(root, state, save, go) {
         <span class="val">${fmtDist(m.distance_m)}</span></a>`).join('')}`;
   };
 
-  const c = cacheGet();
-  if (c) paint(c.items, false);
-  try {
-    const items = await overpass(l.lat, l.lng, Math.max(5000, range * 1000));
-    cacheSet(l.lat, l.lng, items);
-    paint(items, false);
-  } catch (e) {
-    if (!c) {
-      listEl.innerHTML = `<div class="empty">ما قدرنا نجيب المساجد — لازم إنترنت. جرّب مرة تانية أو شوف «المساجد المشهورة».</div>`;
+  const fetchFor = async (a) => {
+    const c = cacheGet(a.lat, a.lng);
+    if (c) paint(a, c.items, false);
+    try {
+      const items = await overpass(a.lat, a.lng, Math.max(5000, range * 1000));
+      cacheSet(a.lat, a.lng, items);
+      paint(a, items, false);
+    } catch (e) {
+      if (!c) {
+        listEl.innerHTML = `<div class="empty">ما قدرنا نجيب المساجد — لازم إنترنت. جرّب مرة تانية أو شوف «المساجد المشهورة».</div>`;
+      }
     }
-  }
-}
+  };
 
+  /* طلب الموقع بيصير هون — لأنو المستخدم هو اللي ضغط «المساجد القريبة منّي» */
+  const askGps = async () => {
+    const pos = await geolocate();
+    if (!pos) {
+      const a = loc();
+      notice(a.city
+        ? `ما قدرنا نحدد موقعك. عم نعرض مساجد ${a.city} — المسافات من مركز المدينة.`
+        : 'ما قدرنا نحدد موقعك. اسمح للتطبيق بالوصول للموقع، أو اختار مدينتك لنعرضلك المساجد حواليها.', true);
+      if (a.city) { setSub(`${a.city} — المسافات من مركز المدينة`); fetchFor(a); }
+      else {
+        setSub('');
+        listEl.innerHTML = '<div class="empty">ما في موقع محدد — اضغط «فعّل الموقع» أو «اختار مدينتك» من فوق.</div>';
+      }
+      return;
+    }
+    setGps(pos);
+    const a = loc();
+    setSub('موقعك الحالي');
+    noteEl.innerHTML = '';
+    fetchFor(a);
+  };
+
+  $$('.ms-range', root).forEach((b) => b.addEventListener('click', () => {
+    msState().range = Number(b.dataset.r);
+    save();
+    renderNearby(root, state, save, go);
+  }));
+
+  if (ms.gps && !ms.city) { setSub('موقعك الحالي'); fetchFor(a0); }
+  else askGps();
+}
 /* ٣ — صفحة مسجد */
 export async function renderPlace(root, state, save, go, id) {
   ctx = { state, save, go, api: ctx && ctx.api };
@@ -553,7 +714,7 @@ export async function renderPlace(root, state, save, go, id) {
         <div class="ms-h2">الخدمات</div>
         <div class="ms-svcs">${svcRow('water', 'ماء')}${svcRow('wc', 'دورات مياه')}${svcRow('women', 'مصلى نساء')}${svcRow('parking', 'موقف سيارات')}${svcRow('accessible', 'مدخل لذوي الاحتياجات')}${svcRow('library', 'مكتبة')}</div>
         ${m.about ? `<div class="ms-h2">نبذة</div><div class="ms-about">${m.about}</div>` : ''}
-        <div class="ms-src">${m.source === 'osm' ? 'بيانات المسجد من OpenStreetMap — © مساهمو OpenStreetMap (ODbL)' : 'صورة من ويكيميديا كومنز (رخصة حرة) — الإحداثيات من ويكيبيديا'}</div>
+        <div class="ms-src">${m.source === 'osm' ? 'بيانات المسجد من OpenStreetMap — © مساهمو OpenStreetMap (ODbL)' : 'صورة من ويكيميديا كومنز (رخصة حرة) — الإحداثيات من ويكيبيديا'}${l.fromCity && l.city ? ' · المسافات محسوبة من مركز المدينة (' + l.city + ')' : ''}</div>
       </div>
     </div>`;
   const mini = buildMap($('#msMini'), { lat: m.lat, lng: m.lng, z: 16, noControls: true });
