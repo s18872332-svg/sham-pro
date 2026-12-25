@@ -3,6 +3,7 @@
    PBKDF2-SHA256 (١٥٠ ألف دورة) قبل ما تنبعت — الوركر بيخزّن الناتج بس.
    المزامنة لكل مفتاح بوقت تعديله، فآخر تعديل بيربح وما بيمحي شغل الجهاز التاني. */
 import { $, toAr, icon, openSheet, closeSheet, toast } from './util.js';
+import { t } from './i18n.js';
 
 const ENDPOINT = 'https://sham-sync.sweets-subhi.workers.dev';
 
@@ -290,7 +291,7 @@ function openSigned(state, save, rerender) {
       save();
       close();
       if (rerender) rerender();
-      toast('خرجت من حسابك — بياناتك ضلّت على الجهاز');
+      toast(t('acct.loggedOut'));
     });
   });
   return close;
@@ -299,16 +300,16 @@ function openSigned(state, save, rerender) {
 function openForm(state, save, rerender, mode) {
   const g = hasGoogle();
   const body = `
-    <div class="acct-lead">بياناتك بتنتقل معك: الورد، الحفظ، الملاحظات، التذكيرات والإحصائيات.</div>
+    <div class="acct-lead">${t('acct.lead')}</div>
     ${g ? `<button class="gbtn" id="acctGoogle">${G_LOGO} <span>المتابعة بحساب Google</span></button><div class="or">أو بالبريد</div>` : ''}
-    <label class="acct-field"><input id="acctMail" type="email" inputmode="email" dir="ltr" autocomplete="email" placeholder="البريد الإلكتروني"></label>
-    <label class="acct-field"><input id="acctPw" type="password" dir="ltr" autocomplete="current-password" placeholder="كلمة السر"></label>
+    <label class="acct-field"><input id="acctMail" type="email" inputmode="email" dir="ltr" autocomplete="email" placeholder="${t('acct.email')}"></label>
+    <label class="acct-field"><input id="acctPw" type="password" dir="ltr" autocomplete="current-password" placeholder="${t('acct.password')}"></label>
     <div class="acct-err" id="acctErr" hidden></div>
-    <button class="btn solid acct-main" id="acctGo">${mode === 'up' ? 'إنشاء حساب' : 'تسجيل الدخول'}</button>
-    <button class="acct-switch" id="acctSwitch">${mode === 'up' ? 'عندي حساب — تسجيل الدخول' : 'ما عندي حساب — إنشاء حساب'}</button>
-    <div class="acct-note">تقدّمك بينحفظ على حسابك، وبيوصل معك على أي جهاز تسجّل فيه.</div>`;
+    <button class="btn solid acct-main" id="acctGo">${mode === 'up' ? t('acct.create') : t('acct.login')}</button>
+    <button class="acct-switch" id="acctSwitch">${mode === 'up' ? t('acct.haveAccount') : t('acct.noAccount')}</button>
+    <div class="acct-note">${t('acct.keepLocal')}</div>`;
 
-  const close = openSheet(mode === 'up' ? 'سجّل حسابك' : 'تسجيل الدخول', body, (sheet) => {
+  const close = openSheet(mode === 'up' ? t('acct.title') : t('acct.loginTitle'), body, (sheet) => {
     /* ما في طريق تاني لسكّرها: لا ضغطة برّا ولا زر «بعدين».
        بتنزل بس بتسجيل دخول أو إنشاء حساب. */
     const bg = document.querySelector('.sheet-bg');
@@ -328,7 +329,7 @@ function openForm(state, save, rerender, mode) {
       if (!p) return show(MSG.creds);
       go.disabled = true;
       const label = go.textContent;
-      go.textContent = 'عم نجهّز…';
+      go.textContent = t('acct.working');
       const r = mode === 'up' ? await doSignup(state, m, p) : await doLogin(state, m, p);
       go.disabled = false;
       go.textContent = label;

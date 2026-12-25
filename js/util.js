@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.167';
+export const BUILD = 'shampro-v1.6.168';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -536,18 +536,19 @@ export const asList = (v) => (Array.isArray(v) ? v : []);
 export const asObj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 /* شاشة قسم بديلة: لما البيانات ما توصل، بتظهر حالة واضحة وزر إعادة محاولة */
-export function sectionUnavailable(root, title, note, onRetry, retryLabel = 'حاول مرة ثانية') {
+export function sectionUnavailable(root, title, note, onRetry, retryLabel = null) {
+  const retry = retryLabel || t('common.retry');
   root.innerHTML = `
     <div class="page-head">
       <a class="icon-btn" href="#/more" aria-label="رجوع">${icon('back', 20)}</a>
-      <div><h1>${title}</h1><div class="sub">تعذّر تحميل البيانات</div></div>
+      <div><h1>${title}</h1><div class="sub">${t('common.sectionFail')}</div></div>
     </div>
     <div class="page">
       <div class="frame" style="padding:26px 18px;text-align:center">
         <div style="margin-bottom:10px;opacity:.85">${icon('info', 22)}</div>
         <b style="display:block;margin-bottom:8px">${note}</b>
-        <div class="small muted" style="margin-bottom:16px">البيانات محفوظة داخل التطبيق — جرّب مرة ثانية.</div>
-        <button class="btn solid" id="secRetry" style="width:100%">${retryLabel}</button>
+        <div class="small muted" style="margin-bottom:16px">${t('common.retryHint')}</div>
+        <button class="btn solid" id="secRetry" style="width:100%">${retry}</button>
       </div>
     </div>`;
   const b = root.querySelector('#secRetry');

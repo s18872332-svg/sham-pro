@@ -1,0 +1,106 @@
+/* SHAM PRO — ترجمة النصوص المرسومة
+   بتمشي على الـDOM بعد كل رسم وبتستبدل النص العربي بترجمته من قاموس العبارات.
+   ما بتلمس العربي (اللغة الافتراضية) وما بتلمس أي نص مو موجود بالقاموس. */
+
+import { lang } from './i18n.js';
+import { phrase, PATTERNS, FRAGMENTS } from './i18n-phrases.js';
+
+const AR = /[\u0600-\u06FF]/;
+const SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1 };
+const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+const written = new WeakMap();
+
+function translateText(text, code) {
+  const lead = (text.match(/^\s*/) || [''])[0];
+  const trail = (text.match(/\s*$/) || [''])[0];
+  let core = text.trim();
+  if (!core) return null;
+
+  let out = phrase(code, core);
+  if (out == null) {
+    for (let i = 0; i < PATTERNS.length; i += 1) {
+      const m = core.match(PATTERNS[i][0]);
+      if (m) {
+        const tmpl = phrase(code, PATTERNS[i][1]);
+        if (tmpl != null) {
+          let gi = 1;
+          out = tmpl.replace(/\{[a-z]+\}/g, () => { const v = m[gi] != null ? m[gi] : ''; gi += 1; return v; });
+        }
+        break;
+      }
+    }
+  }
+  if (out == null) {
+    let touched = false;
+    for (let i = 0; i < FRAGMENTS.length; i += 1) {
+      const f = FRAGMENTS[i];
+      if (core.indexOf(f) !== -1) {
+        const tr = phrase(code, f);
+        if (tr != null) { core = core.split(f).join(tr); touched = true; }
+      }
+    }
+    if (touched) out = core;
+  }
+  if (out == null || out === text.trim()) return null;
+  return lead + out + trail;
+}
+
+function doText(node, code) {
+  const v = node.nodeValue;
+  if (!v || !AR.test(v)) return;
+  if (written.get(node) === v) return;
+  const out = translateText(v, code);
+  if (out == null) return;
+  written.set(node, out);
+  node.nodeValue = out;
+}
+
+function doAttr(el, code) {
+  for (let i = 0; i < ATTRS.length; i += 1) {
+    const a = ATTRS[i];
+    const v = el.getAttribute && el.getAttribute(a);
+    if (!v || !AR.test(v)) continue;
+    const out = translateText(v, code);
+    if (out != null) el.setAttribute(a, out);
+  }
+}
+
+export function localize(root) {
+  const code = lang();
+  if (!root) return;
+  if (code === 'ar') return;
+  if (root.nodeType === 3) { doText(root, code); return; }
+  if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+  if (root.nodeType === 1) {
+    if (SKIP[root.nodeName]) return;
+    doAttr(root, code);
+  }
+  const kids = root.childNodes;
+  if (!kids) return;
+  for (let i = 0; i < kids.length; i += 1) localize(kids[i]);
+}
+
+export function startLocalize() {
+  localize(document.body);
+  window.__shamLocalize = () => { try { localize(document.body); } catch (e) { /* ignore */ } };
+  const mo = new MutationObserver((recs) => {
+    const code = lang();
+    if (code === 'ar') return;
+    for (let i = 0; i < recs.length; i += 1) {
+      const r = recs[i];
+      if (r.type === 'characterData') { doText(r.target, code); continue; }
+      if (r.type === 'attributes') { doAttr(r.target, code); continue; }
+      const added = r.addedNodes;
+      for (let j = 0; j < added.length; j += 1) {
+        const n = added[j];
+        if (n.nodeType === 1 && SKIP[n.nodeName]) continue;
+        localize(n);
+      }
+    }
+  });
+  mo.observe(document.body, {
+    childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: ATTRS,
+  });
+  return mo;
+}

@@ -1,5 +1,6 @@
 /* SHAM PRO — adhkar */
 import { $, $$, toAr, icon, toast, vibrate, openSheet, asList, sectionUnavailable } from './util.js';
+import { t } from './i18n.js';
 
 let DATA = null;
 let loading = null;
@@ -42,6 +43,23 @@ const tKey = (setId, i) => setId + ':' + i;
 const targetFor = (setId, i, own) => targets[tKey(setId, i)] || own;
 
 /* عنوان الذكر داخل القوس: أول جملة كاملة، وبحد أقصى ثماني كلمات، بلا نقاط قطع */
+
+/* أسماء مجموعات الأذكار وأوصافها بلغة الواجهة (نصوص الأذكار نفسها بتضل عربي) */
+function setLabel(set) {
+  const id = set && set.id;
+  if (id === 'morning') return t('adh.morning');
+  if (id === 'evening') return t('adh.evening');
+  if (id === 'after') return t('adh.afterPrayer');
+  return String((set && set.title) || '').replace('أذكار ', '');
+}
+function setSub(set) {
+  const id = set && set.id;
+  if (id === 'morning') return t('adh.subMorning');
+  if (id === 'evening') return t('adh.subEvening');
+  if (id === 'after') return t('adh.subAfter');
+  return (set && set.subtitle) || '';
+}
+
 function titleOf(t) {
   const clean = String(t || '').replace(/\s+/g, ' ').trim();
   const first = (clean.split(/[،.؟!﴿\n]/)[0] || '').trim() || clean;
@@ -66,7 +84,7 @@ function targetsHtml(set, items, i) {
   const own = items[i].count;
   const target = targetFor(set.id, i, own);
   const chips = Array.from(new Set([own, 33, 100])).sort((a, b) => a - b);
-  return `<span class="td-targets-label">الهدف</span>`
+  return `<span class="td-targets-label">${t('adh.target')}</span>`
     + chips.map((c) => `<button class="td-chip ${c === target ? 'on' : ''}" data-t="${c}">${toAr(c)}</button>`).join('');
 }
 
@@ -101,7 +119,7 @@ function dialHtml(set, items, i) {
       <div class="td-body">
         <div class="td-orn"><i></i><b></b><i></i></div>
         <div class="td-text" id="tdText">${titleOf(it.text)}</div>
-        <div class="td-sub" id="tdSub">الذكر ${toAr(i + 1)} من ${toAr(items.length)}</div>
+        <div class="td-sub" id="tdSub">${t('adh.dhikrOf', { i: toAr(i + 1), n: toAr(items.length) })}</div>
         <div class="td-dial">
           <div class="td-beads" id="tdBeads"></div>
           <svg class="td-prog" viewBox="0 0 240 240">
@@ -110,7 +128,7 @@ function dialHtml(set, items, i) {
           </svg>
           <button class="td-tap" id="tdTap">
             <span class="td-count"><span class="td-num" id="tdNum">٠</span><span class="td-of" id="tdOf">/ ٣٣</span></span>
-            <span class="td-hint">اضغط للتسبيح</span>
+            <span class="td-hint">${t('adh.tapToCount')}</span>
           </button>
         </div>
         <div class="td-targets" id="tdTargets">${targetsHtml(set, items, i)}</div>
@@ -164,7 +182,7 @@ function paint(root, set, items, state) {
   const line = $('.progress-line i', root);
   if (line) line.style.width = Math.round(p.pct * 100) + '%';
   const sum = $('#setSum', root);
-  if (sum) sum.textContent = `${toAr(p.completed)} من ${toAr(p.total)} مكتمل`;
+  if (sum) sum.textContent = t('adh.doneOf', { a: toAr(p.completed), b: toAr(p.total) });
 }
 
 function setActive(root, set, items, i) {
@@ -209,13 +227,13 @@ function bump(root, set, items, state, save, i, wrap) {
   const p = setProgress(state, set.id);
   if (c >= goal && p.completed === p.total) {
     vibrate([20, 40, 20]);
-    toast(`تمّت ${set.title} — تقبّل الله`);
+    toast(t('adh.setDone', { s: setLabel(set) }));
   }
 }
 
 export function render(root, state, save, activeId = 'morning') {
   const sets = asList(DATA && DATA.sets);
-  if (!sets.length) return sectionUnavailable(root, 'الأذكار', 'ما قدرنا نحمّل الأذكار', () => { loading = null; render(root, state, save); });
+  if (!sets.length) return sectionUnavailable(root, t('adh.title'), t('adh.loadFail'), () => { loading = null; render(root, state, save); });
   const set = sets.find((s) => s.id === activeId) || sets[0];
   const items = asList(set.items);
   if (!state.adhkar) state.adhkar = { done: {} };
@@ -234,19 +252,19 @@ export function render(root, state, save, activeId = 'morning') {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h1>الأذكار</h1>
-        <div class="sub">${set.subtitle}</div>
+        <h1>${t('adh.title')}</h1>
+        <div class="sub">${setSub(set)}</div>
       </div>
       <div class="spacer"></div>
       <button class="icon-btn" id="resetSet" title="إعادة">${icon('target', 18)}</button>
     </div>
     <div class="page">
       <div class="seg" id="seg">
-        ${sets.map((s) => `<button data-id="${s.id}" class="${s.id === set.id ? 'on' : ''}">${String(s.title || '').replace('أذكار ', '')}</button>`).join('')}
+        ${sets.map((s) => `<button data-id="${s.id}" class="${s.id === set.id ? 'on' : ''}">${setLabel(s)}</button>`).join('')}
       </div>
       ${dialHtml(set, items, activeI)}
       <div class="progress-line"><i style="width:${Math.round(prog.pct * 100)}%"></i></div>
-      <div class="center small muted" id="setSum" style="margin-bottom:14px">${toAr(prog.completed)} من ${toAr(prog.total)} مكتمل</div>
+      <div class="center small muted" id="setSum" style="margin-bottom:14px">${t('adh.doneOf', { a: toAr(prog.completed), b: toAr(prog.total) })}</div>
       <div id="dhikrList">
         ${items.map((it, i) => {
           const c = store[i] || 0;
@@ -261,7 +279,7 @@ export function render(root, state, save, activeId = 'morning') {
           </div>`;
         }).join('')}
       </div>
-      <div class="center small muted" style="margin-top:16px">المصدر: ${DATA.source}</div>
+      <div class="center small muted" style="margin-top:16px">${t('adh.source', { s: DATA.source })}</div>
     </div>
   `;
 
@@ -273,7 +291,7 @@ export function render(root, state, save, activeId = 'morning') {
     state.adhkar.done[set.id] = {};
     save();
     render(root, state, save, set.id);
-    toast('أُعيدت أذكار هذه المجموعة');
+    toast(t('adh.resetSet'));
   });
 
   buildBeads(root);

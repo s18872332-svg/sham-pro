@@ -26,6 +26,7 @@ import * as Senior from './senior.js';
 import * as Mosque from './mosque.js';
 import { initBridge } from './bridge.js';
 import { initI18n, t, lang, dir, LANGS, savedChoice, saveChoice, setLang, detectLang } from './i18n.js';
+import { startLocalize } from './i18n-dom.js';
 import { fetchPlace, cachedPlace, surahName } from './places.js';
 import {
   $, $$, toAr, icon, ARCH_SVG, decorateFrames, toast, openSheet, closeSheet, ring, headsUp,
@@ -1804,6 +1805,7 @@ async function route() {
 /* ------------------------------------------------------------------ */
 function boot() {
   initI18n();                       /* لغة الجهاز أول شي — قبل أي نص بالواجهة */
+  startLocalize();                  /* ترجمة النصوص المرسومة من قاموس العبارات */
   loadAyahModule();
   applyTheme();
   document.getElementById('app').appendChild(Object.assign(document.createElement('main'), { id: 'view' }));

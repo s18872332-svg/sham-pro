@@ -883,7 +883,7 @@ export async function renderHome(root, state, save, go) {
   $('#msStrip').innerHTML = data.map((m) => `
     <a class="ms-card" href="#/mosques/place/${m.id}">
       <span class="ph" style="background-image:url(assets/mosque/${m.photo || 'umayyad.webp'});background-position:${m.pos || 'center'}"></span>
-      <span class="nm">${m.name}</span>
+      <span class="nm">${localMosqueName(m.name)}</span>
       <span class="ct">${m.city}${m.country ? ' — ' + m.country : ''}</span>
     </a>`).join('') || '<div class="empty">ما قدرنا نحمّل قائمة المساجد المشهورة.</div>';
 
@@ -912,7 +912,7 @@ export async function renderHome(root, state, save, go) {
       results.hidden = false;
       results.innerHTML = hits.length ? hits.map((m) => `<a class="ms-row" href="#/mosques/place/${encodeURIComponent(m.id)}">
           <span class="ico badge">${icon('kaaba', 18)}</span>
-          <span class="txt"><b>${m.name || 'مسجد بدون اسم مسجّل'}</b><small>${m.city || ''}</small></span>
+          <span class="txt"><b>${m.name ? localMosqueName(m.name) : 'مسجد بدون اسم مسجّل'}</b><small>${m.city || ''}</small></span>
           <span class="val">${fmtDist(m.distance_m)}</span></a>`).join('')
         : `<div class="empty">ما في نتائج لـ«${q.value}».</div>`;
     }, 220);
@@ -1110,7 +1110,7 @@ export async function renderPlace(root, state, save, go, id) {
         <a class="ms-glass right" href="#/mosques" aria-label="رجوع">${icon('back', 20)}</a>
         <button class="ms-glass left${isFav(m.id) ? ' on' : ''}" id="msFav" aria-label="المفضلة">${icon('bookmarks', 20)}</button>
         <div class="ms-hero-txt">
-          <div class="nm" id="msName">${m.name || 'مسجد بدون اسم مسجّل'}</div>
+          <div class="nm" id="msName">${m.name ? localMosqueName(m.name) : 'مسجد بدون اسم مسجّل'}</div>
           <div class="ct" id="msPlace">${[m.city, m.country].filter(Boolean).join(' — ') || 'موقع غير معروف'}<span class="ms-badge">${fmtDist(d)}</span></div>
         </div>
       </div>
@@ -1183,7 +1183,7 @@ export async function renderFamous(root, state, save, go) {
       <div class="ms-grid">
         ${data.slice(1).map((m) => `<a class="ms-tile" href="#/mosques/place/${m.id}">
           <span class="ph" style="background-image:url(assets/mosque/${m.photo})"></span>
-          <span class="nm">${m.name}</span><span class="ct">${m.city}</span></a>`).join('')}
+          <span class="nm">${localMosqueName(m.name)}</span><span class="ct">${m.city}</span></a>`).join('')}
       </div>
     </div>`;
 }
@@ -1196,7 +1196,7 @@ export function renderFavs(root, state, save, go) {
     <div class="page tight">
       ${list.length ? list.map((m) => `<a class="ms-row" href="#/mosques/place/${encodeURIComponent(m.id)}">
         <span class="ico badge">${icon('kaaba', 18)}</span>
-        <span class="txt"><b>${m.name || 'مسجد'}</b><small>${m.city || ''}</small></span>
+        <span class="txt"><b>${m.name ? localMosqueName(m.name) : 'مسجد'}</b><small>${m.city || ''}</small></span>
         <span class="val">${icon('chevron', 18)}</span></a>`).join('')
     : `<div class="empty">ما في مساجد محفوظة هون. افتح أي مسجد واضغط العلامة ليضل عندك.</div>`}
       <div class="ms-src">المفضلة محفوظة على جهازك.</div>
