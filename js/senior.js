@@ -286,7 +286,7 @@ function pop() {
   if (stack.length > 1) { stack.pop(); render(); }
   else render();
 }
-function go(v) { stack = [v]; render(); }
+function go(v) { stack = v === 'home' ? ['home'] : ['home', v]; render(); }
 
 /* ---------------- الرسم ---------------- */
 function header() {
@@ -593,7 +593,7 @@ function tapHandlers() {
       case 'back': pop(); break;
       case 'goDaily': push('daily'); break;
       case 'goQuran': push('quran'); break;
-      case 'goQuranPlay': { stack = ['quran']; push('reader', { s: S().q.s, a: S().q.a }); togglePlay(true); break; }
+      case 'goQuranPlay': { push('quran'); push('reader', { s: S().q.s, a: S().q.a }); togglePlay(true); break; }
       case 'goAdhkarMorning': { S().ad = { set: 'morning', i: 0 }; saveS(); push('adhkarRead'); break; }
       case 'goAdhkarEvening': { S().ad = { set: 'evening', i: 0 }; saveS(); push('adhkarRead'); break; }
       case 'goQibla': push('qibla'); break;
@@ -712,7 +712,7 @@ function nextDhikr(force) {
   const store = done[set.id] || (done[set.id] = {});
   if (force || (Number(store[idx]) || 0) < target) store[idx] = target;
   saveS();
-  if (idx + 1 >= items.length) { stack = ['adhkar']; render(); return; }
+  if (idx + 1 >= items.length) { stack = ['home', 'adhkar']; render(); return; }
   S().ad.i = idx + 1;
   saveS();
   render();
