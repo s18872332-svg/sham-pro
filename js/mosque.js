@@ -261,7 +261,7 @@ function buildMap(host, opts) {
   };
 
   wrap.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('[data-z]') || e.target.closest('.ms-pin')) return;
+    if (e.target.closest('[data-z]')) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     if (ptrs.size === 1) {
