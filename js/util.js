@@ -1,12 +1,12 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.159';
+export const BUILD = 'shampro-v1.6.160';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
 const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-import { lang } from './i18n.js';
+import { lang, localeTag } from './i18n.js';
 
 export const toAr = (v) => {
   const s = String(v);
@@ -23,6 +23,15 @@ export function fmtClock(hours) {
   let h = Math.floor(hours);
   let m = Math.round((hours - h) * 60);
   if (m === 60) { m = 0; h = (h + 1) % 24; }
+  if (lang() !== 'ar') {
+    /* صيغة ١٢/٢٤ حسب اللغة من Intl */
+    try {
+      const d = new Date();
+      d.setHours(h, m, 0, 0);
+      return new Intl.DateTimeFormat(localeTag(), { hour: 'numeric', minute: '2-digit' }).format(d);
+    } catch (e) { /* بيرجع للرقم العادي */ }
+    return `${pad2(h)}:${pad2(m)}`;
+  }
   return toAr(`${pad2(h)}:${pad2(m)}`);
 }
 
@@ -56,17 +65,32 @@ export function hijriParts(date = new Date()) {
 }
 
 export function hijriLine(date = new Date()) {
+  if (lang() !== 'ar') {
+    try {
+      return new Intl.DateTimeFormat(`${localeTag()}-u-ca-islamic-umalqura`, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+    } catch (e) { /* بيرجع للعربي */ }
+  }
   const h = hijriParts(date);
   return `${h.weekday} ${h.day} ${h.month} ${h.year}هـ`;
 }
 
-const gregFmt = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+const gregCache = {};
+const gregFmtFor = () => {
+  const k = lang();
+  if (!gregCache[k]) gregCache[k] = new Intl.DateTimeFormat(k === 'ar' ? 'ar-EG' : localeTag(), { day: 'numeric', month: 'long', year: 'numeric' });
+  return gregCache[k];
+};
 
 export function gregorianLine(date = new Date()) {
-  return gregFmt.format(date).replace(/[\u0660-\u0669]/g, (d) => d);
+  return gregFmtFor().format(date).replace(/[\u0660-\u0669]/g, (d) => d);
 }
 
 export function hijriShort(date = new Date()) {
+  if (lang() !== 'ar') {
+    try {
+      return new Intl.DateTimeFormat(`${localeTag()}-u-ca-islamic-umalqura`, { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+    } catch (e) { /* بيرجع للعربي */ }
+  }
   const h = hijriParts(date);
   return `${h.day} ${h.month} ${h.year}هـ`;
 }

@@ -3,6 +3,7 @@
    البيانات حقيقية: مساجد قريبة من OpenStreetMap عبر Overpass، والمشهورة من قائمة موثّقة بإحداثياتها.
    الخريطة: بلاطات OpenStreetMap/CARTO بستايل عاجي، بلا أي مكتبة خارجية. */
 import { $, $$, toAr, icon, toast, asList, sectionUnavailable, pad2 } from './util.js';
+import { lang } from './i18n.js';
 import * as Geo from './geo.js';
 
 let ctx = null;             /* { state, save, go, api } */
@@ -219,7 +220,7 @@ function aiFetch(m, onDone) {
   fetch(AI_BASE + '/mosque-services', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ deviceId: aiDevice(), mosque: { name: m.name || '', city: m.city || '', lat: m.lat, lng: m.lng } }),
+    body: JSON.stringify({ deviceId: aiDevice(), lang: lang(), mosque: { name: m.name || '', city: m.city || '', lat: m.lat, lng: m.lng } }),
     signal: ac ? ac.signal : undefined,
   })
     .then((r) => (r && r.ok ? r.json() : null))
