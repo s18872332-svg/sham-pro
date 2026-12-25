@@ -1178,7 +1178,7 @@ export async function renderFamous(root, state, save, go) {
     <div class="page tight">
       <a class="ms-hero-card" href="#/mosques/place/${hero.id}">
         <span class="ph" style="background-image:url(assets/mosque/${hero.photo})"></span>
-        <span class="txt"><b>${hero.name}</b><small>${hero.city} — ${hero.country}</small></span>
+        <span class="txt"><b>${localMosqueName(hero.name)}</b><small>${hero.city} — ${hero.country}</small></span>
       </a>
       <div class="ms-grid">
         ${data.slice(1).map((m) => `<a class="ms-tile" href="#/mosques/place/${m.id}">
