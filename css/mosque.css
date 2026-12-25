@@ -132,3 +132,11 @@
   border:1.2px solid var(--line,rgba(217,193,139,.28))}
 .ms-tile .nm{display:block;margin-top:7px;font-size:13.5px;font-weight:700;color:var(--ivory,#F5F2E9)}
 .ms-tile .ct{display:block;font-size:12px;font-weight:600;color:var(--muted,rgba(245,242,233,.6));margin-top:2px}
+
+/* شريط البحث العائم فوق الخريطة */
+.ms-search{position:absolute;top:14px;right:14px;left:14px;height:52px;display:flex;align-items:center;gap:10px;
+  padding:0 16px;border-radius:18px;background:rgba(245,242,233,.96);border:1.2px solid rgba(23,72,59,.14);
+  box-shadow:0 14px 28px -20px rgba(9,40,32,.8);color:#5C6B64;z-index:3}
+.ms-search input{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:14px;font-weight:600;color:#17483B}
+.ms-search input::placeholder{color:#8C9A93;font-weight:600}
+.ms-search input:focus{outline:none}

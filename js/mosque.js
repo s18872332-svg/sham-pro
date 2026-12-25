@@ -248,35 +248,84 @@ export async function renderHome(root, state, save, go) {
   root.innerHTML = `
     <div class="ms-home">
       <div class="ms-mapwrap" id="msMap"></div>
+      <div class="ms-search">${icon('search', 18)}<input id="msQ" type="search" placeholder="دوّر على مسجد…" /></div>
       <div class="ms-sheet">
         <div class="ms-grab"></div>
         <div class="ms-actions">
           <button class="ms-act" id="msNear">${icon('pin', 18)} المساجد القريبة منّي</button>
           <button class="ms-act gold" id="msWorld">${icon('target', 18)} استكشف العالم</button>
         </div>
-        <div class="ms-sect-h"><b>مساجد مشهورة</b><a href="#/mosques/famous">عرض الكل</a></div>
-        <div class="ms-strip" id="msStrip"></div>
+        <div id="msSections">
+          <div class="ms-sect-h"><b>مساجد مشهورة</b><a href="#/mosques/famous">عرض الكل</a></div>
+          <div class="ms-strip" id="msStrip"></div>
+        </div>
+        <div id="msResults" hidden></div>
       </div>
     </div>`;
   const l = loc();
   const map = buildMap($('#msMap'), { lat: l.lat, lng: l.lng, z: 14, tall: true });
   map.paint();
-  /* علامة موقع المستخدم */
-  const me = document.createElement('div');
-  me.className = 'ms-me';
-  me.dataset.lat = l.lat;
-  me.dataset.lng = l.lng;
-  me.innerHTML = '<i></i>';
-  $('.ms-marks', map.wrap).appendChild(me);
-  map.paint();
+
+  let nearby = [];
+  const meMark = () => {
+    const me = document.createElement('div');
+    me.className = 'ms-me';
+    me.dataset.lat = l.lat;
+    me.dataset.lng = l.lng;
+    me.innerHTML = '<i></i>';
+    $('.ms-marks', map.wrap).appendChild(me);
+    map.paint();
+  };
+  const pins = (items) => {
+    if (!items.length) { meMark(); return; }
+    map.addMarks(items.slice(0, 80).map((m) => ({ id: m.id, lat: m.lat, lng: m.lng, name: m.name })),
+      (id) => { location.hash = '#/mosques/place/' + encodeURIComponent(id); });
+    meMark();
+  };
+
+  const cached = cacheGet();
+  if (cached) { nearby = cached.items; pins(nearby); }
+  else meMark();
+  overpass(l.lat, l.lng, 5000).then((items) => { nearby = items; cacheSet(l.lat, l.lng, items); pins(items); }).catch(() => { /* بلا نت: بضل موقع المستخدم */ });
 
   const data = await ensure();
   $('#msStrip').innerHTML = data.map((m) => `
     <a class="ms-card" href="#/mosques/place/${m.id}">
-      <span class="ph" style="background-image:url(assets/mosque/${m.photo || 'umayyad.jpg'});background-position:${m.pos || 'center'}"></span>
+      <span class="ph" style="background-image:url(assets/mosque/${m.photo || 'umayyad.webp'});background-position:${m.pos || 'center'}"></span>
       <span class="nm">${m.name}</span>
       <span class="ct">${m.city}${m.country ? ' — ' + m.country : ''}</span>
     </a>`).join('') || '<div class="empty">ما قدرنا نحمّل قائمة المساجد المشهورة.</div>';
+
+  /* بحث: على المساجد القريبة + المشهورة */
+  const q = $('#msQ');
+  const results = $('#msResults');
+  const sections = $('#msSections');
+  const norm = (t) => String(t || '').toLowerCase().replace(/[\u064B-\u0652\u0670]/g, '');
+  let tmr = null;
+  q.addEventListener('input', () => {
+    clearTimeout(tmr);
+    tmr = setTimeout(() => {
+      const term = norm(q.value).trim();
+      if (term.length < 2) { results.hidden = true; results.innerHTML = ''; sections.hidden = false; return; }
+      const all = [...data.map((m) => ({ ...m, distance_m: distanceM(l.lat, l.lng, m.lat, m.lng) })),
+        ...nearby.map((m) => ({ ...m, distance_m: distanceM(l.lat, l.lng, m.lat, m.lng) }))];
+      const seen = new Set();
+      const hits = all.filter((m) => {
+        if (seen.has(m.id)) return false;
+        if (!norm(m.name).includes(term) && !norm(m.city).includes(term)) return false;
+        seen.add(m.id);
+        return true;
+      }).sort((a, b) => a.distance_m - b.distance_m).slice(0, 20);
+      sections.hidden = true;
+      results.hidden = false;
+      results.innerHTML = hits.length ? hits.map((m) => `<a class="ms-row" href="#/mosques/place/${encodeURIComponent(m.id)}">
+          <span class="ico badge">${icon('kaaba', 18)}</span>
+          <span class="txt"><b>${m.name || 'مسجد بدون اسم مسجّل'}</b><small>${m.city || ''}</small></span>
+          <span class="val">${fmtDist(m.distance_m)}</span></a>`).join('')
+        : `<div class="empty">ما في نتائج لـ«${q.value}».</div>`;
+    }, 220);
+  });
+
   $('#msNear').addEventListener('click', () => { location.hash = '#/mosques/nearby'; });
   $('#msWorld').addEventListener('click', () => { location.hash = '#/mosques/famous'; });
 }
@@ -428,7 +477,7 @@ export async function renderFamous(root, state, save, go) {
 export function renderFavs(root, state, save, go) {
   ctx = { state, save, go, api: ctx && ctx.api };
   const list = favs();
-  root.innerHTML = `${head('مساجدي', list.length ? `${toAr(list.length)} مسجد محفوظ` : 'ما في مساجد محفوظة', '#/mosques')}
+  root.innerHTML = `${head('مساجدي', list.length ? `مساجد محفوظة · ${toAr(list.length)}` : 'ما في مساجد محفوظة', '#/mosques')}
     <div class="page tight">
       ${list.length ? list.map((m) => `<a class="ms-row" href="#/mosques/place/${encodeURIComponent(m.id)}">
         <span class="ico badge">${icon('kaaba', 18)}</span>
@@ -443,5 +492,5 @@ export function renderFavs(root, state, save, go) {
 export function boot(api) { ctx = { ...(ctx || {}), api }; }
 export function rowSub(state) {
   const n = state && state.mosques && Array.isArray(state.mosques.favs) ? state.mosques.favs.length : 0;
-  return n ? `${toAr(n)} مسجد محفوظ · قريب منّي · مشهورة` : 'خريطة · قريب منّي · مساجد مشهورة';
+  return n ? `مساجد محفوظة · ${toAr(n)} · قريب منّي · مشهورة` : 'خريطة · قريب منّي · مساجد مشهورة';
 }
