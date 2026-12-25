@@ -123,18 +123,47 @@ function buildMap(host, opts) {
   const o = opts || {};
   const wrap = document.createElement('div');
   wrap.className = 'ms-map' + (o.tall ? ' tall' : '');
-  wrap.innerHTML = `<div class="ms-tiles"></div><div class="ms-marks"></div>
+  wrap.innerHTML = `<div class="ms-tiles a"></div><div class="ms-tiles b"></div>
+    <div class="ms-marks"></div>
     <div class="ms-attrib">© مساهمو OpenStreetMap</div>
-    <div class="ms-zoom"><button data-z="in" aria-label="تكبير">+</button><button data-z="out" aria-label="تصغير">−</button></div>`;
+    <div class="ms-zoom">
+      <button data-z="in" aria-label="تكبير">+</button>
+      <button data-z="out" aria-label="تصغير">−</button>
+      <button data-z="me" aria-label="موقعي" class="me">${icon('target', 20)}</button>
+    </div>`;
   host.appendChild(wrap);
-  const tiles = wrap.querySelector('.ms-tiles');
+  const layers = [wrap.querySelector('.ms-tiles.a'), wrap.querySelector('.ms-tiles.b')];
+  let active = 0;
   const marks = wrap.querySelector('.ms-marks');
   const st = { z: o.z || 15, lat: o.lat, lng: o.lng };
+  const home = { z: o.z || 15, lat: o.lat, lng: o.lng };
+  const ZMIN = 3;
+  const ZMAX = 19;
+  const clampZ = (z) => Math.max(ZMIN, Math.min(ZMAX, z));
+  const ptrs = new Map();
   let dragging = false;
   let last = null;
   let moved = false;
+  let pinch = null;
+  let lastTap = { t: 0, x: 0, y: 0 };
 
-  function paint() {
+  function paintMarks() {
+    const w = wrap.clientWidth || 360;
+    const h = wrap.clientHeight || 320;
+    const c = project(st.lat, st.lng, st.z);
+    const left = c.x - w / 2;
+    const top = c.y - h / 2;
+    marks.querySelectorAll('[data-lat]').forEach((m) => {
+      const p = project(Number(m.dataset.lat), Number(m.dataset.lng), st.z);
+      const x = Math.round(p.x - left);
+      const y = Math.round(p.y - top);
+      m.style.transform = `translate(${x}px,${y}px)`;
+      m.style.display = (x < -60 || x > w + 60 || y < -60 || y > h + 60) ? 'none' : '';
+    });
+  }
+
+  /* طبقتين بلاطات: الجديدة بتظهر فوق القديمة، والقديمة بتنشال بعد ما تتحمّل */
+  function paintTiles(keepOld) {
     const w = wrap.clientWidth || 360;
     const h = wrap.clientHeight || 320;
     const c = project(st.lat, st.lng, st.z);
@@ -145,6 +174,8 @@ function buildMap(host, opts) {
     const x1 = Math.floor((left + w) / TILE);
     const y1 = Math.floor((top + h) / TILE);
     const max = 2 ** st.z;
+    const next = layers[1 - active];
+    const prev = layers[active];
     let html = '';
     for (let x = x0; x <= x1; x++) {
       for (let y = y0; y <= y1; y++) {
@@ -152,15 +183,51 @@ function buildMap(host, opts) {
         const tx = ((x % max) + max) % max;
         const sx = Math.round(x * TILE - left);
         const sy = Math.round(y * TILE - top);
-        html += `<img src="${TILE_URL(st.z, tx, y)}" style="left:${sx}px;top:${sy}px" alt="" loading="lazy">`;
+        html += `<img src="${TILE_URL(st.z, tx, y)}" style="left:${sx}px;top:${sy}px" alt="" decoding="async">`;
       }
     }
-    tiles.innerHTML = html;
-    marks.querySelectorAll('[data-lat]').forEach((m) => {
-      const p = project(Number(m.dataset.lat), Number(m.dataset.lng), st.z);
-      m.style.transform = `translate(${Math.round(p.x - left)}px,${Math.round(p.y - top)}px)`;
-      m.style.display = (p.x - left < -60 || p.x - left > w + 60 || p.y - top < -60 || p.y - top > h + 60) ? 'none' : '';
+    next.innerHTML = html;
+    next.classList.add('on');
+    const imgs = Array.from(next.querySelectorAll('img'));
+    let done = false;
+    const swap = () => {
+      if (done) return;
+      done = true;
+      active = 1 - active;
+      if (!keepOld) { prev.classList.remove('on'); prev.innerHTML = ''; }
+    };
+    if (!imgs.length) { swap(); return; }
+    let pending = imgs.length;
+    imgs.forEach((im) => {
+      if (im.complete) { pending -= 1; return; }
+      const fin = () => { pending -= 1; if (pending <= 0) swap(); };
+      im.addEventListener('load', fin, { once: true });
+      im.addEventListener('error', fin, { once: true });
     });
+    if (pending <= 0) swap();
+    setTimeout(swap, 900);
+    paintMarks();
+  }
+
+  function paint() { paintTiles(false); }
+
+  /* تكبير حول نقطة على الشاشة — العلامات بتضل مضبوطة */
+  function zoomTo(nz, sx, sy) {
+    const z2 = clampZ(Math.round(nz));
+    const w = wrap.clientWidth || 360;
+    const h = wrap.clientHeight || 320;
+    const ax = sx == null ? w / 2 : sx;
+    const ay = sy == null ? h / 2 : sy;
+    if (z2 === st.z) return;
+    const c = project(st.lat, st.lng, st.z);
+    const geo = unproject(c.x - w / 2 + ax, c.y - h / 2 + ay, st.z);
+    st.z = z2;
+    const p2 = project(geo.lat, geo.lng, st.z);
+    const nc = unproject(p2.x - ax + w / 2, p2.y - ay + h / 2, st.z);
+    st.lat = nc.lat;
+    st.lng = nc.lng;
+    if (o.onZoom) o.onZoom(st.z);
+    paintTiles(true);
   }
 
   function addMarks(list, onPick, selectedId) {
@@ -172,24 +239,59 @@ function buildMap(host, opts) {
       if (moved) return;
       if (onPick) onPick(b.dataset.id);
     }));
-    paint();
+    paintMarks();
   }
 
   wrap.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => {
-    const next = st.z + (b.dataset.z === 'in' ? 1 : -1);
-    st.z = Math.max(3, Math.min(19, next));
-    if (o.onZoom) o.onZoom(st.z);
-    paint();
+    const k = b.dataset.z;
+    if (k === 'me') {
+      st.z = home.z;
+      st.lat = home.lat;
+      st.lng = home.lng;
+      paintTiles(true);
+      return;
+    }
+    zoomTo(st.z + (k === 'in' ? 1 : -1), null, null);
   }));
+
+  const rel = (e) => {
+    const r = wrap.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
 
   wrap.addEventListener('pointerdown', (e) => {
     if (e.target.closest('[data-z]') || e.target.closest('.ms-pin')) return;
-    dragging = true;
-    moved = false;
-    last = { x: e.clientX, y: e.clientY };
-    wrap.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    if (ptrs.size === 1) {
+      dragging = true;
+      moved = false;
+      last = { x: e.clientX, y: e.clientY };
+    } else if (ptrs.size === 2) {
+      dragging = false;
+      const arr = Array.from(ptrs.values());
+      const p = rel({ clientX: (arr[0].x + arr[1].x) / 2, clientY: (arr[0].y + arr[1].y) / 2 });
+      pinch = { dist: Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y), z: st.z, ax: p.x, ay: p.y };
+    }
   });
+
   wrap.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size >= 2 && pinch) {
+      const arr = Array.from(ptrs.values());
+      const dist = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+      if (pinch.dist < 8) return;
+      const want = pinch.z + Math.log2(dist / pinch.dist);
+      const step = Math.round(want);
+      if (step !== st.z) {
+        const p = rel({ clientX: (arr[0].x + arr[1].x) / 2, clientY: (arr[0].y + arr[1].y) / 2 });
+        zoomTo(step, p.x, p.y);
+        pinch.dist = dist;
+        pinch.z = st.z;
+      }
+      return;
+    }
     if (!dragging) return;
     const dx = e.clientX - last.x;
     const dy = e.clientY - last.y;
@@ -199,17 +301,35 @@ function buildMap(host, opts) {
     const p = unproject(c.x - dx, c.y - dy, st.z);
     st.lat = p.lat;
     st.lng = p.lng;
-    paint();
+    paintMarks();
+    paintTiles(false);
   });
-  wrap.addEventListener('pointerup', () => { dragging = false; setTimeout(() => { moved = false; }, 60); });
-  wrap.addEventListener('pointercancel', () => { dragging = false; });
 
-  /* تكبير بالعجلة على الحاسوب */
+  const up = (e) => {
+    const wasSingle = ptrs.size === 1;
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (ptrs.size === 0) dragging = false;
+    if (wasSingle && !moved) {
+      const now = Date.now();
+      const p = rel(e);
+      if (now - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 34) {
+        zoomTo(st.z + 1, p.x, p.y);
+        lastTap = { t: 0, x: 0, y: 0 };
+      } else {
+        lastTap = { t: now, x: p.x, y: p.y };
+      }
+    }
+    setTimeout(() => { moved = false; }, 60);
+  };
+  wrap.addEventListener('pointerup', up);
+  wrap.addEventListener('pointercancel', up);
+
   wrap.addEventListener('wheel', (e) => {
     if (!e.ctrlKey && Math.abs(e.deltaY) < 12) return;
     e.preventDefault();
-    st.z = Math.max(3, Math.min(19, st.z + (e.deltaY < 0 ? 1 : -1)));
-    paint();
+    const p = rel(e);
+    zoomTo(st.z + (e.deltaY < 0 ? 1 : -1), p.x, p.y);
   }, { passive: false });
 
   return { wrap, addMarks, paint, state: st, center: () => ({ lat: st.lat, lng: st.lng }) };

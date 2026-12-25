@@ -37,6 +37,8 @@
 /* الخريطة */
 .ms-map{position:relative;overflow:hidden;height:300px;background:#EDE7D8;touch-action:none;border-radius:20px}
 .ms-map.tall{height:100%;border-radius:0}
+.ms-tiles{position:absolute;inset:0;opacity:0;transition:opacity .16s linear}
+.ms-tiles.on{opacity:1}
 .ms-tiles img{position:absolute;width:256px;height:256px;user-select:none;pointer-events:none;
   filter:saturate(.7) sepia(.18) brightness(.94) contrast(.96)}
 .ms-marks{position:absolute;inset:0;pointer-events:none}
@@ -51,9 +53,12 @@
   border:3px solid #fff;box-shadow:0 0 0 6px rgba(45,127,249,.18)}
 .ms-attrib{position:absolute;left:6px;bottom:6px;font-size:10px;font-weight:600;color:#3D4B46;
   background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;pointer-events:none}
-.ms-zoom{position:absolute;right:8px;bottom:8px;display:grid;gap:6px}
-.ms-zoom button{width:38px;height:38px;border-radius:12px;border:1.2px solid rgba(23,72,59,.2);background:rgba(255,255,255,.94);
-  color:#17483B;font:inherit;font-size:20px;font-weight:700;line-height:1}
+.ms-zoom{position:absolute;right:14px;bottom:64px;display:grid;gap:10px;z-index:4}
+.ms-zoom button{width:56px;height:56px;border-radius:16px;border:1.4px solid rgba(23,72,59,.22);
+  background:rgba(255,255,255,.96);color:#17483B;font:inherit;font-size:26px;font-weight:700;line-height:1;
+  display:grid;place-items:center;box-shadow:0 10px 22px -14px rgba(9,40,32,.75)}
+.ms-zoom button.me{background:#17483B;color:#F0E0B8;border-color:rgba(240,224,184,.5)}
+.ms-zoom button:active{transform:scale(.94)}
 
 /* شرائح النطاق */
 .ms-ranges{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
