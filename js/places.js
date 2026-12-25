@@ -45,8 +45,9 @@ export async function fetchPlace(lat, lng) {
       const a = (j && j.address) || {};
       const city = a.city || a.town || a.village || a.municipality || a.county || '';
       const country = a.country || '';
-      if (!city && !country) return null;
-      const val = { city, country };
+      const name = j && j.name ? String(j.name) : '';
+      if (!city && !country && !name) return null;
+      const val = { city, country, name };
       const k = cacheKey(lat, lng, code);
       mem.set(k, val);
       const all = readAll();
@@ -71,6 +72,28 @@ export const SURAH_LATIN = ['Al-Fatihah', 'Al-Baqarah', 'Ali \u2019Imran', 'An-N
   'Ash-Shams', 'Al-Layl', 'Ad-Duha', 'Ash-Sharh', 'At-Tin', 'Al-\u2019Alaq', 'Al-Qadr', 'Al-Bayyinah', 'Az-Zalzalah', 'Al-\u2019Adiyat',
   'Al-Qari\u2019ah', 'At-Takathur', 'Al-\u2019Asr', 'Al-Humazah', 'Al-Fil', 'Quraysh', 'Al-Ma\u2019un', 'Al-Kawthar', 'Al-Kafirun', 'An-Nasr',
   'Al-Masad', 'Al-Ikhlas', 'Al-Falaq', 'An-Nas'];
+
+/* نقل الاسم العربي لحروف لاتينية — للغات اللي ما عندها اسم مترجم جاهز */
+const TR = {
+  'ا': 'a', 'أ': 'a', 'إ': 'i', 'آ': 'a', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'h', 'خ': 'kh',
+  'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z',
+  'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'w',
+  'ي': 'y', 'ى': 'a', 'ة': 'a', 'ء': '', 'ئ': 'i', 'ؤ': 'u', 'پ': 'p', 'چ': 'ch', 'ژ': 'zh', 'گ': 'g', 'ڤ': 'v',
+};
+export function translitAr(text) {
+  const s = String(text || '')
+    .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  let out = '';
+  for (const ch of s) {
+    if (TR[ch] != null) out += TR[ch];
+    else if (/[A-Za-z0-9]/.test(ch)) out += ch;
+    else if (/\s|·|-|—|\(|\)|\//.test(ch)) out += ch;
+    else out += ch;                       /* أي حرف غير عربي بينضل متل ما هو */
+  }
+  return out.replace(/\s+/g, ' ').trim().replace(/^\w/, (c) => c.toUpperCase());
+}
 
 export function surahName(no, arabicName) {
   if (lang() === 'ar') return arabicName || '';

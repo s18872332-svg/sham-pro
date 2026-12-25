@@ -609,6 +609,7 @@ const pushAlerts = () => {
         at: t('notif.at'),        /* فيه {p} */
         card: t('notif.card'),    /* فيه {h} و{m} بس */
         left: t('time.left'),     /* فيه {h} {m} {s} */
+        leftMin: t('notif.leftMin'),  /* أقل من ساعة: {m} بس */
       };
       window.ShamNative.setPrayerAlerts(JSON.stringify(out));
     }

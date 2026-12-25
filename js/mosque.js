@@ -4,6 +4,7 @@
    الخريطة: بلاطات OpenStreetMap/CARTO بستايل عاجي، بلا أي مكتبة خارجية. */
 import { $, $$, toAr, icon, toast, asList, sectionUnavailable, pad2 } from './util.js';
 import { lang } from './i18n.js';
+import { fetchPlace, cachedPlace, translitAr } from './places.js';
 import * as Geo from './geo.js';
 
 let ctx = null;             /* { state, save, go, api } */
@@ -1109,8 +1110,8 @@ export async function renderPlace(root, state, save, go, id) {
         <a class="ms-glass right" href="#/mosques" aria-label="رجوع">${icon('back', 20)}</a>
         <button class="ms-glass left${isFav(m.id) ? ' on' : ''}" id="msFav" aria-label="المفضلة">${icon('bookmarks', 20)}</button>
         <div class="ms-hero-txt">
-          <div class="nm">${m.name || 'مسجد بدون اسم مسجّل'}</div>
-          <div class="ct">${[m.city, m.country].filter(Boolean).join(' — ') || 'موقع غير معروف'}<span class="ms-badge">${fmtDist(d)}</span></div>
+          <div class="nm" id="msName">${m.name || 'مسجد بدون اسم مسجّل'}</div>
+          <div class="ct" id="msPlace">${[m.city, m.country].filter(Boolean).join(' — ') || 'موقع غير معروف'}<span class="ms-badge">${fmtDist(d)}</span></div>
         </div>
       </div>
       <div class="ms-body">
@@ -1144,6 +1145,24 @@ export async function renderPlace(root, state, save, go, id) {
     $('#msFav').classList.toggle('on', isFav(m.id));
     toast(isFav(m.id) ? 'انضاف للمفضلة' : 'انشال من المفضلة');
   });
+
+  /* اسم المسجد بحروف لغة الواجهة (نقل)، والمدينة/البلد من مزوّد الخرائط بكاش */
+  if (lang() !== 'ar') {
+    const nmEl = $('#msName');
+    const plEl = $('#msPlace');
+    if (nmEl && m.name && nmEl.isConnected) nmEl.textContent = translitAr(m.name);
+    const paint = (v) => {
+      if (!v || !plEl || !plEl.isConnected) return;
+      if (!v.city && !v.country) return;
+      const badge = plEl.querySelector('.ms-badge');
+      const line = [v.city || m.city, v.country || m.country].filter(Boolean).join(' — ');
+      plEl.textContent = line;
+      if (badge) plEl.appendChild(badge);
+    };
+    const hit = cachedPlace(m.lat, m.lng);
+    if (hit) paint(hit);
+    else fetchPlace(m.lat, m.lng).then(paint).catch(() => {});
+  }
 }
 
 /* ٤ — المساجد المشهورة */
