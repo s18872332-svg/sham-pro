@@ -487,7 +487,7 @@ export function renderReader(root, n, state, save) {
     <div class="page-head">
       <a class="icon-btn" href="#/quran" aria-label="رجوع">${icon('back', 20)}</a>
       <div>
-        <h1>${surahName(n)}</h1>
+        <h1>${t('academy.surahLabel', { name: surahName(n) })}</h1>
         <div class="sub">${t(meta.rev)} · ${toAr(meta.count)} ${t('quran.ayahWord')} · ${t('quran.surahNo', { n: toAr(n) })}</div>
       </div>
       <div class="spacer"></div>

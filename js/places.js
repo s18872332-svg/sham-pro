@@ -73,6 +73,8 @@ export const SURAH_LATIN = ['Al-Fatihah', 'Al-Baqarah', 'Ali \u2019Imran', 'An-N
   'Al-Qari\u2019ah', 'At-Takathur', 'Al-\u2019Asr', 'Al-Humazah', 'Al-Fil', 'Quraysh', 'Al-Ma\u2019un', 'Al-Kawthar', 'Al-Kafirun', 'An-Nasr',
   'Al-Masad', 'Al-Ikhlas', 'Al-Falaq', 'An-Nas'];
 
+export const SURAH_TR = ['Fâtiha', 'Bakara', 'Âl-i İmrân', 'Nisâ', 'Mâide', 'En’âm', 'A’râf', 'Enfâl', 'Tevbe', 'Yûnus', 'Hûd', 'Yûsuf', 'Ra’d', 'İbrâhîm', 'Hicr', 'Nahl', 'İsrâ', 'Kehf', 'Meryem', 'Tâhâ', 'Enbiyâ', 'Hac', 'Mü’minûn', 'Nûr', 'Furkân', 'Şuarâ', 'Neml', 'Kasas', 'Ankebût', 'Rûm', 'Lokmân', 'Secde', 'Ahzâb', 'Sebe', 'Fâtır', 'Yâsîn', 'Sâffât', 'Sâd', 'Zümer', 'Gâfir', 'Fussilet', 'Şûrâ', 'Zuhruf', 'Duhân', 'Câsiye', 'Ahkâf', 'Muhammed', 'Fetih', 'Hucurât', 'Kâf', 'Zâriyât', 'Tûr', 'Necm', 'Kamer', 'Rahmân', 'Vâkıa', 'Hadîd', 'Mücâdele', 'Haşr', 'Mümtehine', 'Saf', 'Cum’a', 'Münâfikûn', 'Teğâbün', 'Talâk', 'Tahrîm', 'Mülk', 'Kalem', 'Hâkka', 'Meâric', 'Nûh', 'Cin', 'Müzzemmil', 'Müddessir', 'Kıyâme', 'İnsân', 'Mürselât', 'Nebe', 'Nâziât', 'Abese', 'Tekvîr', 'İnfitâr', 'Mutaffifîn', 'İnşikâk', 'Bürûc', 'Târık', 'A’lâ', 'Gâşiye', 'Fecr', 'Beled', 'Şems', 'Leyl', 'Duhâ', 'İnşirâh', 'Tîn', 'Alak', 'Kadir', 'Beyyine', 'Zelzele', 'Âdiyât', 'Kâria', 'Tekâsür', 'Asr', 'Hümeze', 'Fîl', 'Kureyş', 'Mâûn', 'Kevser', 'Kâfirûn', 'Nasr', 'Tebbet', 'İhlâs', 'Felak', 'Nâs'];
+
 /* نقل الاسم العربي لحروف لاتينية — للغات اللي ما عندها اسم مترجم جاهز */
 const TR = {
   'ا': 'a', 'أ': 'a', 'إ': 'i', 'آ': 'a', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'h', 'خ': 'kh',
@@ -150,7 +152,14 @@ export function localMosqueName(original) {
 }
 
 export function surahName(no, arabicName) {
-  if (lang() === 'ar') return arabicName || '';
+  if (lang() === 'ar') {
+    /* الاسم بلا تشكيل ولا همزة وصل — «سورة الفاتحة» مو «سورة ٱلْفَاتِحَةِ» */
+    return String(arabicName || '')
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+      .replace(/\u0671/g, '\u0627')
+      .trim();
+  }
   const i = Number(no) - 1;
+  if (lang() === 'tr') return SURAH_TR[i] || SURAH_LATIN[i] || arabicName || '';
   return SURAH_LATIN[i] || arabicName || '';
 }

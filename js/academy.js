@@ -1,6 +1,7 @@
 /* SHAM PRO — أكاديمية القرآن: مستويات · حفظ · تلاوة · تصحيح · شهادة */
 import { $, $$, toAr, icon, toast, decorateFrames, todayKey, openSheet } from './util.js';
 import { t, lang } from './i18n.js';
+import { surahName as surahLatin } from './places.js';
 
 const ENDPOINT = 'https://sham-ai.sweets-subhi.workers.dev';
 const RECITER = 'https://everyayah.com/data/Alafasy_128kbps/';
@@ -55,7 +56,12 @@ export async function loadQuran() {
 }
 
 const surahOf = (n) => (quran() || [])[n - 1] || null;
-const surahName = (n) => NAMES[n] || bare((surahOf(n) || {}).name || '').replace(/^ٱ/, '') || 'سورة ' + toAr(n);
+const surahName = (n) => {
+  const ar = NAMES[n] || bare((surahOf(n) || {}).name || '').replace(/^ٱ/, '') || '';
+  if (lang() === 'ar') return ar || String(n);
+  return surahLatin(n, ar);
+};
+const surahLabel = (n) => t('academy.surahLabel', { name: surahName(n) });
 const ayahsOf = (n) => { const s = surahOf(n); return s && Array.isArray(s.ayahs) ? s.ayahs : []; };
 
 function surahState(a, n) {
@@ -244,7 +250,7 @@ export function renderSurahs(root, state, save, deps = {}) {
       return `
         <a class="frame ac-sr ${st.code}" href="#/academy/surah/${n}">
           <span class="ac-num">${toAr(list.indexOf(n) + 1)}</span>
-          <div class="ac-srt"><b>سورة ${surahName(n)}</b><small>${bare(ayahsOf(n)[0] || '').slice(0, 26)}… · <span>${toAr(st.total)} آية</span></small>
+          <div class="ac-srt"><b>${surahLabel(n)}</b><small>${bare(ayahsOf(n)[0] || '').slice(0, 26)}… · <span>${toAr(st.total)} آية</span></small>
             <div class="bar"><i style="width:${pct}%"></i></div></div>
           <span class="ac-state ${st.code}">${st.label}</span>
         </a>`;
@@ -283,7 +289,7 @@ export function renderSurah(root, state, save, deps = {}, num, mode = 'read') {
   const ayahs = ayahsOf(n);
   stopAudio();
   if (!ayahs.length) {
-    root.innerHTML = `<div class="page-head"><a class="icon-btn" href="#/academy/surahs">${icon('back', 20)}</a><div><h1>سورة ${surahName(n)}</h1></div><div class="spacer"></div></div>
+    root.innerHTML = `<div class="page-head"><a class="icon-btn" href="#/academy/surahs">${icon('back', 20)}</a><div><h1>${surahLabel(n)}</h1></div><div class="spacer"></div></div>
       <div class="page"><div class="empty">تعذّر تحميل نص السورة</div></div>`;
     return;
   }
@@ -293,7 +299,7 @@ export function renderSurah(root, state, save, deps = {}, num, mode = 'read') {
   root.innerHTML = `
     <div class="page-head">
       <a class="icon-btn" href="#/academy/surahs" aria-label="رجوع">${icon('back', 20)}</a>
-      <div><h1>سورة ${surahName(n)}</h1><div class="sub">${t('academy.ayahsN', { n: toAr(ayahs.length) })} · ${st.label}</div></div>
+      <div><h1>${surahLabel(n)}</h1><div class="sub">${t('academy.ayahsN', { n: toAr(ayahs.length) })} · ${st.label}</div></div>
       <div class="spacer"></div>
       <button class="icon-btn" id="acPlayAll" aria-label="تشغيل">${icon('play', 18)}</button>
     </div>
@@ -560,7 +566,7 @@ function bodyRecite(body, state, save, n, ayahs, a, deps) {
     <div class="frame ac-rec" id="acAfter" hidden>
       <div class="ac-rectop">
         <span class="badge-ico">${icon('mic', 16)}</span>
-        <div class="t"><small>${t('academy.yourRec')}</small><b>${t('academy.recTitle', { surah: '<span>' + 'سورة ' + surahName(n) + '</span>', a: toAr(from), b: toAr(to) })}</b></div>
+        <div class="t"><small>${t('academy.yourRec')}</small><b>${t('academy.recTitle', { surah: '<span>' + surahLabel(n) + '</span>', a: toAr(from), b: toAr(to) })}</b></div>
         <span class="ac-dur" id="acDur">٠٠:٠٠</span>
       </div>
       <div class="ac-player">
