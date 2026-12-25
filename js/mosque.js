@@ -402,8 +402,11 @@ function loc() {
 }
 
 /* طلب الموقع — بيصير بس لما يضغط المستخدم «موقعي» أو «القريبة منّي» */
+let geoErr = null;                 /* آخر سبب فشل: gps_off / denied / timeout / failed */
 function geolocate() {
-  return Geo.fix().then((p) => ({ lat: p.lat, lng: p.lng })).catch(() => null);
+  return Geo.fix()
+    .then((p) => { geoErr = null; return { lat: p.lat, lng: p.lng }; })
+    .catch((e) => { geoErr = String((e && e.error) || 'failed'); return null; });
 }
 function setGps(pos) {
   const ms = msState();
@@ -429,7 +432,8 @@ function pickCity(after) {
 function locPanel(opt) {
   const o = opt || {};
   Geo.blockedSheet({
-    reason: Geo.perm() === 'denied' ? 'denied' : 'failed',
+    reason: Geo.perm() === 'denied' ? 'denied'
+      : (geoErr === 'gps_off' || geoErr === 'gps-off') ? 'gps-off' : 'failed',
     headline: o.text,
     /* الشيت بيضل مفتوح لحتى يوصل الرد — ما بينعاد فتحه، فما في رجفة */
     onFix: (p) => { setGps(p); if (o.onDone) o.onDone(); toast('تم تحديد موقعك'); },
@@ -608,11 +612,17 @@ export async function renderNearby(root, state, save, go) {
       ${withButtons ? `<div class="b">
         <button class="ms-btn solid" id="msLocBtn">${icon('target', 18)} فعّل الموقع</button>
         <button class="ms-btn out" id="msCityBtn">${icon('pin', 18)} اختار مدينتك</button>
+        ${geoErr === 'gps_off' || geoErr === 'gps-off'
+          ? '<button class="ms-btn out" id="msGpsBtn">افتح إعدادات الموقع</button>' : ''}
       </div>` : ''}</div>`;
     const lb = $('#msLocBtn', noteEl);
     const cb = $('#msCityBtn', noteEl);
+    const gb = $('#msGpsBtn', noteEl);
     if (lb) lb.addEventListener('click', () => { notice('عم نحدد موقعك…', false); askGps(); });
     if (cb) cb.addEventListener('click', () => pickCity(() => renderNearby(root, state, save, go)));
+    if (gb) gb.addEventListener('click', () => {
+      if (!Geo.openSettings('gps')) toast('افتح إعدادات الجهاز ← الموقع');
+    });
   };
 
   const paint = (a, items, offline) => {
@@ -670,9 +680,14 @@ export async function renderNearby(root, state, save, go) {
     askGps.busy = false;
     if (!pos) {
       const a = loc();
-      notice(a.city
-        ? `ما قدرنا نحدد موقعك. عم نعرض مساجد ${a.city} — المسافات من مركز المدينة.`
-        : 'ما قدرنا نحدد موقعك. اسمح للتطبيق بالوصول للموقع، أو اختار مدينتك لنعرضلك المساجد حواليها.', true);
+      const noGps = geoErr === 'gps_off' || geoErr === 'gps-off';
+      notice(noGps
+        ? (a.city
+          ? `خدمة الموقع مقفولة بالجهاز — فعّلها من إعدادات الجهاز، أو اختار مدينتك. عم نعرض مساجد ${a.city}.`
+          : 'خدمة الموقع مقفولة بالجهاز — فعّلها من إعدادات الجهاز، أو اختار مدينتك لنعرضلك المساجد حواليها.')
+        : (a.city
+          ? `ما قدرنا نحدد موقعك. عم نعرض مساجد ${a.city} — المسافات من مركز المدينة.`
+          : 'ما قدرنا نحدد موقعك. اسمح للتطبيق بالوصول للموقع، أو اختار مدينتك لنعرضلك المساجد حواليها.'), true);
       if (a.city) { setSub(`${a.city} — المسافات من مركز المدينة`); fetchFor(a); }
       else {
         setSub('');
