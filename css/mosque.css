@@ -41,7 +41,7 @@
 .ms-tiles.on{opacity:1}
 .ms-tiles img{position:absolute;width:256px;height:256px;user-select:none;pointer-events:none}
 /* تلوين الخريطة بطبقة ثابتة فوقها — بلا filter على البلاطات (الـfilter مع الـscale بيجبر إعادة رسم كل إطار = رجفة) */
-.ms-tint{position:absolute;inset:0;pointer-events:none;background:rgba(214,192,150,.16);box-shadow:inset 0 0 0 999px rgba(20,40,34,.05)}
+.ms-tint{position:absolute;inset:0;pointer-events:none;background:rgba(196,166,116,.13)}
 /* أثناء الإيماءة: بلا أي fade بين مستويات البلاطات (الـfade بيبان متل رجفة) */
 .ms-map.moving .ms-tiles{transition:none}
 .ms-marks{position:absolute;inset:0;pointer-events:none}
