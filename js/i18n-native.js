@@ -136,7 +136,10 @@ export const NATIVE_UI = {
     "alafasy": "مشاري راشد العفاسي",
     "amadi": "أحمد العمادي",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (صوت المنبه مكتوم)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (صوت الرنين مكتوم)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (صوت الرنين مكتوم)",
+    "ui.exact.hint": "افتح إعدادات النظام ← التطبيقات ← شام برو ← المنبهات والتذكيرات",
+    "ui.bg.hint": "افتح الإعدادات ← التطبيقات ← شام برو ← التشغيل التلقائي، وشغّله",
+    "ui.keep.sub2": "التنبيهات بتوصل حتى لو التطبيق مسكّر — بس بدها ٣ إعدادات من نظام الموبايل."
   },
   en: {
     "notif.adhanTitle": "Adhan",
@@ -273,7 +276,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (alarm sound is muted)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (ring sound is muted)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (ring sound is muted)",
+    "ui.exact.hint": "Open system settings ← Apps ← SHAM PRO ← Alarms & reminders",
+    "ui.bg.hint": "Open Settings ← Apps ← SHAM PRO ← Autostart, and turn it on",
+    "ui.keep.sub2": "Alerts arrive even when the app is closed — but they need 3 settings from the phone system."
   },
   tr: {
     "notif.adhanTitle": "Ezan",
@@ -410,7 +416,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (alarm sesi kısık)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (zil sesi kısık)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (zil sesi kısık)",
+    "ui.exact.hint": "Sistem ayarlarını aç ← Uygulamalar ← SHAM PRO ← Alarmlar ve hatırlatıcılar",
+    "ui.bg.hint": "Ayarları aç ← Uygulamalar ← SHAM PRO ← Otomatik başlat, ve aç",
+    "ui.keep.sub2": "Uygulama kapalıyken bile uyarılar gelir — ama telefonun sisteminden 3 ayar gerekiyor."
   },
   fr: {
     "notif.adhanTitle": "Adhan",
@@ -547,7 +556,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (son d’alarme coupé)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (sonnerie coupée)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (sonnerie coupée)",
+    "ui.exact.hint": "Ouvrez les réglages système ← Applications ← SHAM PRO ← Alarmes et rappels",
+    "ui.bg.hint": "Ouvrez Réglages ← Applications ← SHAM PRO ← Démarrage auto, puis activez-le",
+    "ui.keep.sub2": "Les alertes arrivent même application fermée — mais il faut 3 réglages du système du téléphone."
   },
   de: {
     "notif.adhanTitle": "Adhan",
@@ -684,7 +696,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (Alarmton stumm)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (Klingelton stumm)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (Klingelton stumm)",
+    "ui.exact.hint": "Systemeinstellungen öffnen ← Apps ← SHAM PRO ← Alarme und Erinnerungen",
+    "ui.bg.hint": "Einstellungen öffnen ← Apps ← SHAM PRO ← Autostart, und einschalten",
+    "ui.keep.sub2": "Alarme kommen auch bei geschlossener App — sie brauchen aber 3 Einstellungen im Handy-System."
   },
   es: {
     "notif.adhanTitle": "Adhan",
@@ -821,7 +836,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (sonido de alarma silenciado)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (tono de llamada silenciado)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (tono de llamada silenciado)",
+    "ui.exact.hint": "Abre los ajustes del sistema ← Aplicaciones ← SHAM PRO ← Alarmas y recordatorios",
+    "ui.bg.hint": "Abre Ajustes ← Aplicaciones ← SHAM PRO ← Inicio automático, y actívalo",
+    "ui.keep.sub2": "Los avisos llegan aunque la aplicación esté cerrada, pero necesitan 3 ajustes del sistema del teléfono."
   },
   ru: {
     "notif.adhanTitle": "Азан",
@@ -958,7 +976,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (звук будильника выключен)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (звук звонка выключен)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (звук звонка выключен)",
+    "ui.exact.hint": "Откройте настройки системы ← Приложения ← SHAM PRO ← Будильники и напоминания",
+    "ui.bg.hint": "Откройте Настройки ← Приложения ← SHAM PRO ← Автозапуск и включите его",
+    "ui.keep.sub2": "Сигналы приходят даже при закрытом приложении — но нужны 3 настройки в системе телефона."
   },
   ur: {
     "notif.adhanTitle": "اذان",
@@ -1095,7 +1116,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (الارم کی آواز بند)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (رنگ ٹون بند)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (رنگ ٹون بند)",
+    "ui.exact.hint": "سسٹم کی ترتیبات کھولیں ← ایپس ← شام برو ← المنبہات اور یاد دہانیاں",
+    "ui.bg.hint": "ترتیبات کھولیں ← ایپس ← شام برو ← آٹو اسٹارٹ، اور اسے چالو کریں",
+    "ui.keep.sub2": "تنبیہات ایپ بند ہونے پر بھی پہنچتی ہیں — مگر موبائل کے سسٹم سے ۳ ترتیبات چاہیے۔"
   },
   id: {
     "notif.adhanTitle": "Azan",
@@ -1232,7 +1256,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (suara alarm senyap)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (nada dering senyap)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (nada dering senyap)",
+    "ui.exact.hint": "Buka pengaturan sistem ← Aplikasi ← SHAM PRO ← Alarm & pengingat",
+    "ui.bg.hint": "Buka Setelan ← Aplikasi ← SHAM PRO ← Mulai otomatis, lalu nyalakan",
+    "ui.keep.sub2": "Pemberitahuan tetap sampai walau aplikasi ditutup — tapi butuh 3 pengaturan dari sistem ponsel."
   },
   ms: {
     "notif.adhanTitle": "Azan",
@@ -1369,7 +1396,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (bunyi penggera senyap)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (nada dering senyap)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (nada dering senyap)",
+    "ui.exact.hint": "Buka tetapan sistem ← Aplikasi ← SHAM PRO ← Penggera & peringatan",
+    "ui.bg.hint": "Buka Tetapan ← Aplikasi ← SHAM PRO ← Mula automatik, dan hidupkan",
+    "ui.keep.sub2": "Pemberitahuan tetap sampai walaupun aplikasi ditutup — tetapi perlu 3 tetapan daripada sistem telefon."
   },
   bn: {
     "notif.adhanTitle": "আজান",
@@ -1506,7 +1536,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (অ্যালার্ম শব্দ নীরব)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (রিং শব্দ নীরব)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (রিং শব্দ নীরব)",
+    "ui.exact.hint": "সিস্টেম সেটিংস খুলুন ← অ্যাপ ← SHAM PRO ← অ্যালার্ম ও রিমাইন্ডার",
+    "ui.bg.hint": "সেটিংস খুলুন ← অ্যাপ ← SHAM PRO ← অটোস্টার্ট, এবং চালু করুন",
+    "ui.keep.sub2": "অ্যাপ বন্ধ থাকলেও সতর্কতা পৌঁছায় — তবে ফোনের সিস্টেম থেকে ৩টি সেটিংস দরকার।"
   },
   fa: {
     "notif.adhanTitle": "اذان",
@@ -1643,7 +1676,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (صدای زنگ خاموش)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (صدای زنگ خاموش)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (صدای زنگ خاموش)",
+    "ui.exact.hint": "تنظیمات سیستم را باز کن ← برنامه‌ها ← شام برو ← زنگ‌ها و یادآورها",
+    "ui.bg.hint": "تنظیمات را باز کن ← برنامه‌ها ← شام برو ← شروع خودکار، و روشنش کن",
+    "ui.keep.sub2": "هشدارها حتی با بسته بودن برنامه می‌رسند — اما به ۳ تنظیم از سیستم گوشی نیاز دارد."
   },
   uz: {
     "notif.adhanTitle": "Azon",
@@ -1780,7 +1816,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (budilnik ovozi oʻchirilgan)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (qoʻngʻiroq ovozi oʻchirilgan)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (qoʻngʻiroq ovozi oʻchirilgan)",
+    "ui.exact.hint": "Tizim sozlamalarini ochish ← Ilovalar ← SHAM PRO ← Budilniklar va eslatmalar",
+    "ui.bg.hint": "Sozlamalarni ochish ← Ilovalar ← SHAM PRO ← Avtomatik ishga tushish, va uni yoqing",
+    "ui.keep.sub2": "Ilova yopiq boʻlsa ham ogohlantirishlar keladi — lekin telefon tizimidan 3 sozlama kerak."
   },
   kk: {
     "notif.adhanTitle": "Азан",
@@ -1917,7 +1956,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (дабыл дыбысы өшірулі)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (қоңырау дыбысы өшірулі)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (қоңырау дыбысы өшірулі)",
+    "ui.exact.hint": "Жүйе параметрлерін ашу ← Қолданбалар ← SHAM PRO ← Дабылдар мен еске салғыштар",
+    "ui.bg.hint": "Параметрлерді ашу ← Қолданбалар ← SHAM PRO ← Автозапуск, және оны қосыңыз",
+    "ui.keep.sub2": "Қолданба жабық болса да ескертулер келеді — бірақ телефон жүйесінен 3 параметр қажет."
   },
   ckb: {
     "notif.adhanTitle": "بانگ",
@@ -2054,7 +2096,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (دەنگی زەنگ بێدەنگە)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (دەنگی زەنگی مۆبایل بێدەنگە)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (دەنگی زەنگی مۆبایل بێدەنگە)",
+    "ui.exact.hint": "ڕێکخستنەکانی سیستەم بکەرەوە ← ئەپەکان ← شام برۆ ← زەنگ و بیرخەرەوەکان",
+    "ui.bg.hint": "ڕێکخستنەکان بکەرەوە ← ئەپەکان ← شام برۆ ← دەستپێکردنی خۆکار، و چالاکی بکە",
+    "ui.keep.sub2": "ئاگادارکردنەوەکان تەنانەت ئەپ داخراو بێت دەگەن — بەڵام ٣ ڕێکخستن لە سیستەمی مۆبایلەکە دەوێت."
   },
   so: {
     "notif.adhanTitle": "Aadaan",
@@ -2191,7 +2236,10 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0 (codka alaarmadu waa aamusan)",
-    "diag.ringMuted": "STREAM_RING volume = 0 (codka soo waca waa aamusan)"
+    "diag.ringMuted": "STREAM_RING volume = 0 (codka soo waca waa aamusan)",
+    "ui.exact.hint": "Fur dejinta nidaamka ← Barnaamijyada ← SHAM PRO ← Alaarmo iyo xusuusin",
+    "ui.bg.hint": "Fur Dejinta ← Barnaamijyada ← SHAM PRO ← Bilowga otomaatig, oo shid",
+    "ui.keep.sub2": "Digniinaha way yimaadaan xitaa barnaamijku xiran yahay — laakiin waxay u baahan yihiin 3 dejinta nidaamka telefoonka."
   },
   zh: {
     "notif.adhanTitle": "宣礼",
@@ -2328,6 +2376,9 @@ export const NATIVE_UI = {
     "alafasy": "Mishary Rashid Alafasy",
     "amadi": "Ahmed Al-Imadi",
     "diag.alarmMuted": "STREAM_ALARM volume = 0（闹钟声音已静音）",
-    "diag.ringMuted": "STREAM_RING volume = 0（铃声音量已静音）"
+    "diag.ringMuted": "STREAM_RING volume = 0（铃声音量已静音）",
+    "ui.exact.hint": "打开系统设置 ← 应用 ← SHAM PRO ← 闹钟与提醒",
+    "ui.bg.hint": "打开设置 ← 应用 ← SHAM PRO ← 自启动，并开启它",
+    "ui.keep.sub2": "应用关闭时提醒也能送达 —— 但需要手机系统中的 3 项设置。"
   },
 };
