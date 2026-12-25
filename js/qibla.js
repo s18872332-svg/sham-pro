@@ -1,5 +1,14 @@
 /* SHAM PRO — qibla compass */
 import { $, toAr, icon, toast } from './util.js';
+import { t, lang } from './i18n.js';
+import { fetchPlace, cachedPlace } from './places.js';
+
+/* مسافة القبلة: أرقام وفواصل حسب اللغة */
+function kmText(km) {
+  const n = Math.round(km);
+  const s = Number.isFinite(n) ? n.toLocaleString(lang() === 'ar' ? 'ar-EG' : undefined) : '';
+  return t('unit.km', { v: s });
+}
 import * as Geo from './geo.js';
 import { qiblaBearing, distanceToKaaba } from './prayer.js';
 import { declinationFor, fieldStrength } from './declination.js';
@@ -56,10 +65,10 @@ function dialSvg(bearing) {
       <line class="d-lit" x1="100" y1="100" x2="100" y2="41" stroke-width="2" stroke-linecap="round"/>
       <path class="d-lit" d="M100 31 l6.2 11.2 h-12.4 z"/>
     </g>
-    <text class="d-card" data-angle="0" data-r="62.5" x="100" y="37.5" text-anchor="middle" font-size="6.6" font-family="Cairo, sans-serif" font-weight="600">شمال</text>
-    <text class="d-card sub" data-angle="180" data-r="68" x="100" y="168" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">جنوب</text>
-    <text class="d-card sub" data-angle="270" data-r="62.5" x="37.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">غرب</text>
-    <text class="d-card sub" data-angle="90" data-r="62.5" x="162.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">شرق</text>
+    <text class="d-card" data-angle="0" data-r="62.5" x="100" y="37.5" text-anchor="middle" font-size="6.6" font-family="Cairo, sans-serif" font-weight="600">${t('qibla.north')}</text>
+    <text class="d-card sub" data-angle="180" data-r="68" x="100" y="168" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">${t('qibla.south')}</text>
+    <text class="d-card sub" data-angle="270" data-r="62.5" x="37.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">${t('qibla.west')}</text>
+    <text class="d-card sub" data-angle="90" data-r="62.5" x="162.5" y="102.2" text-anchor="middle" font-size="5.4" font-family="Cairo, sans-serif">${t('qibla.east')}</text>
     <circle cx="100" cy="100" r="16.9" fill="var(--hub-bg)" stroke-width="1"/>
     <circle class="d-hubring" cx="100" cy="100" r="16.9" fill="none" stroke-width="4.4" stroke-opacity=".22"/>
     <circle class="d-hubring" cx="100" cy="100" r="13.1" fill="none" stroke-width="1" stroke-opacity=".45"/>
@@ -153,7 +162,23 @@ function qiblaSunMoment(lat, lng, bearing, now = new Date()) {
 }
 
 export function render(root, state) {
-  const { city, country, source } = state.location;
+  const loc0 = state.location;
+  /* اسم المدينة/البلد بلغة الواجهة إذا عندنا نسخة مترجمة بالكاش (وإلا الاسم الأصلي) */
+  let city = loc0.city;
+  let country = loc0.country;
+  if (lang() !== 'ar') {
+    const hit = cachedPlace(loc0.lat, loc0.lng);
+    if (hit) { city = hit.city || city; country = hit.country || country; }
+    else {
+      /* أول مرة: نجيب الاسم المترجم ونعيد رسم الصفحة مرة وحدة بس (بعدها صار بالكاش) */
+      fetchPlace(loc0.lat, loc0.lng).then((v) => {
+        if (v && lang() !== 'ar' && (location.hash || '').startsWith('#/qibla')) {
+          try { render(root, state); } catch (e) { /* ignore */ }
+        }
+      }).catch(() => {});
+    }
+  }
+  const source = loc0.source;
   let lat = state.location.lat;
   let lng = state.location.lng;
   let gpsAcc = Number.isFinite(state.location.acc) ? state.location.acc : null;
@@ -169,42 +194,42 @@ export function render(root, state) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <h1>القبلة</h1>
+        <h1>${t('qibla.title')}</h1>
         <div class="sub">${city}${country ? ' — ' + country : ''}</div>
       </div>
     </div>
     <div class="qibla-wrap">
       <div class="qibla-guide" id="qiblaGuide">
         <div class="guide-ico" id="guideIco">${ARROW}</div>
-        <div class="guide-text" id="guideText">لف يمين</div>
+        <div class="guide-text" id="guideText">${t('qibla.turnRight')}</div>
       </div>
 
       <div class="dial no-compass" id="dial">${dialSvg(bearing)}</div>
-      <button class="q-map-btn" id="qSunCamBtn">${icon('sun', 16)}<span>الشمس بالكاميرا</span></button>
+      <button class="q-map-btn" id="qSunCamBtn">${icon('sun', 16)}<span>${t('qibla.sunCam')}</span></button>
 
 
       <div class="q-head">
         <div class="q-num" id="qHeading">${toAr(Math.round(bearing))}°</div>
-        <div class="q-cap" id="qCap">زاوية القبلة</div>
+        <div class="q-cap" id="qCap">${t('qibla.angle')}</div>
       </div>
 
       <div class="q-rows">
-        <div class="q-row"><span>زاوية القبلة</span><b>${toAr(bearing.toFixed(1))}°</b></div>
-        <div class="q-row"><span>مسافة القبلة</span><b>${toAr(Math.round(km).toLocaleString('en-US').replace(/,/g, '٬'))} كم</b></div>
-        <div class="q-row"><span>ساعة القبلة</span><b>${sunText}</b></div>
-        <div class="q-row"><span>الانحراف المغناطيسي</span><b>${toAr(Math.abs(decl).toFixed(1))}° ${decl >= 0 ? 'شرقًا' : 'غربًا'}</b></div>
-        <div class="q-row"><span>دقة الموقع</span><b id="qGpsAcc">${gpsAcc != null ? '±' + toAr(Math.round(gpsAcc)) + ' م' : 'غير معروفة'}</b></div>
-        <div class="q-row"><span>حالة الحساسات</span><b id="qSens">جارٍ القياس…</b></div>
-        <div class="q-row"><span>الدولة</span><b>${country || city}</b></div>
+        <div class="q-row"><span>${t('qibla.angle')}</span><b>${toAr(bearing.toFixed(1))}°</b></div>
+        <div class="q-row"><span>${t('qibla.distance')}</span><b>${kmText(km)}</b></div>
+        <div class="q-row"><span>${t('qibla.sunHour')}</span><b>${sunText}</b></div>
+        <div class="q-row"><span>${t('qibla.declination')}</span><b>${toAr(Math.abs(decl).toFixed(1))}° ${decl >= 0 ? t('qibla.eastOf') : t('qibla.westOf')}</b></div>
+        <div class="q-row"><span>${t('qibla.accuracy')}</span><b id="qGpsAcc">${gpsAcc != null ? '±' + toAr(Math.round(gpsAcc)) + ' م' : t('qibla.unknown')}</b></div>
+        <div class="q-row"><span>${t('qibla.sensors')}</span><b id="qSens">${t('qibla.measuring')}</b></div>
+        <div class="q-row"><span>${t('qibla.country')}</span><b>${country || city}</b></div>
       </div>
       <div class="q-actions">
-        <button class="q-refresh" id="qLocBtn" type="button">${icon('pin', 15)}<span>تحديث الموقع</span></button>
-        <button class="q-refresh" id="qCalBtn" type="button">${icon('compass', 15)}<span>معايرة البوصلة</span></button>
+        <button class="q-refresh" id="qLocBtn" type="button">${icon('pin', 15)}<span>${t('qibla.updateLoc')}</span></button>
+        <button class="q-refresh" id="qCalBtn" type="button">${icon('compass', 15)}<span>${t('qibla.calibrate')}</span></button>
       </div>
 
       <div class="q-cal" id="qCalSheet" hidden>
         <div class="q-cal-card">
-          <div class="q-cal-title">معايرة البوصلة</div>
+          <div class="q-cal-title">${t('qibla.calibrate')}</div>
           <div class="q-cal-8">
             <svg viewBox="0 0 120 80" aria-hidden="true">
               <path class="cal-path" d="M60 40 C60 18 34 8 24 20 C12 34 24 58 60 40 C96 22 108 46 96 60 C84 72 60 62 60 40"
@@ -212,29 +237,28 @@ export function render(root, state) {
               <circle class="cal-dot" r="4.6" cx="60" cy="40"/>
             </svg>
           </div>
-          <div class="q-cal-text">حرّك الهاتف على شكل ٨ ببطء لمدة ثانيتين.</div>
-          <div class="q-cal-text sub">وابعد الهاتف عن المعادن والمغناطيس والأجهزة الإلكترونية.</div>
+          <div class="q-cal-text">${t('qibla.calText')}</div>
+          <div class="q-cal-text sub">${t('qibla.calSub')}</div>
           <div class="q-cal-ring" id="qCalRing">${Array.from({ length: 12 }, () => '<i></i>').join('')}</div>
-          <div class="q-cal-state" id="qCalState">٠ / ١٢ — لسا ما بلشنا</div>
+          <div class="q-cal-state" id="qCalState">${t('qibla.calZero')}</div>
           <div class="q-cal-btns">
-            <button class="btn" id="qCalDone" type="button">تم</button>
-            <button class="q-cal-close" id="qCalClose" type="button">إغلاق</button>
+            <button class="btn" id="qCalDone" type="button">${t('qibla.done')}</button>
+            <button class="q-cal-close" id="qCalClose" type="button">${t('qibla.close')}</button>
           </div>
         </div>
       </div>
 
-      <div class="qibla-meta" id="compassState">جارٍ تشغيل البوصلة…</div>
-      <button class="btn" id="compassBtn" style="margin-top:14px;display:none">${icon('compass', 18)} تفعيل البوصلة</button>
+      <div class="qibla-meta" id="compassState">${t('qibla.compassOn')}</div>
+      <button class="btn" id="compassBtn" style="margin-top:14px;display:none">${icon('compass', 18)} ${t('qibla.enableCompass')}</button>
       ${fromGps ? '' : `<div class="qibla-meta" style="margin-top:8px">
-        الموقع من إعداداتك (${city})، لا من مستشعر الهاتف — لتحديد موقعك الحقيقي اسمح بالوصول إلى الموقع أو اختر مدينتك من «المزيد».
+        ${t('qibla.fromSettings', { city })}
       </div>`}
 
       <div class="frame" style="margin-top:20px;padding:14px 16px;width:100%">
         <div class="small muted" style="line-height:1.9">
-          امسك هاتفك بالوضع اللي بيريّحك — عمودي متل ما بتمسك كاميرا، أو مسطّح — وبعّده عن المعادن، ثم دوّره حتى يشير السهم إلى الأعلى.
-          الشمال في القرص هو الشمال الحقيقي، ويُضاف الانحراف المغناطيسي (${toAr(Math.abs(decl).toFixed(1))}° ${decl >= 0 ? 'شرقًا' : 'غربًا'} في ${city}) تلقائيًا إلى قراءة المستشعر.
-          الزاوية محسوبة من إحداثيات موقعك إلى الكعبة (${toAr('21.4225')}° شمالًا، ${toAr('39.8262')}° شرقًا).
-          ${sunMoment ? `ووقت ساعة القبلة اليوم ${sunText} — تكون الشمس فيه في اتجاه القبلة، فتحقّق من ظلّك.` : ''}
+          ${t('qibla.howTo', { decl: toAr(Math.abs(decl).toFixed(1)), side: decl >= 0 ? t('qibla.eastOf') : t('qibla.westOf'), city })}
+          ${t('qibla.coords', { lat: toAr('21.4225'), lng: toAr('39.8262') })}
+          ${sunMoment ? t('qibla.sunNote', { time: sunText }) : ''}
         </div>
       </div>
     </div>
@@ -260,7 +284,7 @@ export function render(root, state) {
   const kmRow = rowsEl && rowsEl.children[1] ? rowsEl.children[1].querySelector('b') : null;
 
   const gpsWord = () => {
-    if (gpsAcc == null) return 'غير معروفة';
+    if (gpsAcc == null) return t('qibla.unknown');
     return '±' + toAr(Math.round(gpsAcc)) + ' م';
   };
 
@@ -272,7 +296,7 @@ export function render(root, state) {
     bearing = qiblaBearing(lat, lng);
     km = distanceToKaaba(lat, lng);
     if (bearingRow) bearingRow.textContent = toAr(bearing.toFixed(1)) + '°';
-    if (kmRow) kmRow.textContent = toAr(Math.round(km).toLocaleString('en-US').replace(/,/g, '٬')) + ' كم';
+    if (kmRow) kmRow.textContent = kmText(km);
     if (accEl) accEl.textContent = gpsWord();
     paintTrust();
     paint();
@@ -515,7 +539,7 @@ export function render(root, state) {
     return 'wait';
   };
 
-  const SENS_WORD = { good: 'مستقرة', mid: 'متوسطة', bad: 'تشويش مغناطيسي', unavailable: 'غير متوفرة', wait: 'جارٍ القياس…' };
+  const SENS_WORD = { good: 'مستقرة', mid: 'متوسطة', bad: 'تشويش مغناطيسي', unavailable: 'غير متوفرة', wait: t('qibla.measuring') };
 
   const paintTrust = () => {
     if (!sensEl) return;
@@ -585,7 +609,7 @@ export function render(root, state) {
     if (S.aligned || side === S.lastSide) return;
     S.lastSide = side;
     guideEl.classList.toggle('left', side === 'left');
-    guideText.textContent = side === 'left' ? 'لف يسار' : 'لف يمين';
+    guideText.textContent = side === 'left' ? t('qibla.turnLeft') : t('qibla.turnRight');
   };
 
   const setAligned = (on) => {
@@ -594,8 +618,8 @@ export function render(root, state) {
     guideEl.classList.toggle('aligned', on);
     if (on) {
       guideIco.innerHTML = icon('check', 30);
-      guideText.textContent = 'أنت على القبلة';
-      stateEl.textContent = 'أنت على القبلة ✓';
+      guideText.textContent = t('qibla.aligned');
+      stateEl.textContent = t('qibla.aligned') + ' ✓';
       if (navigator.vibrate) navigator.vibrate(55);
     } else {
       guideIco.innerHTML = ARROW;
@@ -608,8 +632,8 @@ export function render(root, state) {
   const noCompass = (why) => {
     dialEl.classList.add('no-compass');
     guideEl.classList.add('no-compass');
-    stateEl.textContent = why || 'بوصلة الجهاز غير متاحة على هذا الجهاز';
-    guideText.textContent = 'بوصلة غير متاحة';
+    stateEl.textContent = why || t('qibla.noCompassWhy');
+    guideText.textContent = t('qibla.noCompass');
   };
 
   let settleTimer = null;
@@ -742,7 +766,7 @@ export function render(root, state) {
     if (!abs || typeof e.alpha !== 'number') {
       /* alpha نسبي: ما بيكفي لاتجاه مطلق — ما منعطي إبرة كاذبة */
       relSeen++;
-      if (S.disp == null && relSeen >= 2) noCompass('بوصلة الجهاز غير متاحة — الاتجاه النسبي ما بيكفي');
+      if (S.disp == null && relSeen >= 2) noCompass(t('qibla.noCompassRel'));
       return;
     }
     S.src = 'do';

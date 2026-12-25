@@ -3,6 +3,7 @@
    openAppSettings / openLocationSettings)، وإذا ما في جسر — المتصفح.
    كل طلب موقع واحد بس بنفس الوقت، والشيت ما بينعاد فتحه وقت الانتظار (بلا رجفة). */
 import { $, $$, icon, toast, openSheet, CITIES, loadCities } from './util.js';
+import { t } from './i18n.js';
 
 /* ------------------------------------------------------------------ */
 /* الجسر                                                              */
@@ -195,7 +196,7 @@ export function blockedSheet(o) {
   /* شيت واحد بس: إذا في شيت مفتوح ما منفتح تاني ولا منعيد رسمه */
   if (typeof document !== 'undefined' && document.querySelector('.sheet.on')) return;
 
-  const title = opt.title || (isGps() ? 'خدمة الموقع مقفولة' : isDenied() ? 'إذن الموقع مقفول' : 'ما قدرنا نحدد موقعك');
+  const title = opt.title || (isGps() ? t('geo.gpsTitle') : isDenied() ? t('geo.deniedTitle') : t('geo.noLocation'));
   openSheet(title, '<div id="geoBody"></div>', (sheet, close0) => {
     const body = $('#geoBody', sheet);
     /* مستمع الرجوع من الإعدادات بينشال أول ما بينسكّر الشيت */
@@ -204,10 +205,10 @@ export function blockedSheet(o) {
       if (typeof window !== 'undefined') window.removeEventListener('focus', onBack);
     };
     const close = () => { stopWatch(); close0(); };
-    const head = opt.headline || 'ما وصلنا موقع من الجهاز.';
+    const head = opt.headline || t('geo.noLocation');
     const sub = opt.note || 'إذا اخترت مدينة بتنحسب المسافات من مركزها، وأول ما يرجع الموقع يشتغل بيرجع لموقعك.';
-    const FINAL_T = 'فعّل الموقع من الإعدادات';
-    const FINAL_S = 'التطبيق ما بيقدر يفتح خدمة الموقع لحالو — فعّلها من إعدادات الجهاز، وبعدها ارجع للتطبيق.';
+    const FINAL_T = t('geo.enableFromSettings');
+    const FINAL_S = t('geo.explain');
 
     /* الهيكل نفسه بكل الحالات (عنوان + سطر + ٣ أزرار) — فالارتفاع ما بيتغيّر ولا بكسل،
        والفرق بس بالنص وبلون الزر. ولا حالة «جاري…» منفصلة. */
@@ -216,9 +217,9 @@ export function blockedSheet(o) {
         <div class="geo-ico">${icon('pin', 30)}</div>
         <div class="geo-t">${locked ? FINAL_T : head}</div>
         <div class="geo-s">${locked ? FINAL_S : sub}</div>
-        <button class="geo-yes" id="geoMain"><span>${locked ? 'افتح إعدادات التطبيق' : 'فعّل الموقع'}</span></button>
-        ${opt.onCity ? '<button class="geo-no" id="geoCity">اختار مدينتك</button>' : ''}
-        <button class="geo-skip" id="geoSkip">بعدين</button>
+        <button class="geo-yes" id="geoMain"><span>${locked ? t('geo.openSettings') : t('geo.retry')}</span></button>
+        ${opt.onCity ? `<button class="geo-no" id="geoCity">${t('geo.pickCity')}</button>` : ''}
+        <button class="geo-skip" id="geoSkip">${t('geo.later')}</button>
       </div>`;
       const main = $('#geoMain', body);
       main.addEventListener('click', () => {
@@ -231,7 +232,7 @@ export function blockedSheet(o) {
         busy = true;
         main.disabled = true;
         const lbl = main.querySelector('span');
-        if (lbl) lbl.textContent = 'عم نحدد موقعك…';   /* نفس الزر، نفس الارتفاع */
+        if (lbl) lbl.textContent = t('geo.locating');   /* نفس الزر، نفس الارتفاع */
         fix(25000).then((p) => {
           busy = false;
           close();
@@ -257,7 +258,7 @@ export function blockedSheet(o) {
       clearBlocked();
       busy = true;
       const main = $('#geoMain', body);
-      if (main) { main.disabled = true; const lbl = main.querySelector('span'); if (lbl) lbl.textContent = 'عم نحدد موقعك…'; }
+      if (main) { main.disabled = true; const lbl = main.querySelector('span'); if (lbl) lbl.textContent = t('geo.locating'); }
       fix(20000).then((p) => { busy = false; close(); if (opt.onFix) opt.onFix(p); })
         .catch(() => { busy = false; resumed = false; draw(); });
     };
