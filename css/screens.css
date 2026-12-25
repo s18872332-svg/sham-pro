@@ -1339,3 +1339,47 @@ body.has-qplayer #toast { bottom: calc(var(--tabbar-h) + 78px); }
 .dial.no-compass #card { opacity: .55; }
 .qibla-guide.no-compass .guide-ico { opacity: .35; }
 .qibla-guide.no-compass .guide-text { color: var(--muted); }
+
+/* ── شاشة تغيير اللغة (التصميم ٢) — كرة خطية ذهبية + مدار ٣ ثواني ── */
+.langov{
+  position:fixed; inset:0; z-index:99999;
+  display:grid; place-items:center;
+  background:linear-gradient(160deg,#06120C 0%,#0A2016 100%);
+  opacity:0; transition:opacity .26s ease;
+  pointer-events:none;            /* ما بتمنع أي تفاعل، وما بتعلق */
+  -webkit-tap-highlight-color:transparent;
+}
+.langov.on{opacity:1}
+.langov.out{opacity:0}
+.langov-in{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:26px; padding:24px; max-width:min(92vw,520px); text-align:center;
+}
+.langov-stage{position:relative; width:min(72vw,260px); aspect-ratio:1/1; display:grid; place-items:center}
+.langov-globe{width:58%; height:58%; display:block; overflow:visible}
+.langov-globe circle,.langov-globe ellipse,.langov-globe path{
+  fill:none; stroke:#D8B863; stroke-width:1.7; stroke-linecap:round; vector-effect:non-scaling-stroke;
+}
+.langov-orbit{
+  position:absolute; inset:0; display:block;
+  animation:langovSpin 3s linear infinite;
+  will-change:transform; transform:translateZ(0); backface-visibility:hidden;
+}
+.langov-orbit svg{width:100%; height:100%; display:block; overflow:visible}
+.langov-orbit ellipse{fill:none; stroke:#F7E9BE; stroke-width:1.1; opacity:.5}
+.langov-orbit .langov-dot{fill:#F7E9BE; filter:drop-shadow(0 0 4px rgba(247,233,190,.85))}
+@keyframes langovSpin{from{transform:rotate(0deg)} to{transform:rotate(360deg)}}
+.langov-text{
+  margin:0; color:#F1E9D6; font-size:17px; line-height:1.7;
+  font-family:'IBM Plex Sans Arabic','Cairo',system-ui,sans-serif; font-weight:600;
+}
+html[dir="rtl"] .langov-text{font-weight:700}
+@media (prefers-reduced-motion:reduce){
+  .langov-orbit{animation:none}
+  .langov{transition:none}
+}
+@media (max-height:560px){
+  .langov-stage{width:min(52vw,190px)}
+  .langov-in{gap:16px}
+  .langov-text{font-size:15px}
+}

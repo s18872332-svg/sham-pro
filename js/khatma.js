@@ -183,9 +183,19 @@ function memberWord(n) {
   return n === 1 ? 'عضو واحد' : n === 2 ? 'عضوان' : `${toAr(n)} أعضاء`;
 }
 
+/* الكلمات بوسوم منفصلة عشان الترجمة تلقط كل كلمة — الرقم لحاله والكلمة لحالها */
+function memberHtml(n) {
+  return n === 1 ? '<span>عضو واحد</span>'
+    : n === 2 ? '<span>عضوان</span>'
+      : `<span>${toAr(n)}</span> <span>أعضاء</span>`;
+}
+
 function countLine(done, count) {
-  const d = done === 0 ? 'ولا جزء مكتمل' : done === 1 ? 'جزء واحد مكتمل' : done === 2 ? 'جزءان مكتملان' : `${toAr(done)} أجزاء مكتملة`;
-  return `${d} — ${memberWord(count)}`;
+  const d = done === 0 ? '<span>ولا جزء مكتمل</span>'
+    : done === 1 ? '<span>جزء واحد مكتمل</span>'
+      : done === 2 ? '<span>جزءان مكتملان</span>'
+        : `<span>${toAr(done)}</span> <span>أجزاء مكتملة</span>`;
+  return `${d} — ${memberHtml(count)}`;
 }
 
 function ring(done, total) {

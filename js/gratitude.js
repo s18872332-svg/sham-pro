@@ -476,7 +476,7 @@ export function render(view, state, save, opts = {}) {
       <div class="gt-stage" id="gtStage">
         <div class="gt-vig"></div>
         <div class="gt-flash" id="gtFlash"></div>
-        <div class="gt-cap"><b id="gtCount">${toAr(items.length)}</b><span>نعمة</span></div>
+        <div class="gt-cap"><b id="gtCount">${toAr(items.length)}</b><span>${items.length === 1 ? 'نعمة' : 'نعم'}</span></div>
         ${items.length ? '' : `<div class="gt-empty" id="gtEmpty">
           <b>جرتك لسا فاضية</b>
           <small>اكتب أول نعمة تشكر الله عليها…<br>وبتبلّش الجرة تمتلي ورقة ورقة.</small></div>`}

@@ -26,6 +26,7 @@ import * as Senior from './senior.js';
 import * as Mosque from './mosque.js';
 import { initBridge } from './bridge.js';
 import { initI18n, t, lang, dir, LANGS, savedChoice, saveChoice, setLang, detectLang } from './i18n.js';
+import { showLangChange } from './langswitch.js';
 import { startLocalize } from './i18n-dom.js';
 import { phrase } from './i18n-phrases.js';
 import { NATIVE_UI } from './i18n-native.js';
@@ -490,7 +491,12 @@ const adhanSrc = (id, len) => `assets/audio/adhan-${voiceOf(id).file}-${len === 
 
 /* التسمية اللي بتظهر تحت «صوت الأذان»: اسم المؤذن للكامل، و«أذان قصير» للقصير */
 /* القصّار مرقّمة: «أذان قصير ١» … «أذان قصير ٨» بترتيب الأصوات */
-const shortLabelFor = (id) => SHORT_LABEL + ' ' + toAr(ADHAN_VOICES.findIndex((v) => v.id === id) + 1);
+const shortLabelFor = (id) => {
+  const n = ADHAN_VOICES.findIndex((v) => v.id === id) + 1;
+  if (lang() === 'ar') return SHORT_LABEL + ' ' + toAr(n);
+  const tpl = phrase(lang(), 'أذان قصير {n}') || phrase(lang(), SHORT_LABEL) || SHORT_LABEL;
+  return tpl.split('{n}').join(String(n));
+};
 const shortLabelPlain = () => (lang() === 'ar' ? SHORT_LABEL : (phrase(lang(), SHORT_LABEL) || SHORT_LABEL));
 /* الاسم المعروض = النغمة اللي فعلاً بتشتغل بوقت الصلاة، مش الصوت العام القديم */
 const adhanLabel = () => {
@@ -590,6 +596,17 @@ const pullAlerts = () => {
   } catch (e) { /* bridge optional */ }
 };
 
+/* اسم المدينة بلغة الواجهة: العربي بيعرض العربي، وغيره بيعرض الاسم اللاتيني من الداتا */
+const cityDisplay = () => {
+  const loc = state.location || {};
+  const name = loc.city || '';
+  if (!name) return '';
+  if (lang() === 'ar') return name;
+  if (loc.latin) return loc.latin;
+  const hit = (CITIES || []).find((c) => c.city === name || (c.latin && c.latin === name));
+  return (hit && hit.latin) || name;
+};
+
 const pushAlerts = () => {
   try {
     if (window.ShamNative && typeof window.ShamNative.setPrayerAlerts === 'function') {
@@ -630,6 +647,8 @@ const pushAlerts = () => {
         out.times = {};
         ROW.forEach((k) => { if (tt[k] != null) out.times[k] = fmtClock(tt[k]); });
       } catch (e) { out.times = {}; }
+      /* اسم المدينة الحالي بلغة الواجهة — الغلاف بيعرضه متل ما هو */
+      out.cityDisplay = cityDisplay();
       window.ShamNative.setPrayerAlerts(JSON.stringify(out));
     }
   } catch (e) { /* bridge optional */ }
@@ -1029,10 +1048,13 @@ function renderMore() {
       ${list}`, (sheet, close) => {
       sheet.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
         const code = b.getAttribute('data-lang');
-        saveChoice(code);
-        setLang(code === 'device' ? detectLang() : code);
+        const target = code === 'device' ? detectLang() : code;
         close();
+        saveChoice(code);
+        /* اللغة بتنقلب فوراً تحت الطبقة، والطبقة بتضل ٣ ثواني وبعدها بتنكشف الواجهة باللغة الجديدة */
+        setLang(target);
         renderMore();
+        try { showLangChange(t('lang.changing')); } catch (e) { /* الطبقة اختيارية */ }
         /* الإشعارات الجاية لازم تكون باللغة الجديدة */
         try { pushAlerts(); } catch (e) { /* bridge optional */ }
       }));
@@ -1041,7 +1063,7 @@ function renderMore() {
   checkBuildNote();
 
   const applyCity = (c, source) => {
-    state.location = { lat: c.lat, lng: c.lng, city: c.city, country: c.country, cc: c.cc || '', tz: c.tz || '', source };
+    state.location = { lat: c.lat, lng: c.lng, city: c.city, latin: c.latin || '', country: c.country, cc: c.cc || '', tz: c.tz || '', source };
     syncDiyanet(true);
     save();
     try {

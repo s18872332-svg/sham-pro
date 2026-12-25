@@ -77,6 +77,7 @@ const ar = {
   'lang.title': 'اختر اللغة',
   'lang.device': 'لغة الجهاز',
   'lang.deviceNote': 'بتتبع لغة جهازك تلقائيًا',
+  'lang.changing': 'يتم تغيير اللغة',
   'more.buildNote': 'النسخة التي يعملها جهازك',
   'more.buildUpToDate': 'النسخة الحالية · محدّثة',
   'more.buildStale': 'النسخة المخزنة {build} — حدّث الصفحة',
@@ -135,6 +136,7 @@ const en = {
   'lang.title': 'Choose language',
   'lang.device': 'Device language',
   'lang.deviceNote': 'Follows your device language automatically',
+  'lang.changing': 'Changing language',
   'more.buildNote': 'The build your device runs',
   'more.buildUpToDate': 'Current version · up to date',
   'more.buildStale': 'Stored version {build} — reload the page',
@@ -193,6 +195,7 @@ const tr = {
   'lang.title': 'Dil seçin',
   'lang.device': 'Cihaz dili',
   'lang.deviceNote': 'Cihaz dilinizi otomatik izler',
+  'lang.changing': 'Dil değiştiriliyor',
   'more.buildNote': 'Cihazınızın çalıştırdığı sürüm',
   'more.buildUpToDate': 'Geçerli sürüm · güncel',
   'more.buildStale': 'Kayıtlı sürüm {build} — sayfayı yenile',
@@ -213,6 +216,7 @@ const fr = {
   'more.method': 'Méthode de calcul', 'more.alerts': 'Alertes de prière', 'more.notif': 'Notifications', 'more.keepAdhan': 'Garder l’adhan toujours actif',
   'more.theme': 'Apparence', 'more.senior': 'Mode senior', 'more.reminders': 'Rappels', 'more.sources': 'Sources', 'more.language': 'Langue',
   'lang.title': 'Choisir la langue', 'lang.device': 'Langue de l’appareil', 'lang.deviceNote': 'Suit automatiquement la langue de votre appareil',
+  'lang.changing': 'Changement de langue',
   'more.buildNote': 'La version installée sur votre appareil', 'more.buildUpToDate': 'Version actuelle · à jour', 'more.buildStale': 'Version enregistrée {build} — rechargez la page',
 };
 
@@ -231,6 +235,7 @@ const de = {
   'more.method': 'Berechnungsmethode', 'more.alerts': 'Gebetsalarme', 'more.notif': 'Benachrichtigungen', 'more.keepAdhan': 'Adhan immer eingeschaltet lassen',
   'more.theme': 'Aussehen', 'more.senior': 'Seniorenmodus', 'more.reminders': 'Erinnerungen', 'more.sources': 'Quellen', 'more.language': 'Sprache',
   'lang.title': 'Sprache wählen', 'lang.device': 'Gerätesprache', 'lang.deviceNote': 'Folgt automatisch der Sprache Ihres Geräts',
+  'lang.changing': 'Sprache wird geändert',
   'more.buildNote': 'Die Version auf Ihrem Gerät', 'more.buildUpToDate': 'Aktuelle Version · aktuell', 'more.buildStale': 'Gespeicherte Version {build} — Seite neu laden',
 };
 
@@ -249,6 +254,7 @@ const es = {
   'more.method': 'Método de cálculo', 'more.alerts': 'Alertas de oración', 'more.notif': 'Notificaciones', 'more.keepAdhan': 'Mantener el adhan siempre activo',
   'more.theme': 'Apariencia', 'more.senior': 'Modo mayores', 'more.reminders': 'Recordatorios', 'more.sources': 'Fuentes', 'more.language': 'Idioma',
   'lang.title': 'Elegir idioma', 'lang.device': 'Idioma del dispositivo', 'lang.deviceNote': 'Sigue automáticamente el idioma de tu dispositivo',
+  'lang.changing': 'Cambiando el idioma',
   'more.buildNote': 'La versión que usa tu dispositivo', 'more.buildUpToDate': 'Versión actual · al día', 'more.buildStale': 'Versión guardada {build} — recarga la página',
 };
 
@@ -267,6 +273,7 @@ const ru = {
   'more.method': 'Метод расчёта', 'more.alerts': 'Оповещения о намазе', 'more.notif': 'Уведомления', 'more.keepAdhan': 'Держать азан включённым',
   'more.theme': 'Оформление', 'more.senior': 'Режим для пожилых', 'more.reminders': 'Напоминания', 'more.sources': 'Источники', 'more.language': 'Язык',
   'lang.title': 'Выберите язык', 'lang.device': 'Язык устройства', 'lang.deviceNote': 'Автоматически следует языку устройства',
+  'lang.changing': 'Меняем язык',
   'more.buildNote': 'Версия, установленная на устройстве', 'more.buildUpToDate': 'Текущая версия · обновлена', 'more.buildStale': 'Сохранённая версия {build} — обновите страницу',
 };
 
@@ -285,6 +292,7 @@ const ur = {
   'more.method': 'اوقات کا طریقہ', 'more.alerts': 'نماز الرٹس', 'more.notif': 'اطلاعات', 'more.keepAdhan': 'اذان ہمیشہ چالو رکھیں',
   'more.theme': 'ظاہری شکل', 'more.senior': 'بزرگوں کا موڈ', 'more.reminders': 'یاد دہانیاں', 'more.sources': 'ذرائع', 'more.language': 'زبان',
   'lang.title': 'زبان منتخب کریں', 'lang.device': 'ڈیوائس کی زبان', 'lang.deviceNote': 'خود بخود آپ کے ڈیوائس کی زبان کے مطابق',
+  'lang.changing': 'زبان تبدیل کی جا رہی ہے',
   'more.buildNote': 'آپ کے ڈیوائس پر چلنے والا ورژن', 'more.buildUpToDate': 'موجودہ ورژن · تازہ', 'more.buildStale': 'محفوظ ورژن {build} — صفحہ دوبارہ لوڈ کریں',
 };
 
@@ -303,6 +311,7 @@ const id = {
   'more.method': 'Metode perhitungan', 'more.alerts': 'Pengingat salat', 'more.notif': 'Notifikasi', 'more.keepAdhan': 'Biarkan azan selalu aktif',
   'more.theme': 'Tampilan', 'more.senior': 'Mode lansia', 'more.reminders': 'Pengingat', 'more.sources': 'Sumber', 'more.language': 'Bahasa',
   'lang.title': 'Pilih bahasa', 'lang.device': 'Bahasa perangkat', 'lang.deviceNote': 'Mengikuti bahasa perangkat secara otomatis',
+  'lang.changing': 'Mengganti bahasa',
   'more.buildNote': 'Versi yang berjalan di perangkat Anda', 'more.buildUpToDate': 'Versi saat ini · terbaru', 'more.buildStale': 'Versi tersimpan {build} — muat ulang halaman',
 };
 
@@ -321,6 +330,7 @@ const ms = {
   'more.method': 'Kaedah pengiraan', 'more.alerts': 'Makluman solat', 'more.notif': 'Pemberitahuan', 'more.keepAdhan': 'Kekalkan azan sentiasa aktif',
   'more.theme': 'Penampilan', 'more.senior': 'Mod warga emas', 'more.reminders': 'Peringatan', 'more.sources': 'Sumber', 'more.language': 'Bahasa',
   'lang.title': 'Pilih bahasa', 'lang.device': 'Bahasa peranti', 'lang.deviceNote': 'Mengikut bahasa peranti anda secara automatik',
+  'lang.changing': 'Menukar bahasa',
   'more.buildNote': 'Versi yang berjalan pada peranti anda', 'more.buildUpToDate': 'Versi semasa · terkini', 'more.buildStale': 'Versi tersimpan {build} — muat semula halaman',
 };
 
@@ -339,6 +349,7 @@ const fa = {
   'more.method': 'روش محاسبه اوقات', 'more.alerts': 'هشدارهای نماز', 'more.notif': 'اعلان‌ها', 'more.keepAdhan': 'اذان همیشه فعال بماند',
   'more.theme': 'ظاهر', 'more.senior': 'حالت سالمندان', 'more.reminders': 'یادآورها', 'more.sources': 'منابع', 'more.language': 'زبان',
   'lang.title': 'انتخاب زبان', 'lang.device': 'زبان دستگاه', 'lang.deviceNote': 'به‌طور خودکار از زبان دستگاه شما پیروی می‌کند',
+  'lang.changing': 'زبان در حال تغییر است',
   'more.buildNote': 'نسخه‌ای که روی دستگاه شما اجرا می‌شود', 'more.buildUpToDate': 'نسخه فعلی · به‌روز', 'more.buildStale': 'نسخه ذخیره‌شده {build} — صفحه را بازخوانی کنید',
 };
 
@@ -357,6 +368,7 @@ const bn = {
   'more.method': 'হিসাবের পদ্ধতি', 'more.alerts': 'নামাজের সতর্কতা', 'more.notif': 'বিজ্ঞপ্তি', 'more.keepAdhan': 'আজান সবসময় চালু রাখুন',
   'more.theme': 'রূপ', 'more.senior': 'প্রবীণ মোড', 'more.reminders': 'মনে করানো', 'more.sources': 'সূত্র', 'more.language': 'ভাষা',
   'lang.title': 'ভাষা বাছুন', 'lang.device': 'ডিভাইসের ভাষা', 'lang.deviceNote': 'স্বয়ংক্রিয়ভাবে আপনার ডিভাইসের ভাষা অনুসরণ করে',
+  'lang.changing': 'ভাষা পরিবর্তন হচ্ছে',
   'more.buildNote': 'আপনার ডিভাইসে চলা সংস্করণ', 'more.buildUpToDate': 'বর্তমান সংস্করণ · হালনাগাদ', 'more.buildStale': 'সংরক্ষিত সংস্করণ {build} — পৃষ্ঠা রিলোড করুন',
 };
 
@@ -375,6 +387,7 @@ const uz = {
   'more.method': 'Hisoblash usuli', 'more.alerts': 'Namoz ogohlantirishlari', 'more.notif': 'Bildirishnomalar', 'more.keepAdhan': 'Azon doim yoniq tursin',
   'more.theme': 'Ko‘rinish', 'more.senior': 'Keksalar rejimi', 'more.reminders': 'Eslatmalar', 'more.sources': 'Manbalar', 'more.language': 'Til',
   'lang.title': 'Tilni tanlang', 'lang.device': 'Qurilma tili', 'lang.deviceNote': 'Qurilmangiz tiliga avtomatik ergashadi',
+  'lang.changing': 'Til o‘zgartirilmoqda',
   'more.buildNote': 'Qurilmangizdagi versiya', 'more.buildUpToDate': 'Joriy versiya · yangilangan', 'more.buildStale': 'Saqlangan versiya {build} — sahifani yangilang',
 };
 
@@ -393,6 +406,7 @@ const kk = {
   'more.method': 'Есептеу әдісі', 'more.alerts': 'Намаз ескертулері', 'more.notif': 'Хабарламалар', 'more.keepAdhan': 'Азанды үнемі қосулы ұстау',
   'more.theme': 'Көрініс', 'more.senior': 'Егделер режимі', 'more.reminders': 'Еске салғыштар', 'more.sources': 'Дереккөздер', 'more.language': 'Тіл',
   'lang.title': 'Тілді таңдаңыз', 'lang.device': 'Құрылғы тілі', 'lang.deviceNote': 'Құрылғыңыздың тіліне автоматты түрде бейімделеді',
+  'lang.changing': 'Тіл ауыстырылуда',
   'more.buildNote': 'Құрылғыңыздағы нұсқа', 'more.buildUpToDate': 'Ағымдағы нұсқа · жаңартылған', 'more.buildStale': 'Сақталған нұсқа {build} — бетті жаңартыңыз',
 };
 
@@ -411,6 +425,7 @@ const ckb = {
   'more.method': 'شێوازی هەژمارکردن', 'more.alerts': 'ئاگادارکردنەوەی نوێژ', 'more.notif': 'ئاگادارکردنەوەکان', 'more.keepAdhan': 'بانگ هەمیشە چالاک بێت',
   'more.theme': 'ڕوخسار', 'more.senior': 'دۆخی بەساڵاچووان', 'more.reminders': 'بیرخستنەوەکان', 'more.sources': 'سەرچاوەکان', 'more.language': 'زمان',
   'lang.title': 'زمان هەڵبژێرە', 'lang.device': 'زمانی ئامێر', 'lang.deviceNote': 'بە شێوەی خۆکار شوێن زمانی ئامێرەکەت دەکەوێت',
+  'lang.changing': 'زمان دەگۆڕدرێت',
   'more.buildNote': 'ئەو وەشانەی لەسەر ئامێرەکەت کار دەکات', 'more.buildUpToDate': 'وەشانی ئێستا · نوێ', 'more.buildStale': 'وەشانی پاشەکەوتکراو {build} — لاپەڕە نوێ بکەرەوە',
 };
 
@@ -429,6 +444,7 @@ const so = {
   'more.method': 'Habka xisaabinta', 'more.alerts': 'Digniinaha salaadda', 'more.notif': 'Ogeysiisyada', 'more.keepAdhan': 'Aadhan had iyo jeer ha shidnaado',
   'more.theme': 'Muuqaalka', 'more.senior': 'Habka waayeelka', 'more.reminders': 'Xusuusin', 'more.sources': 'Ilaha', 'more.language': 'Luqadda',
   'lang.title': 'Dooro luqadda', 'lang.device': 'Luqadda qalabka', 'lang.deviceNote': 'Si otomaatig ah ayay u raacdaa luqadda qalabkaaga',
+  'lang.changing': 'Luqadda waa la beddelayaa',
   'more.buildNote': 'Nooca qalabkaaga ku socda', 'more.buildUpToDate': 'Nooca hadda · cusub', 'more.buildStale': 'Nooca la kaydiyay {build} — bogga cusboonaysii',
 };
 
@@ -447,6 +463,7 @@ const zh = {
   'more.method': '时间计算方法', 'more.alerts': '礼拜提醒', 'more.notif': '通知', 'more.keepAdhan': '保持宣礼常开',
   'more.theme': '外观', 'more.senior': '长者模式', 'more.reminders': '提醒', 'more.sources': '来源', 'more.language': '语言',
   'lang.title': '选择语言', 'lang.device': '设备语言', 'lang.deviceNote': '自动跟随你的设备语言',
+  'lang.changing': '正在切换语言',
   'more.buildNote': '你设备上运行的版本', 'more.buildUpToDate': '当前版本 · 已更新', 'more.buildStale': '已保存版本 {build} — 请刷新页面',
 };
 
