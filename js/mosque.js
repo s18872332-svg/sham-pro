@@ -158,6 +158,7 @@ function buildMap(host, opts) {
   wrap.innerHTML = `<div class="ms-tiles a"></div><div class="ms-tiles b"></div>
     <div class="ms-tint"></div>
     <div class="ms-marks"></div>
+    <div class="ms-clusters"></div>
     <div class="ms-attrib">© مساهمو OpenStreetMap</div>
     ${controls ? `<div class="ms-zoom">
       <button data-z="me" aria-label="موقعي" class="me">${icon('target', 20)}</button>
@@ -166,6 +167,8 @@ function buildMap(host, opts) {
   const layers = [wrap.querySelector('.ms-tiles.a'), wrap.querySelector('.ms-tiles.b')];
   let active = 0;
   const marks = wrap.querySelector('.ms-marks');
+  const clus = wrap.querySelector('.ms-clusters');
+  const clusPool = [];
   const st = { z: o.z || 15, lat: o.lat, lng: o.lng };
   const home = { z: o.z || 15, lat: o.lat, lng: o.lng };
   const ZMIN = 3;
@@ -186,18 +189,102 @@ function buildMap(host, opts) {
     return { w, h, left: c.x - w / 2, top: c.y - h / 2 };
   }
 
+  /* حجم دائرة التجميع حسب العدد */
+  const CL_CELL = 76;                    /* خلية التجميع على الشاشة (بكسل) */
+  const clSize = (n) => (n > 20 ? 58 : n > 9 ? 52 : n > 3 ? 46 : 42);
+
+  /* علامات المساجد: بتتجمّع لما تقرب من بعضها، وبتنفصل لما تقرّب الخريطة */
   function paintMarks() {
     const g = viewGeom();
-    marks.querySelectorAll('[data-lat]').forEach((m) => {
+    const pts = [];
+    /* موقع «أنت» بيضل دايماً ظاهر لحاله */
+    marks.querySelectorAll('.ms-me[data-lat]').forEach((m) => {
       const p = project(Number(m.dataset.lat), Number(m.dataset.lng), st.z);
-      const x = p.x - g.left;
-      const y = p.y - g.top;
+      const x = p.x - g.left, y = p.y - g.top;
       const out = (x < -60 || x > g.w + 60 || y < -60 || y > g.h + 60);
-      /* العلامات اللي برّا الشاشة ما منكتب عليها شي — بيخفّ الشغل بالإطار */
       if (out) { if (m.style.display !== 'none') m.style.display = 'none'; return; }
       m.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
       if (m.style.display === 'none') m.style.display = '';
     });
+
+    marks.querySelectorAll('.ms-pin[data-lat]').forEach((m) => {
+      const p = project(Number(m.dataset.lat), Number(m.dataset.lng), st.z);
+      const x = p.x - g.left, y = p.y - g.top;
+      if (x < -40 || x > g.w + 40 || y < -40 || y > g.h + 40) {
+        if (m.style.display !== 'none') m.style.display = 'none';
+        return;
+      }
+      pts.push({ el: m, x, y });
+    });
+
+    /* تجميع شبكي */
+    const cells = new Map();
+    pts.forEach((q) => {
+      const k = Math.round(q.x / CL_CELL) + ':' + Math.round(q.y / CL_CELL);
+      const c = cells.get(k) || { n: 0, x: 0, y: 0, items: [] };
+      c.n += 1; c.x += q.x; c.y += q.y; c.items.push(q);
+      cells.set(k, c);
+    });
+    const list = [];
+    cells.forEach((c) => list.push({ n: c.n, x: c.x / c.n, y: c.y / c.n, items: c.items }));
+
+    /* حل التداخل: الدوائر ما تركب على بعضها */
+    for (let it = 0; it < 20; it++) {
+      let moved = false;
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i], c = list[j];
+          const min = (clSize(a.n) + clSize(c.n)) / 2 + 4;
+          const dx = c.x - a.x, dy = c.y - a.y;
+          const d = Math.hypot(dx, dy) || 0.01;
+          if (d < min) {
+            const push = (min - d) / 2 + 0.5, ux = dx / d, uy = dy / d;
+            a.x -= ux * push; a.y -= uy * push; c.x += ux * push; c.y += uy * push; moved = true;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+
+    /* رسم: علامة وحدة = الدبوس نفسه، أكتر = دائرة فيها العدد */
+    let used = 0;
+    list.forEach((c) => {
+      if (c.n === 1) {
+        const q = c.items[0];
+        q.el.style.transform = `translate3d(${q.x.toFixed(2)}px,${q.y.toFixed(2)}px,0)`;
+        if (q.el.style.display === 'none') q.el.style.display = '';
+        return;
+      }
+      c.items.forEach((q) => { if (q.el.style.display !== 'none') q.el.style.display = 'none'; });
+      let d = clusPool[used];
+      if (!d) {
+        d = document.createElement('button');
+        d.className = 'ms-cluster';
+        d.innerHTML = '<i></i>';
+        d.addEventListener('click', () => {
+          const lat = Number(d.dataset.lat), lng = Number(d.dataset.lng);
+          if (!isFinite(lat)) return;
+          const p = project(lat, lng, st.z);
+          const gg = viewGeom();
+          animateTo(Math.min(ZMAX, st.z + 2), p.x - gg.left, p.y - gg.top, 340);
+        });
+        clus.appendChild(d);
+        clusPool.push(d);
+      }
+      used += 1;
+      const size = clSize(c.n);
+      const big = c.n > 20 ? ' c58' : c.n > 9 ? ' c52' : c.n > 3 ? ' c46' : ' c42';
+      if (d.className !== 'ms-cluster' + big) d.className = 'ms-cluster' + big;
+      d.dataset.lat = c.items[0].el.dataset.lat;
+      d.dataset.lng = c.items[0].el.dataset.lng;
+      d.style.transform = `translate3d(${c.x.toFixed(2)}px,${c.y.toFixed(2)}px,0)`;
+      d.style.display = '';
+      const i = d.firstChild;
+      const txt = toAr(c.n);
+      if (i.textContent !== txt) i.textContent = txt;
+      if (i.style.width !== size + 'px') { i.style.width = size + 'px'; i.style.height = size + 'px'; i.style.left = (-size / 2) + 'px'; i.style.top = (-size / 2) + 'px'; }
+    });
+    for (let k = used; k < clusPool.length; k++) { if (clusPool[k].style.display !== 'none') clusPool[k].style.display = 'none'; }
   }
 
   /* كل طبقة بلاطات بتعرف مستواها الصحيح، وحجمها بينكبر/بينصغر بشكل متصل بين المستويات
@@ -403,6 +490,7 @@ function buildMap(host, opts) {
   }
 
   function addMarks(list, onPick, selectedId) {
+    clusPool.forEach((d) => { d.style.display = 'none'; });
     marks.innerHTML = list.map((m) => `
       <button class="ms-pin${m.id === selectedId ? ' on' : ''}" data-lat="${m.lat}" data-lng="${m.lng}" data-id="${m.id}" aria-label="${(m.name || 'مسجد').replace(/"/g, '')}">
         <span class="dot">${icon('kaaba', 15)}</span><span class="tail"></span>

@@ -173,3 +173,14 @@
 .ms-offline b{display:block;font-size:13.5px;color:var(--ivory,#F5F2E9);margin-bottom:4px}
 .ms-offline small{display:block;font-size:12px;line-height:1.7;color:rgba(245,242,233,.7)}
 .ms-offline .ms-btn{width:100%;height:46px;font-size:13.5px}
+
+/* تجميع علامات المساجد عند البعد (cluster) */
+.ms-clusters{position:absolute;inset:0;pointer-events:none;z-index:3}
+.ms-cluster{position:absolute;left:0;top:0;width:0;height:0;pointer-events:auto;background:none;border:none;padding:0}
+.ms-cluster i{position:absolute;left:-21px;top:-21px;width:42px;height:42px;border-radius:50%;background:#17483B;
+  border:2.4px solid #F0E0B8;color:#F0E0B8;display:grid;place-items:center;font:700 15px/1 inherit;font-style:normal;
+  box-shadow:0 10px 20px -10px rgba(9,40,32,.95);transition:transform .12s}
+.ms-cluster:active i{transform:scale(.94)}
+.ms-cluster.c46 i{font-size:16px}
+.ms-cluster.c52 i{font-size:16px}
+.ms-cluster.c58 i{font-size:17px}
