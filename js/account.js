@@ -281,7 +281,7 @@ function openSigned(state, save, rerender) {
       btn.disabled = false;
       save();
       const w = sheet.querySelector('#acctWhen');
-      if (w) w.textContent = fmtWhen(acct(state).lastSync);
+      if (w) w.innerHTML = fmtWhen(acct(state).lastSync);   /* fmtWhen بترجّع HTML — لازم innerHTML */
       if (p.ok || q.ok) toast('تمّت المزامنة');
       else toast(p.code === 'net' || q.code === 'net' ? MSG.net : 'ما زبطت المزامنة — جرّب مرة ثانية');
       if (rerender) rerender();
