@@ -1164,11 +1164,11 @@ const ur = {
   'khatma.errCode': "اس کوڈ سے کوئی ختمہ نہیں — ہندسے دیکھیں",
   'khatma.errNotMember': "آپ اس ختمے کے رکن نہیں",
   'khatma.errTaken': "کسی نے پہلے لے لیا — دوسرا حصہ آزمائیں",
-  'khatma.errFull': "ختمہ بھر گیا (٢٠ رکن)",
+  'khatma.errFull': "ختمہ بھر گیا (20 رکن)",
   'khatma.errAuth': "پہلے سائن اِن کریں",
   'khatma.errNet': "نہیں ہوا — دوبارہ کوشش کریں",
   'khatma.doneAll': "ختمہ مکمل ہو گیا — کوڈ اپنے گھر والوں سے شیئر کریں",
-  'khatma.code6': "کوڈ ٦ ہندسوں کا ہے",
+  'khatma.code6': "کوڈ 6 ہندسوں کا ہے",
   'khatma.joined': "آپ شامل ہو گئے — ایک حصہ لیں",
   'khatma.mineEmpty': "آپ نے ابھی کوئی حصہ نہیں لیا — کسی خالی حصے پر دبائیں۔",
   'khatma.takenBy': "{juz} {n} کے پاس ہے",
@@ -2081,11 +2081,11 @@ const ckb = {
   'khatma.errCode': "هیچ خەتمەیەک بەم کۆدە نییە — ژمارەکان بپشکنە",
   'khatma.errNotMember': "تۆ ئەندامی ئەم خەتمە نیت",
   'khatma.errTaken': "کەسێک پێشتر گرتوویەتی — پارچەیەکی تر تاقی بکەرەوە",
-  'khatma.errFull': "خەتمە پڕبوو (٢٠ ئەندام)",
+  'khatma.errFull': "خەتمە پڕبوو (20 ئەندام)",
   'khatma.errAuth': "سەرەتا بچۆ ژوورەوە",
   'khatma.errNet': "نەبوو — دووبارە هەوڵ بدە",
   'khatma.doneAll': "خەتمە تەواوبوو — کۆدەکە بە خێزانەکەت بڵێ",
-  'khatma.code6': "کۆدەکە ٦ ژمارەیە",
+  'khatma.code6': "کۆدەکە 6 ژمارەیە",
   'khatma.joined': "بەشداربوویت — پارچەیەک وەربگرە",
   'khatma.mineEmpty': "هێشتا پارچەیەکت نەگرتووە — دابگرە لەسەر پارچەیەکی بەتاڵ.",
   'khatma.takenBy': "{juz} لای {n} یە",
@@ -2094,7 +2094,7 @@ const ckb = {
   'quiz.confirm': "وەڵام پشتڕاست بکەرەوە",
   'quiz.correctWas': "وەڵامی ڕاست: {a}",
   'home.remaining': 'کاتی ماوە بۆ بانگ', 'home.ayah': 'ئایەتی ئەمڕۆ', 'home.senior': 'دۆخی بەساڵاچووان', 'home.adhkar': 'زیکرەکانی ئەمڕۆ',
-  'home.goals': 'ئامانجەکانی ئەمڕۆ', 'home.weather': 'کەشوهەوای ٣ ڕۆژ',
+  'home.goals': 'ئامانجەکانی ئەمڕۆ', 'home.weather': 'کەشوهەوای 3 ڕۆژ',
   'home.srcDiyanet': 'کاتەکان لە ڕۆژژمێری دیانت — {label}', 'home.srcSy': 'بە شێوازی یەکێتی جیهانی موسڵمانان هەژمارکراوە — ڕۆژژمێری سووری',
   'home.srcCalc': 'کاتەکان بۆ ئەم شارە هەژمارکراون — خشتەی دیانتی گونجاو نییە',
   'more.title': 'زیاتر', 'more.sub': 'ڕێکخستن و سەرچاوەکان', 'more.mosques': 'ڕێبەری مزگەوتەکان', 'more.account': 'هەژماری من',
@@ -2620,6 +2620,8 @@ export function t(key, vars) {
   if (vars) {
     Object.keys(vars).forEach((k) => { s = s.split('{' + k + '}').join(String(vars[k])); });
   }
+  /* الأرقام حسب لغة التطبيق: غير العربي 0-9 دايماً، حتى لو النص المترجم فيه ٠١٢٣ */
+  if (cur !== 'ar') s = s.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\u066A/g, '%');
   return s;
 }
 
