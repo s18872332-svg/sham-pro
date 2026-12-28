@@ -115,7 +115,7 @@ const AR = `
 const EN = `
 <section class="en">
   <h2>Privacy Policy — SHAM PRO (English)</h2>
-  <p class="muted">Last updated: 28 December 2026 · Version 4.77 · pro.sham.app</p>
+  <p class="muted">Last updated: 28 December 2026 · pro.sham.app</p>
   <p><strong>Who we are.</strong> SHAM PRO is an Islamic app (prayer times, Quran, Qibla, Adhkar) developed and published by Subhi Qadiha, an independent developer based in Kayseri, Türkiye. Privacy contact: <a href="mailto:s18872332@gmail.com">s18872332@gmail.com</a>.</p>
   <h3>What we collect and why</h3>
   <ul>
@@ -158,7 +158,7 @@ export function render(root, state, save, opts = {}) {
       <div><h1>${t('more.privacy')}</h1></div>
     </div>
     <div class="page priv-page" data-notranslate>
-      <p class="priv-meta">آخر تحديث: ٢٨ كانون الأول ٢٠٢٦ · الإصدار 4.77 · <span dir="ltr" style="unicode-bidi:isolate">pro.sham.app</span></p>
+      <p class="priv-meta">آخر تحديث: ٢٨ كانون الأول ٢٠٢٦ · <span dir="ltr" style="unicode-bidi:isolate">pro.sham.app</span></p>
       ${AR}
       <div class="priv-split"><span>English</span></div>
       ${EN}
