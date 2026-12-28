@@ -528,6 +528,21 @@ const stopToneNative = () => {
   try { if (hasMethod('stopTone')) nativeCall('stopTone'); } catch (e) { /* bridge optional */ }
 };
 const stopAllTone = () => { stopPreview(); stopToneNative(); };
+
+/* سكوت الأذان فوراً — نزول لوحة الإشعارات، أو ضغطة زر البور/إطفاء الشاشة، أثناء ما الأذان شغّال.
+   إيقاف تام (stop) مش خفض صوت، فالصوت بيرجع طبيعي بالمرة الجاية.
+   هاي الطبقة بتشتغل وقت التطبيق قدام وحي؛ أزرار الصوت والشاشة المطفية والتطبيق مسكّر
+   ما بيمرقوا على الـWebView أبداً — هدول على الغلاف الأصلي (ContentObserver + SCREEN_ON/OFF). */
+const bootAt = Date.now();
+let lastAdhanStopAt = 0;
+const stopAdhanNow = () => {
+  const now = Date.now();
+  if (now - lastAdhanStopAt < 500) return; /* blur وvisibilitychange بيجوا مع بعض — وقفة وحدة */
+  lastAdhanStopAt = now;
+  stopPreview();
+  try { if (hasMethod('stopAdhan')) nativeCall('stopAdhan'); } catch (e) { /* bridge optional */ }
+  stopToneNative();
+};
 const playPreview = (src, force) => {
   stopPreview();
   if (!force && isQuiet() && Date.now() > previewForceUntil) {
@@ -2015,9 +2030,16 @@ function boot() {
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) { scheduleReminders(); if (!location.hash || location.hash === '#/') route(); }
-    else stopAllTone();
+    else stopAdhanNow(); /* الشاشة طفت أو التطبيق راح للخلفية */
   });
-  window.addEventListener('pagehide', () => stopAllTone());
+  window.addEventListener('pagehide', () => stopAdhanNow());
+  /* لوحة الإشعارات: الـWebView بيفقد التركيز فبيطلع blur. أول ثانيتين من الإقلاع منتفادى
+     فيها الـblur الكاذب اللي بيعطيه بعض الأجهزة وقت التحميل. */
+  window.addEventListener('blur', () => {
+    if (document.hidden) return;
+    if (Date.now() - bootAt < 2000) return;
+    stopAdhanNow();
+  });
   setTimeout(() => { scheduleReminders(); }, 1200);
   try { Reminders.push(state); } catch (e) { /* بلا جسر */ }
   Adhkar.ensure().then(() => updateCounters()).catch(() => {});
