@@ -1,5 +1,5 @@
 /* SHAM PRO service worker — offline shell + local notifications */
-const VERSION = 'shampro-v1.6.206';
+const VERSION = 'shampro-v1.6.208';
 const CORE = [
   './',
   'index.html',
@@ -41,6 +41,7 @@ const CORE = [
     'js/ai.js',
     'js/academy.js',
     'js/account.js',
+    'js/privacy.js',
     'js/khatma.js',
     'js/halal.js',
     'js/gratitude.js',

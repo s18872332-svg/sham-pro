@@ -1,6 +1,6 @@
 /* SHAM PRO — shared helpers */
 
-export const BUILD = 'shampro-v1.6.206';
+export const BUILD = 'shampro-v1.6.208';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -248,6 +248,7 @@ export const ICONS = {
   download: S('<path d="M12 4v10M8 11l4 4 4-4"/><path d="M5 19h14"/>'),
   battery: S('<rect x="2.6" y="7.4" width="15.2" height="9.2" rx="2.6"/><path d="M21.2 10.4v3.2"/><path d="M10.6 9.4l-2.2 4.1h2.9l-1.1 3.4 3.3-4.6h-2.7l1-2.9z"/>'),
   info: S('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.4"/>'),
+  lock: S('<rect x="4.6" y="10.4" width="14.8" height="10" rx="2.6"/><path d="M8.2 10.4V7.6a3.8 3.8 0 0 1 7.6 0v2.8"/>'),
   card: S('<rect x="3.6" y="5" width="16.8" height="14" rx="2.6"/><path d="M3.6 10.4h16.8"/><path d="M7.6 15h5"/>'),
   chart: S('<path d="M4 20V13.4M9.4 20V8.6M14.8 20v-7.4M20.2 20V5.6"/><path d="M2.6 21.6h18.8"/>'),
   medal: S('<circle cx="12" cy="9.4" r="5.4"/><path d="M8.6 14.2 7.2 21l4.8-2.4 4.8 2.4-1.4-6.8"/>'),

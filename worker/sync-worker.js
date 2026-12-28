@@ -38,6 +38,8 @@ async function auth(env, req) {
   const raw = await env.SYNC.get('s:' + tok);
   if (!raw) return null;
   const s = JSON.parse(raw);
+  /* حساب انحذف: أي جلسة تانية (جهاز تاني) بتبطل فوراً وما بترجع تعمل بيانات */
+  if (await env.SYNC.get('gone:' + s.uid)) return null;
   return { token: tok, uid: s.uid, email: s.email };
 }
 
@@ -176,6 +178,7 @@ export default {
       if (!/^[0-9a-f]{32}$/.test(salt) || !/^[0-9a-f]{64}$/.test(ph)) return json({ ok: false, code: 'bad_hash' }, 400);
       if (await readUser(env, email)) return json({ ok: false, code: 'exists' }, 409);
       await env.SYNC.put(await emailKey(email), JSON.stringify({ email, salt, ph, at: Date.now() }));
+      await env.SYNC.delete('gone:' + (await uidOf(email)));
       return json(await newSession(env, email));
     }
 
@@ -201,7 +204,10 @@ export default {
       const g = await verifyGoogle(b.idToken, env.GOOGLE_CLIENT_ID);
       if (!g) return json({ ok: false, code: 'google_token' }, 401);
       const u = await readUser(env, g.email);
-      if (!u) await env.SYNC.put(await emailKey(g.email), JSON.stringify({ email: g.email, google: g.sub, at: Date.now() }));
+      if (!u) {
+        await env.SYNC.put(await emailKey(g.email), JSON.stringify({ email: g.email, google: g.sub, at: Date.now() }));
+        await env.SYNC.delete('gone:' + (await uidOf(g.email)));
+      }
       return json(await newSession(env, g.email));
     }
 
@@ -319,6 +325,35 @@ export default {
       }
       await putRoom(env, room);
       return json({ ok: true, room: roomView(room, a.uid) });
+    }
+
+    /* ---------- حذف الحساب وكل بياناته (شرط متاجر التطبيقات) ---------- */
+    if (url.pathname === '/delete' && req.method === 'POST') {
+      const a = await auth(env, req);
+      if (!a) return json({ ok: false, code: 'auth' }, 401);
+      let b;
+      try { b = await req.json(); } catch (e) { b = null; }
+      if (!b || b.confirm !== true) return json({ ok: false, code: 'confirm' }, 400);
+      const ek = await emailKey(a.email);
+      await env.SYNC.delete(ek);            /* الحساب (بريد + ملح + تجزئة كلمة السر) */
+      await env.SYNC.delete('d:' + a.uid);  /* كل البيانات المزامنة */
+      await env.SYNC.delete('f:' + ek);     /* عدّاد المحاولات */
+      await env.SYNC.delete('s:' + a.token);/* الجلسة الحالية */
+      /* شاهد: يمنع أي جلسة تانية على جهاز تاني من قراءة أو إعادة إنشاء البيانات */
+      await env.SYNC.put('gone:' + a.uid, '1', { expirationTtl: SESSION_TTL });
+      /* العضوية بغرف الختمة */
+      try {
+        const list = await env.SYNC.list({ prefix: 'room:', limit: 200 });
+        for (const k of (list.keys || [])) {
+          const room = await getRoom(env, k.name.slice(5));
+          if (!room || !room.members || !room.members[a.uid]) continue;
+          delete room.members[a.uid];
+          for (const j of Object.keys(room.juz || {})) if (room.juz[j] && room.juz[j].uid === a.uid) delete room.juz[j];
+          if (Object.keys(room.members).length) await putRoom(env, room);
+          else await env.SYNC.delete(k.name);
+        }
+      } catch (e) { /* الغرف اختيارية — الحذف الأساسي صار */ }
+      return json({ ok: true, deleted: true });
     }
 
     return json({ ok: false, code: 'not_found' }, 404);

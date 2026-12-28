@@ -188,6 +188,22 @@ export async function logout(state) {
   state.account = { token: '', email: '', uid: '', at: 0, ts: {}, lastSync: 0 };
 }
 
+/* ---------- حذف الحساب (شرط هواوي ٧٫٣) ----------
+   بينحذف الحساب وكل بياناته من الخادم نهائياً. الواجهة بتسأل تأكيد قبلها. */
+export async function deleteAccount(state) {
+  const a = acct(state);
+  if (!a.token) return { ok: false, code: 'auth' };
+  try {
+    const r = await api('/delete', { confirm: true }, a.token);
+    if (r.data && r.data.ok) {
+      state.account = { token: '', email: '', uid: '', at: 0, ts: {}, lastSync: 0 };
+      return { ok: true };
+    }
+    if (r.status === 401) return { ok: false, code: 'auth' };
+    return { ok: false, code: (r.data && r.data.code) || 'fail' };
+  } catch (e) { return { ok: false, code: 'net' }; }
+}
+
 /* ---------- Google (بيتفعّل لما يوصل توكن من النيتف) ---------- */
 /* الجسر الأصلي (إس راء): window.ShamGoogle.signIn() — وبعدها إما
    window.__shamGoogleToken(idToken) عند النجاح، أو window.__shamGoogleError('cancel') عند الإلغاء.
@@ -271,7 +287,14 @@ function openSigned(state, save, rerender) {
       <button class="btn solid" id="acctNow">${icon('cloudUp', 15)} مزامنة الآن</button>
       <button class="btn" id="acctOut">تسجيل الخروج</button>
     </div>
-    <div class="acct-note">بياناتك محفوظة على حسابك — بتوصل معك على أي جهاز تسجّل فيه.</div>`;
+    <div class="acct-note">بياناتك محفوظة على حسابك — بتوصل معك على أي جهاز تسجّل فيه.</div>
+    <button class="acct-priv" id="acctPriv">${t('more.privacy')}</button>
+    <button class="acct-del" id="acctDel">${t('acct.delete')}</button>
+    <div class="acct-delbox" id="acctDelBox" hidden>
+      <div class="acct-warn">${t('acct.deleteWarn')}</div>
+      <button class="btn danger" id="acctDelYes">${t('acct.deleteConfirm')}</button>
+      <button class="btn" id="acctDelNo">${t('acct.deleteCancel')}</button>
+    </div>`;
   const close = openSheet('حسابي', body, (sheet) => {
     sheet.querySelector('#acctNow').addEventListener('click', async () => {
       const btn = sheet.querySelector('#acctNow');
@@ -292,6 +315,34 @@ function openSigned(state, save, rerender) {
       close();
       if (rerender) rerender();
       toast(t('acct.loggedOut'));
+    });
+    /* سياسة الخصوصية: صفحة داخلية بالتطبيق */
+    const priv = sheet.querySelector('#acctPriv');
+    if (priv) priv.addEventListener('click', () => { close(); location.hash = '#/privacy'; });
+    /* حذف الحساب: ضغطة أولى بتكشف التأكيد، والثانية بتحذف فعلاً */
+    const delBtn = sheet.querySelector('#acctDel');
+    const delBox = sheet.querySelector('#acctDelBox');
+    const delYes = sheet.querySelector('#acctDelYes');
+    const delNo = sheet.querySelector('#acctDelNo');
+    if (delBtn && delBox) delBtn.addEventListener('click', () => { delBtn.hidden = true; delBox.hidden = false; });
+    if (delNo && delBox) delNo.addEventListener('click', () => { delBox.hidden = true; if (delBtn) delBtn.hidden = false; });
+    if (delYes) delYes.addEventListener('click', async () => {
+      if (delYes.disabled) return;
+      delYes.disabled = true;
+      const label = delYes.textContent;
+      delYes.textContent = t('acct.deleting');
+      const r = await deleteAccount(state);
+      delYes.disabled = false;
+      delYes.textContent = label;
+      if (!r.ok) {
+        toast(r.code === 'net' ? t('acct.deleteNoNet') : (r.code === 'auth' ? MSG.auth : t('acct.deleteFail')), 3200);
+        if (r.code === 'auth') { save(); close(); if (rerender) rerender(); }
+        return;
+      }
+      save();
+      close();
+      if (rerender) rerender();
+      toast(t('acct.deleted'), 3200);
     });
   });
   return close;

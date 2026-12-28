@@ -168,6 +168,8 @@ export function localize(root) {
   if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
   if (root.nodeType === 1) {
     if (SKIP[root.nodeName] && root.nodeName !== 'TEXTAREA') return;
+    /* نص لازم يضل متل ما هو (سياسة الخصوصية ونصوص قانونية): data-notranslate */
+    if (root.hasAttribute && root.hasAttribute('data-notranslate')) return;
     doAttr(root, code);              /* placeholder بتاع الـtextarea بينترجم */
     if (root.nodeName === 'TEXTAREA') return;  /* بس النص اللي بيكتبو المستخدم ما بينلمس */
   }

@@ -19,6 +19,7 @@ import * as Reminders from './reminders.js';
 import * as Ai from './ai.js';
 import * as Academy from './academy.js';
 import * as Account from './account.js';
+import * as Privacy from './privacy.js';
 import * as Khatma from './khatma.js';
 import * as Halal from './halal.js';
 import * as Gratitude from './gratitude.js';
@@ -862,8 +863,6 @@ function keepRows() {
         : 'شاشة الشركة — بعد ما تفعّله ارجع واضغط تأكيد',
       done: autoState === true || autostartConfirmed(), confirm: autoState === null && !autostartConfirmed(),
       actLabel: 'افتح الإعدادات' },
-    { id: 'overlay', title: 'الظهور فوق التطبيقات', sub: 'التطبيق بيستعملها للتنبيهات فوق التطبيقات التانية',
-      done: known('overlay', 'overlay', 'overlayGranted'), actLabel: 'افتح الإعدادات' },
   ];
 }
 
@@ -874,7 +873,6 @@ const KEEP_SCREENS = {
   exact: ['openExactAlarmSettings', 'openSettings'],
   battery: ['openBatterySettings', 'requestIgnoreBatteryOptimizations', 'openSettings'],
   autostart: ['openAutostartSettings', 'openSettings'],
-  overlay: ['openOverlaySettings', 'openSettings'],
 };
 
 function openKeepScreen(id) {
@@ -1063,6 +1061,7 @@ function renderMore() {
         ${card({ href: '#/reminders', ic: 'bell', label: t('more.reminders') })}
         ${card({ tag: 'button', id: 'langRow', ic: 'globe', label: t('more.language') })}
         ${card({ tag: 'button', id: 'sourcesRow', ic: 'info', label: t('more.sources') })}
+        ${card({ href: '#/privacy', id: 'privRow', ic: 'lock', label: t('more.privacy') })}
       </div>
       <div class="center small muted" style="margin-top:18px">${t('app.name')} · <span dir="ltr" style="unicode-bidi:isolate">${BUILD}</span><br><span id="buildNote">${t('more.buildNote')}</span></div>
     </div>`;
@@ -1855,6 +1854,9 @@ async function route() {
       else if (sub === 'favs') Mosque.renderFavs(view(), state, save, null);
       else if (sub === 'place') await Mosque.renderPlace(view(), state, save, null, parts[2] || '');
       else await Mosque.renderHome(view(), state, save, null);
+    } else if (section === 'privacy') {
+      setTab('more');
+      Privacy.render(view(), state, save, { back: () => { location.hash = '#/more'; } });
     } else if (section === 'more') {
       setTab('more');
       renderMore();
@@ -1922,7 +1924,7 @@ function boot() {
     /* كل صفحات «المزيد» */
     studio: 'more', khatma: 'more', halal: 'more', gratitude: 'more', fasting: 'more', occasions: 'more',
     ramadan: 'more', academy: 'more', insights: 'more', reminders: 'more', alerts: 'more',
-    'keep-adhan': 'more', notifications: 'more', games: 'more', quiz: 'more', ai: 'more',
+    'keep-adhan': 'more', notifications: 'more', games: 'more', quiz: 'more', ai: 'more', privacy: 'more',
     /* صفحات القرآن */
     wird: 'quran',
   };
