@@ -1125,17 +1125,18 @@ button.back {
 .acct-when { font-size: 10.5px; color: var(--muted); margin-top: 5px; }
 .acct-acts { display: flex; flex-direction: column; gap: 9px; }
 .acct-acts .btn { width: 100%; }
-.acct-priv { display: block; width: 100%; background: none; border: 0; color: var(--gold-3);
-  font-family: inherit; font-size: 12px; font-weight: 700; padding: 13px 0 3px; }
-.acct-del { display: block; width: 100%; background: none; border: 1px solid rgba(224, 91, 91, .45);
-  border-radius: 13px; color: #F7C3C3; font-family: inherit; font-size: 12.5px; font-weight: 700;
-  padding: 11px; margin-top: 8px; }
+.acct-rows { margin-top: 14px; border-top: 1px solid var(--line-soft); }
+.acct-row { display: flex; align-items: center; justify-content: space-between; width: 100%;
+  background: none; border: 0; border-bottom: 1px solid var(--line-soft); padding: 14px 2px;
+  color: var(--ivory); font-family: inherit; font-size: 12.5px; font-weight: 700; text-align: start; }
+.acct-row.del { color: rgba(245, 242, 233, .68); }
+.acct-row[hidden] { display: none; }
 .acct-delbox { border: 1px solid rgba(224, 91, 91, .45); border-radius: 14px; padding: 12px;
   margin-top: 10px; background: rgba(224, 91, 91, .1); }
 .acct-warn { font-size: 11.5px; line-height: 1.85; color: #F7C3C3; margin-bottom: 4px; }
 .acct-delbox .btn { width: 100%; margin-top: 8px; }
 .btn.danger { background: rgba(224, 91, 91, .22); border-color: rgba(224, 91, 91, .55); color: #F7C3C3; }
-.acct-del[hidden], .acct-delbox[hidden] { display: none; }
+.acct-delbox[hidden] { display: none; }
 .sheet .or { display: flex; align-items: center; gap: 10px; margin: 12px 0 10px; font-size: 10.5px;
   font-weight: 700; color: rgba(217, 193, 139, .75); }
 .sheet .or:before, .sheet .or:after { content: ''; height: 1px; flex: 1; background: rgba(217, 193, 139, .18); }

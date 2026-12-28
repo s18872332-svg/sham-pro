@@ -288,8 +288,10 @@ function openSigned(state, save, rerender) {
       <button class="btn" id="acctOut">تسجيل الخروج</button>
     </div>
     <div class="acct-note">بياناتك محفوظة على حسابك — بتوصل معك على أي جهاز تسجّل فيه.</div>
-    <button class="acct-priv" id="acctPriv">${t('more.privacy')}</button>
-    <button class="acct-del" id="acctDel">${t('acct.delete')}</button>
+    <div class="acct-rows">
+      <button class="acct-row" id="acctPriv"><span>${t('more.privacy')}</span>${icon('chevron', 17)}</button>
+      <button class="acct-row del" id="acctDel"><span>${t('acct.delete')}</span></button>
+    </div>
     <div class="acct-delbox" id="acctDelBox" hidden>
       <div class="acct-warn">${t('acct.deleteWarn')}</div>
       <button class="btn danger" id="acctDelYes">${t('acct.deleteConfirm')}</button>
@@ -425,6 +427,8 @@ function openForm(state, save, rerender, mode) {
    وأول ما يصير في حساب مسجّل، ما بترجع تطلع أبدًا. */
 function autoOpen(state, save) {
   if (signedIn(state)) return;
+  /* صفحة الخصوصية لازم تنقرأ بلا ما تنقز فوقها ورقة التسجيل (شرط مراجعة المتاجر) */
+  try { if (String(location.hash || '').indexOf('#/privacy') === 0) return; } catch (e) { /* ignore */ }
   const anyOpen = () => !!document.querySelector('.sheet.on');
   setTimeout(() => {
     if (signedIn(state) || anyOpen()) return;

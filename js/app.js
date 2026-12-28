@@ -937,11 +937,11 @@ function renderKeepAdhan() {
   view().innerHTML = `
     <div class="page-head">
       <a class="icon-btn" href="#/more" aria-label="رجوع">${icon('back', 20)}</a>
-      <div><h1>خلي الأذان يشتغل دايماً</h1><div class="sub">خمس خطوات على جهازك</div></div>
+      <div><h1>خلي الأذان يشتغل دايماً</h1><div class="sub">أربع خطوات على جهازك</div></div>
     </div>
     <div class="page">
       <div class="frame" style="padding:14px 15px;margin-bottom:14px">
-        <div class="small" style="line-height:1.9">الأذان يطلع من جوالك نفسه، وبعض الجوالات توقف التطبيقات بالخلفية — فعّل الخمسة وخلّص.</div>
+        <div class="small" style="line-height:1.9">الأذان يطلع من جوالك نفسه، وبعض الجوالات توقف التطبيقات بالخلفية — فعّل الأربعة وخلّص.</div>
       </div>
       ${keepRows().map((it, i) => rowHtml(it, i)).join('')}
 
