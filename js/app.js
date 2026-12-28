@@ -2030,15 +2030,16 @@ function boot() {
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) { scheduleReminders(); if (!location.hash || location.hash === '#/') route(); }
-    else stopAdhanNow(); /* الشاشة طفت أو التطبيق راح للخلفية */
+    else stopAllTone(); /* الشاشة طفت أو التطبيق راح للخلفية — الأذان بيكمل، مش منمسّه */
   });
-  window.addEventListener('pagehide', () => stopAdhanNow());
-  /* لوحة الإشعارات: الـWebView بيفقد التركيز فبيطلع blur. أول ثانيتين من الإقلاع منتفادى
-     فيها الـblur الكاذب اللي بيعطيه بعض الأجهزة وقت التحميل. */
+  window.addEventListener('pagehide', () => stopAllTone());
+  /* لوحة الإشعارات بس: الـWebView بيفقد التركيز فبيطلع blur والصفحة بتضل ظاهرة.
+     إطفاء الشاشة أو التطبيق للخلفية بيخلّي الصفحة مخفية، فمنستنى شوي وبنتأكد قبل ما نسكّت —
+     هيك الشاشة إللي بتطفي بالمهلة ما بتقطع الأذان. */
   window.addEventListener('blur', () => {
     if (document.hidden) return;
     if (Date.now() - bootAt < 2000) return;
-    stopAdhanNow();
+    setTimeout(() => { if (!document.hidden) stopAdhanNow(); }, 300);
   });
   setTimeout(() => { scheduleReminders(); }, 1200);
   try { Reminders.push(state); } catch (e) { /* بلا جسر */ }
